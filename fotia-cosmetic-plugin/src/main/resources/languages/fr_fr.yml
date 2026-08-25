@@ -1,0 +1,69 @@
+prefix: "<gray>[<gold>FotiaCosmetic</gold>]</gray> "
+general:
+  not-ready: "<red>Le système cosmétique est encore en cours d'initialisation. Réessayez bientôt."
+  no-permission: "<red>Vous n'avez pas la permission d'effectuer cette action."
+  player-only: "<red>Cette commande est réservée aux joueurs."
+  player-not-found: "<red>Le joueur <white>{player}</white> est introuvable."
+  cosmetic-not-found: "<red>Le cosmétique <white>{cosmetic}</white> est introuvable."
+  invalid-target: "<red>Emplacement ou type d'arme invalide : <white>{target}</white>."
+  invalid-duration: "<red>Durée invalide <white>{duration}</white>. Utilisez permanent, 1h, 1d12h, 7d ou un instant ISO-8601."
+  operation-failed: "<red>Échec de l'opération : <white>{reason}</white>."
+  reload-success: "<green>Configuration, langues, catalogue et menu rechargés."
+  reload-failed: "<red>Échec du rechargement. Consultez le chemin exact dans la console."
+command:
+  help: "<yellow>/fc</yellow> ouvre le menu ; attribution : <yellow>/fc grant [joueur|*] [cosmétique] [permanent|1h|1d]</yellow> ; autres commandes : revoke, equip, unequip, info, reload."
+  grant-success: "<green><white>{cosmetic}</white> a été accordé à <white>{player}</white>."
+  grant-limited-success: "<green><white>{cosmetic}</white> a été accordé à <white>{player}</white> pour <white>{duration}</white>."
+  grant-all-success: "<green><white>{cosmetic}</white> a été accordé à tous les joueurs connus : {total} au total, {updated} mis à jour, {unchanged} inchangés, {failed} échecs."
+  grant-all-limited-success: "<green><white>{cosmetic}</white> a été accordé à tous les joueurs connus pour {duration} : {total} au total, {updated} mis à jour, {unchanged} inchangés, {failed} échecs."
+  revoke-success: "<green><white>{cosmetic}</white> a été retiré à <white>{player}</white>."
+  equip-success: "<green><white>{cosmetic}</white> a été sélectionné pour <white>{player}</white>."
+  unequip-success: "<green>Le cosmétique <white>{target}</white> de <white>{player}</white> a été retiré."
+  already-owned: "<yellow>Le joueur possède déjà ce cosmétique."
+  not-owned: "<red>Le joueur ne possède pas ce cosmétique."
+  not-selected: "<yellow>Aucun cosmétique n'est sélectionné pour cette cible."
+  cancelled: "<yellow>Un autre plugin a annulé l'opération."
+  info: "<gray>Possède <white>{owned}</white> cosmétiques (<white>{limited}</white> temporaires), équipe <white>{equipped}</white> emplacements et sélectionne <white>{weapons}</white> skins d'arme."
+profile:
+  load-failed: "<red>Votre profil cosmétique n'a pas pu être chargé. Reconnectez-vous ou contactez un administrateur."
+gui:
+  title: "<!i><dark_gray>Cosmétiques Fotia <gray>Page {page}/{pages}"
+  loading: "<red>Votre profil est encore en cours de chargement."
+category:
+  head: "<!i><gold>Chapeaux"
+  chest: "<!i><gold>Torse"
+  legs: "<!i><gold>Jambes"
+  feet: "<!i><gold>Pieds"
+  back: "<!i><gold>Dos"
+  off_hand: "<!i><gold>Main secondaire"
+  balloon: "<!i><gold>Ballons"
+  weapons: "<!i><gold>Skins d'arme"
+weapon:
+  sword: "Épée"
+  bow: "Arc"
+  axe: "Hache"
+  pickaxe: "Pioche"
+  crossbow: "Arbalète"
+  mace: "Masse"
+  spear: "Lance"
+  trident: "Trident"
+  shield: "Bouclier"
+weapon-tab:
+  name: "<!i><aqua>{weapon}"
+cosmetic:
+  available: { name: "<!i><green>{name}", action: "<!i><gray>Cliquez pour sélectionner" }
+  equipped: { name: "<!i><gold>{name}", action: "<!i><yellow>Actuellement sélectionné" }
+  locked: { name: "<!i><red>{name}", action: "<!i><gray>Vous ne possédez pas ce cosmétique" }
+  hidden: { name: "<!i><dark_gray>{name}", action: "<!i><gray>Masqué sur ce serveur ou dans ce monde" }
+control:
+  previous: { enabled: "<!i><yellow>Page précédente", disabled: "<!i><dark_gray>Aucune page précédente" }
+  next: { enabled: "<!i><yellow>Page suivante", disabled: "<!i><dark_gray>Aucune page suivante" }
+  unequip: { enabled: "<!i><red>Retirer le cosmétique actuel", disabled: "<!i><dark_gray>Rien d'équipé" }
+  close: "<!i><red>Fermer"
+feedback:
+  equipped: "<green>Cosmétique <white>{cosmetic}</white> sélectionné."
+  unequipped: "<green>Le cosmétique <white>{target}</white> a été retiré."
+  locked: "<red>Vous ne possédez pas ce cosmétique."
+  hidden: "<yellow>Ce type de cosmétique est masqué sur le serveur ou dans le monde actuel."
+  storage-error: "<red>L'enregistrement a échoué ; la modification a été annulée."
+  expired: "<yellow>Le cosmétique temporaire <white>{cosmetic}</white> a expiré et a été retiré."

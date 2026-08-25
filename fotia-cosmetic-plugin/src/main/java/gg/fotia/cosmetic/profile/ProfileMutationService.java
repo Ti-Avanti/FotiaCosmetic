@@ -1,0 +1,441 @@
+package gg.fotia.cosmetic.profile;
+
+import gg.fotia.cosmetic.api.event.CosmeticOwnershipChangeEvent;
+import gg.fotia.cosmetic.api.event.CosmeticOwnershipChangedEvent;
+import gg.fotia.cosmetic.api.event.CosmeticSelectionChangeEvent;
+import gg.fotia.cosmetic.api.event.CosmeticSelectionChangedEvent;
+import gg.fotia.cosmetic.api.event.OwnershipAction;
+import gg.fotia.cosmetic.api.event.SelectionAction;
+import gg.fotia.cosmetic.api.model.CosmeticOperationResult;
+import gg.fotia.cosmetic.api.model.CosmeticSlot;
+import gg.fotia.cosmetic.api.model.CosmeticTarget;
+import gg.fotia.cosmetic.api.model.CosmeticView;
+import gg.fotia.cosmetic.api.model.OperationStatus;
+import gg.fotia.cosmetic.api.model.SlotTarget;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
+import gg.fotia.cosmetic.api.model.WeaponType;
+import gg.fotia.cosmetic.catalog.CosmeticCatalog;
+import gg.fotia.cosmetic.catalog.CosmeticDefinition;
+import gg.fotia.cosmetic.storage.ProfileData;
+import gg.fotia.cosmetic.util.MainThreadExecutor;
+import gg.fotia.cosmetic.util.SerialOperationQueue;
+import org.bukkit.Bukkit;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+public final class ProfileMutationService {
+    private final ProfileManager profiles;
+    private final MainThreadExecutor mainThread;
+    private final Supplier<CosmeticCatalog> catalogs;
+    private final SerialOperationQueue<UUID> queue = new SerialOperationQueue<>();
+
+    public ProfileMutationService(
+            ProfileManager profiles,
+            MainThreadExecutor mainThread,
+            Supplier<CosmeticCatalog> catalogs
+    ) {
+        this.profiles = profiles;
+        this.mainThread = mainThread;
+        this.catalogs = catalogs;
+    }
+
+    public CompletableFuture<CosmeticOperationResult> grant(UUID playerId, String cosmeticId) {
+        return grant(playerId, cosmeticId, 0L);
+    }
+
+    public CompletableFuture<CosmeticOperationResult> grantUntil(
+            UUID playerId,
+            String cosmeticId,
+            Instant expiresAt
+    ) {
+        if (expiresAt == null || !expiresAt.isAfter(Instant.now())) {
+            return result(OperationStatus.INVALID_REQUEST, normalizeId(cosmeticId));
+        }
+        return grant(playerId, cosmeticId, expiresAt.toEpochMilli());
+    }
+
+    private CompletableFuture<CosmeticOperationResult> grant(
+            UUID playerId,
+            String cosmeticId,
+            long expiresAt
+    ) {
+        String normalizedId = normalizeId(cosmeticId);
+        Optional<CosmeticDefinition> definition = catalogs.get().find(normalizedId);
+        if (definition.isEmpty()) {
+            return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+        }
+        Instant expiration = expiration(expiresAt);
+        return mutate(playerId, handle -> {
+            if (expiresAt > 0L && expiresAt <= System.currentTimeMillis()) {
+                return MutationDecision.unchanged(OperationStatus.INVALID_REQUEST, normalizedId);
+            }
+            if (!handle.profile().canGrant(normalizedId, expiresAt)) {
+                return MutationDecision.unchanged(OperationStatus.ALREADY_OWNED, normalizedId);
+            }
+            CosmeticOwnershipChangeEvent event = new CosmeticOwnershipChangeEvent(
+                    playerId,
+                    handle.player(),
+                    definition.get().view(),
+                    OwnershipAction.GRANT,
+                    expiration
+            );
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return MutationDecision.unchanged(OperationStatus.CANCELLED, normalizedId);
+            }
+            ProfileData before = handle.profile().data();
+            handle.profile().grant(normalizedId, expiresAt);
+            return MutationDecision.changed(
+                    normalizedId,
+                    before,
+                    () -> Bukkit.getPluginManager().callEvent(new CosmeticOwnershipChangedEvent(
+                            playerId,
+                            handle.player(),
+                            definition.get().view(),
+                            OwnershipAction.GRANT,
+                            expiration
+                    ))
+            );
+        });
+    }
+
+    public CompletableFuture<CosmeticOperationResult> expire(UUID playerId, String cosmeticId) {
+        String normalizedId = normalizeId(cosmeticId);
+        return mutate(playerId, handle -> {
+            if (!handle.profile().expiredCosmetics(System.currentTimeMillis()).contains(normalizedId)) {
+                return MutationDecision.unchanged(OperationStatus.NOT_OWNED, normalizedId);
+            }
+            Optional<CosmeticDefinition> definition = catalogs.get().find(normalizedId);
+            Instant expiration = expiration(handle.profile().expirationEpochMillis(normalizedId));
+            ProfileData before = handle.profile().data();
+            List<Runnable> selectionEvents = selectionRemovalEvents(handle, normalizedId);
+            handle.profile().revoke(normalizedId);
+            return MutationDecision.changed(normalizedId, before, () -> {
+                definition.ifPresent(value -> Bukkit.getPluginManager().callEvent(
+                        new CosmeticOwnershipChangedEvent(
+                                playerId,
+                                handle.player(),
+                                value.view(),
+                                OwnershipAction.EXPIRE,
+                                expiration
+                        )
+                ));
+                selectionEvents.forEach(Runnable::run);
+            });
+        });
+    }
+
+    public CompletableFuture<CosmeticOperationResult> revoke(UUID playerId, String cosmeticId) {
+        String normalizedId = normalizeId(cosmeticId);
+        Optional<CosmeticDefinition> definition = catalogs.get().find(normalizedId);
+        if (definition.isEmpty()) {
+            return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+        }
+        return mutate(playerId, handle -> {
+            if (!handle.profile().owns(normalizedId)) {
+                return MutationDecision.unchanged(OperationStatus.NOT_OWNED, normalizedId);
+            }
+            Instant expiration = expiration(handle.profile().expirationEpochMillis(normalizedId));
+            CosmeticOwnershipChangeEvent event = new CosmeticOwnershipChangeEvent(
+                    playerId,
+                    handle.player(),
+                    definition.get().view(),
+                    OwnershipAction.REVOKE,
+                    expiration
+            );
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return MutationDecision.unchanged(OperationStatus.CANCELLED, normalizedId);
+            }
+
+            ProfileData before = handle.profile().data();
+            List<Runnable> selectionEvents = selectionRemovalEvents(handle, normalizedId);
+            handle.profile().revoke(normalizedId);
+            return MutationDecision.changed(normalizedId, before, () -> {
+                Bukkit.getPluginManager().callEvent(new CosmeticOwnershipChangedEvent(
+                        playerId,
+                        handle.player(),
+                        definition.get().view(),
+                        OwnershipAction.REVOKE,
+                        expiration
+                ));
+                selectionEvents.forEach(Runnable::run);
+            });
+        });
+    }
+
+    public CompletableFuture<CosmeticOperationResult> equip(UUID playerId, String cosmeticId) {
+        String normalizedId = normalizeId(cosmeticId);
+        Optional<CosmeticDefinition> definition = catalogs.get().find(normalizedId);
+        if (definition.isEmpty()) {
+            return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+        }
+        return mutate(playerId, handle -> select(handle, definition.get(), null));
+    }
+
+    public CompletableFuture<CosmeticOperationResult> unequip(UUID playerId, CosmeticSlot slot) {
+        if (slot == null) {
+            return result(OperationStatus.INVALID_REQUEST, null);
+        }
+        return mutate(playerId, handle -> {
+            String previousId = handle.profile().equipped(slot);
+            if (previousId == null) {
+                return MutationDecision.unchanged(OperationStatus.NOT_SELECTED, null);
+            }
+            CosmeticView previous = catalogs.get().find(previousId).map(CosmeticDefinition::view).orElse(null);
+            SlotTarget target = new SlotTarget(slot);
+            CosmeticSelectionChangeEvent event = new CosmeticSelectionChangeEvent(
+                    playerId,
+                    handle.player(),
+                    target,
+                    previous,
+                    null,
+                    SelectionAction.UNEQUIP
+            );
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return MutationDecision.unchanged(OperationStatus.CANCELLED, previousId);
+            }
+            ProfileData before = handle.profile().data();
+            handle.profile().unequip(slot);
+            return MutationDecision.changed(previousId, before, () ->
+                    Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                            playerId,
+                            handle.player(),
+                            target,
+                            previous,
+                            null,
+                            SelectionAction.UNEQUIP
+                    ))
+            );
+        });
+    }
+
+    public CompletableFuture<CosmeticOperationResult> selectWeaponSkin(
+            UUID playerId,
+            WeaponType weaponType,
+            String cosmeticId
+    ) {
+        if (weaponType == null) {
+            return result(OperationStatus.INVALID_REQUEST, cosmeticId);
+        }
+        String normalizedId = normalizeId(cosmeticId);
+        Optional<CosmeticDefinition> definition = catalogs.get().find(normalizedId);
+        if (definition.isEmpty()) {
+            return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+        }
+        if (!(definition.get().target() instanceof WeaponTarget target)
+                || target.weaponType() != weaponType) {
+            return result(OperationStatus.TARGET_MISMATCH, normalizedId);
+        }
+        return mutate(playerId, handle -> select(handle, definition.get(), weaponType));
+    }
+
+    public CompletableFuture<CosmeticOperationResult> clearWeaponSkin(UUID playerId, WeaponType weaponType) {
+        if (weaponType == null) {
+            return result(OperationStatus.INVALID_REQUEST, null);
+        }
+        return mutate(playerId, handle -> {
+            String previousId = handle.profile().weaponSkin(weaponType);
+            if (previousId == null) {
+                return MutationDecision.unchanged(OperationStatus.NOT_SELECTED, null);
+            }
+            CosmeticView previous = catalogs.get().find(previousId).map(CosmeticDefinition::view).orElse(null);
+            WeaponTarget target = new WeaponTarget(weaponType);
+            CosmeticSelectionChangeEvent event = new CosmeticSelectionChangeEvent(
+                    playerId,
+                    handle.player(),
+                    target,
+                    previous,
+                    null,
+                    SelectionAction.CLEAR_WEAPON
+            );
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled()) {
+                return MutationDecision.unchanged(OperationStatus.CANCELLED, previousId);
+            }
+            ProfileData before = handle.profile().data();
+            handle.profile().clearWeaponSkin(weaponType);
+            return MutationDecision.changed(previousId, before, () ->
+                    Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                            playerId,
+                            handle.player(),
+                            target,
+                            previous,
+                            null,
+                            SelectionAction.CLEAR_WEAPON
+                    ))
+            );
+        });
+    }
+
+    private MutationDecision select(
+            ProfileHandle handle,
+            CosmeticDefinition definition,
+            WeaponType requiredWeaponType
+    ) {
+        String cosmeticId = definition.id();
+        if (!handle.profile().owns(cosmeticId)) {
+            return MutationDecision.unchanged(OperationStatus.NOT_OWNED, cosmeticId);
+        }
+        CosmeticTarget target = definition.target();
+        String previousId;
+        SelectionAction action;
+        if (target instanceof SlotTarget slotTarget) {
+            if (requiredWeaponType != null) {
+                return MutationDecision.unchanged(OperationStatus.TARGET_MISMATCH, cosmeticId);
+            }
+            previousId = handle.profile().equipped(slotTarget.slot());
+            action = SelectionAction.EQUIP;
+        } else if (target instanceof WeaponTarget weaponTarget) {
+            if (requiredWeaponType != null && weaponTarget.weaponType() != requiredWeaponType) {
+                return MutationDecision.unchanged(OperationStatus.TARGET_MISMATCH, cosmeticId);
+            }
+            previousId = handle.profile().weaponSkin(weaponTarget.weaponType());
+            action = SelectionAction.SELECT_WEAPON;
+        } else {
+            return MutationDecision.unchanged(OperationStatus.TARGET_MISMATCH, cosmeticId);
+        }
+        if (cosmeticId.equals(previousId)) {
+            return MutationDecision.unchanged(OperationStatus.ALREADY_SELECTED, cosmeticId);
+        }
+
+        CosmeticView previous = catalogs.get().find(previousId).map(CosmeticDefinition::view).orElse(null);
+        CosmeticSelectionChangeEvent event = new CosmeticSelectionChangeEvent(
+                handle.profile().playerId(),
+                handle.player(),
+                target,
+                previous,
+                definition.view(),
+                action
+        );
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return MutationDecision.unchanged(OperationStatus.CANCELLED, cosmeticId);
+        }
+
+        ProfileData before = handle.profile().data();
+        if (target instanceof SlotTarget slotTarget) {
+            handle.profile().equip(slotTarget.slot(), cosmeticId);
+        } else {
+            handle.profile().selectWeaponSkin(((WeaponTarget) target).weaponType(), cosmeticId);
+        }
+        return MutationDecision.changed(cosmeticId, before, () ->
+                Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                        handle.profile().playerId(),
+                        handle.player(),
+                        target,
+                        previous,
+                        definition.view(),
+                        action
+                ))
+        );
+    }
+
+    private List<Runnable> selectionRemovalEvents(
+            ProfileHandle handle,
+            String cosmeticId
+    ) {
+        List<Runnable> events = new ArrayList<>();
+        CosmeticView previous = catalogs.get().find(cosmeticId).map(CosmeticDefinition::view).orElse(null);
+        handle.profile().equippedCosmetics().forEach((slot, selected) -> {
+            if (cosmeticId.equals(selected)) {
+                events.add(() -> Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                        handle.profile().playerId(),
+                        handle.player(),
+                        new SlotTarget(slot),
+                        previous,
+                        null,
+                        SelectionAction.UNEQUIP
+                )));
+            }
+        });
+        handle.profile().selectedWeaponSkins().forEach((weaponType, selected) -> {
+            if (cosmeticId.equals(selected)) {
+                events.add(() -> Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                        handle.profile().playerId(),
+                        handle.player(),
+                        new WeaponTarget(weaponType),
+                        previous,
+                        null,
+                        SelectionAction.CLEAR_WEAPON
+                )));
+            }
+        });
+        return events;
+    }
+
+    private CompletableFuture<CosmeticOperationResult> mutate(
+            UUID playerId,
+            Function<ProfileHandle, MutationDecision> mutation
+    ) {
+        if (playerId == null) {
+            return result(OperationStatus.INVALID_REQUEST, null);
+        }
+        return queue.submit(playerId, () -> profiles.acquire(playerId).thenCompose(optionalHandle -> {
+            if (optionalHandle.isEmpty()) {
+                return result(OperationStatus.NOT_READY, null);
+            }
+            ProfileHandle handle = optionalHandle.get();
+            return mainThread.supply(() -> mutation.apply(handle)).thenCompose(decision -> {
+                if (!decision.changed()) {
+                    return CompletableFuture.completedFuture(decision.result());
+                }
+                return profiles.persist(handle, decision.before()).thenCompose(saved ->
+                        mainThread.supply(() -> {
+                            if (!saved) {
+                                return new CosmeticOperationResult(OperationStatus.STORAGE_ERROR, decision.result().cosmeticId());
+                            }
+                            decision.afterPersist().run();
+                            return decision.result();
+                        })
+                );
+            });
+        }));
+    }
+
+    private String normalizeId(String cosmeticId) {
+        return cosmeticId == null ? "" : cosmeticId.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private Instant expiration(long expiresAt) {
+        return expiresAt == 0L ? null : Instant.ofEpochMilli(expiresAt);
+    }
+
+    private CompletableFuture<CosmeticOperationResult> result(OperationStatus status, String cosmeticId) {
+        return CompletableFuture.completedFuture(new CosmeticOperationResult(status, cosmeticId));
+    }
+
+    private record MutationDecision(
+            CosmeticOperationResult result,
+            boolean changed,
+            ProfileData before,
+            Runnable afterPersist
+    ) {
+        private static MutationDecision unchanged(OperationStatus status, String cosmeticId) {
+            return new MutationDecision(
+                    new CosmeticOperationResult(status, cosmeticId),
+                    false,
+                    null,
+                    () -> { }
+            );
+        }
+
+        private static MutationDecision changed(String cosmeticId, ProfileData before, Runnable afterPersist) {
+            return new MutationDecision(
+                    CosmeticOperationResult.success(cosmeticId),
+                    true,
+                    before,
+                    afterPersist
+            );
+        }
+    }
+}

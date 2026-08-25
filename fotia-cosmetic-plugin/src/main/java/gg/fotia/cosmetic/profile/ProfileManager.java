@@ -1,0 +1,296 @@
+package gg.fotia.cosmetic.profile;
+
+import gg.fotia.cosmetic.api.event.CosmeticProfileLoadedEvent;
+import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.config.PluginSettings;
+import gg.fotia.cosmetic.locale.LocaleManager;
+import gg.fotia.cosmetic.storage.ProfileData;
+import gg.fotia.cosmetic.storage.ProfileRepository;
+import gg.fotia.cosmetic.util.MainThreadExecutor;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+public final class ProfileManager {
+    private final Plugin plugin;
+    private final ProfileRepository repository;
+    private final MainThreadExecutor mainThread;
+    private final Supplier<LocaleManager> locales;
+    private final Duration loadTimeout;
+    private final Duration autosaveInterval;
+    private final Duration expirationCheckInterval;
+    private final Map<UUID, PlayerProfile> onlineProfiles = new HashMap<>();
+    private final java.util.Set<UUID> persistenceInFlight = new HashSet<>();
+    private final ConcurrentHashMap<UUID, PlayerCosmeticSnapshot> publishedSnapshots = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, AtomicLong> loadTokens = new ConcurrentHashMap<>();
+    private final AtomicBoolean ready = new AtomicBoolean();
+    private volatile Consumer<UUID> changeListener = ignored -> { };
+    private volatile BiConsumer<UUID, String> expirationListener = (ignoredPlayer, ignoredCosmetic) -> { };
+    private volatile CompletableFuture<Void> initialization;
+    private BukkitTask autosaveTask;
+    private BukkitTask expirationTask;
+
+    public ProfileManager(
+            Plugin plugin,
+            ProfileRepository repository,
+            MainThreadExecutor mainThread,
+            Supplier<LocaleManager> locales,
+            PluginSettings.Profile settings
+    ) {
+        this.plugin = plugin;
+        this.repository = repository;
+        this.mainThread = mainThread;
+        this.locales = locales;
+        this.loadTimeout = settings.loadTimeout();
+        this.autosaveInterval = settings.autosaveInterval();
+        this.expirationCheckInterval = settings.expirationCheckInterval();
+    }
+
+    public synchronized CompletableFuture<Void> initialize() {
+        if (initialization != null) {
+            return initialization;
+        }
+        initialization = repository.initialize().thenCompose(ignored -> mainThread.run(() -> {
+            ready.set(true);
+            startAutosave();
+            startExpirationChecks();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                loadOnlineAfterReady(player);
+            }
+        }));
+        return initialization;
+    }
+
+    public boolean ready() {
+        return ready.get();
+    }
+
+    public void setChangeListener(Consumer<UUID> listener) {
+        this.changeListener = listener == null ? ignored -> { } : listener;
+    }
+
+    public void setExpirationListener(BiConsumer<UUID, String> listener) {
+        this.expirationListener = listener == null
+                ? (ignoredPlayer, ignoredCosmetic) -> { }
+                : listener;
+    }
+
+    public void loadOnline(Player player) {
+        initialize().thenRun(() -> mainThread.run(() -> loadOnlineAfterReady(player)));
+    }
+
+    public void unload(Player player) {
+        UUID playerId = player.getUniqueId();
+        nextToken(playerId);
+        PlayerProfile profile = onlineProfiles.remove(playerId);
+        publishedSnapshots.remove(playerId);
+        if (profile != null && !persistenceInFlight.contains(playerId)) {
+            repository.save(profile.data()).exceptionally(throwable -> {
+                plugin.getLogger().severe("玩家 " + playerId + " 退出时保存资料失败：" + rootMessage(throwable));
+                return null;
+            });
+        }
+    }
+
+    public Optional<PlayerCosmeticSnapshot> onlineSnapshot(UUID playerId) {
+        return Optional.ofNullable(publishedSnapshots.get(playerId));
+    }
+
+    public CompletableFuture<PlayerCosmeticSnapshot> loadSnapshot(UUID playerId) {
+        PlayerCosmeticSnapshot online = publishedSnapshots.get(playerId);
+        if (online != null) {
+            return CompletableFuture.completedFuture(online);
+        }
+        return repository.load(playerId).thenApply(ProfileData::snapshot);
+    }
+
+    public CompletableFuture<java.util.Set<UUID>> knownPlayerIds() {
+        return repository.knownPlayerIds().thenApply(stored -> {
+            java.util.Set<UUID> combined = new HashSet<>(stored);
+            combined.addAll(publishedSnapshots.keySet());
+            return java.util.Set.copyOf(combined);
+        });
+    }
+
+    public CompletableFuture<Optional<ProfileHandle>> acquire(UUID playerId) {
+        return mainThread.supply(() -> {
+            Player onlinePlayer = Bukkit.getPlayer(playerId);
+            if (onlinePlayer != null) {
+                PlayerProfile profile = onlineProfiles.get(playerId);
+                return new AcquireState(onlinePlayer, profile);
+            }
+            return new AcquireState(null, null);
+        }).thenCompose(state -> {
+            if (state.player() != null) {
+                return CompletableFuture.completedFuture(
+                        Optional.ofNullable(state.profile())
+                                .map(profile -> new ProfileHandle(profile, state.player(), true))
+                );
+            }
+            return repository.load(playerId)
+                    .thenCompose(data -> mainThread.supply(() -> {
+                        Player playerNow = Bukkit.getPlayer(playerId);
+                        if (playerNow != null) {
+                            PlayerProfile onlineProfile = onlineProfiles.get(playerId);
+                            return Optional.ofNullable(onlineProfile)
+                                    .map(profile -> new ProfileHandle(profile, playerNow, true));
+                        }
+                        return Optional.of(new ProfileHandle(new PlayerProfile(data), null, false));
+                    }));
+        });
+    }
+
+    public CompletableFuture<Boolean> persist(ProfileHandle handle, ProfileData before) {
+        ProfileData after = handle.profile().data();
+        persistenceInFlight.add(after.playerId());
+        return repository.save(after).handle((ignored, throwable) -> new SaveResult(throwable == null, throwable))
+                .thenCompose(result -> mainThread.supply(() -> {
+                    persistenceInFlight.remove(after.playerId());
+                    if (!result.success()) {
+                        handle.profile().replace(before);
+                        publish(handle);
+                        if (handle.player() != null) {
+                            locales.get().send(handle.player(), "feedback.storage-error");
+                        }
+                        plugin.getLogger().severe("保存玩家 " + before.playerId() + " 的资料失败："
+                                + rootMessage(result.throwable()));
+                        return false;
+                    }
+                    publish(handle);
+                    return true;
+                }));
+    }
+
+    public void publish(ProfileHandle handle) {
+        if (!handle.cachedOnline()) {
+            return;
+        }
+        PlayerProfile current = onlineProfiles.get(handle.profile().playerId());
+        if (current != handle.profile() || handle.player() == null || !handle.player().isOnline()) {
+            return;
+        }
+        PlayerCosmeticSnapshot snapshot = handle.profile().snapshot();
+        publishedSnapshots.put(snapshot.playerId(), snapshot);
+        changeListener.accept(snapshot.playerId());
+    }
+
+    public CompletableFuture<Void> shutdown() {
+        ready.set(false);
+        if (autosaveTask != null) {
+            autosaveTask.cancel();
+            autosaveTask = null;
+        }
+        if (expirationTask != null) {
+            expirationTask.cancel();
+            expirationTask = null;
+        }
+        List<CompletableFuture<Void>> saves = new ArrayList<>();
+        for (PlayerProfile profile : onlineProfiles.values()) {
+            saves.add(repository.save(profile.data()).exceptionally(throwable -> {
+                plugin.getLogger().severe("关闭时保存玩家 " + profile.playerId() + " 失败：" + rootMessage(throwable));
+                return null;
+            }));
+        }
+        onlineProfiles.clear();
+        persistenceInFlight.clear();
+        publishedSnapshots.clear();
+        return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new))
+                .thenCompose(ignored -> repository.close());
+    }
+
+    private void loadOnlineAfterReady(Player player) {
+        if (!player.isOnline()) {
+            return;
+        }
+        UUID playerId = player.getUniqueId();
+        long token = nextToken(playerId);
+        repository.load(playerId)
+                .orTimeout(loadTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                .whenComplete((data, throwable) -> mainThread.run(() -> {
+                    if (!player.isOnline() || currentToken(playerId) != token) {
+                        return;
+                    }
+                    if (throwable != null) {
+                        plugin.getLogger().severe("加载玩家 " + playerId + " 的资料失败：" + rootMessage(throwable));
+                        locales.get().send(player, "profile.load-failed");
+                        return;
+                    }
+                    PlayerProfile profile = new PlayerProfile(data);
+                    onlineProfiles.put(playerId, profile);
+                    ProfileHandle handle = new ProfileHandle(profile, player, true);
+                    publish(handle);
+                    Bukkit.getPluginManager().callEvent(new CosmeticProfileLoadedEvent(player, profile.snapshot()));
+                }));
+    }
+
+    private void startAutosave() {
+        if (autosaveInterval.isZero()) {
+            return;
+        }
+        long ticks = Math.max(20L, autosaveInterval.toSeconds() * 20L);
+        autosaveTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (PlayerProfile profile : onlineProfiles.values()) {
+                repository.save(profile.data()).exceptionally(throwable -> {
+                    plugin.getLogger().severe("自动保存玩家 " + profile.playerId() + " 失败：" + rootMessage(throwable));
+                    return null;
+                });
+            }
+        }, ticks, ticks);
+    }
+
+    private void startExpirationChecks() {
+        long ticks = Math.max(20L, expirationCheckInterval.toSeconds() * 20L);
+        expirationTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            long now = System.currentTimeMillis();
+            for (PlayerProfile profile : onlineProfiles.values()) {
+                for (String cosmeticId : profile.expiredCosmetics(now)) {
+                    expirationListener.accept(profile.playerId(), cosmeticId);
+                }
+            }
+        }, ticks, ticks);
+    }
+
+    private long nextToken(UUID playerId) {
+        return loadTokens.computeIfAbsent(playerId, ignored -> new AtomicLong()).incrementAndGet();
+    }
+
+    private long currentToken(UUID playerId) {
+        AtomicLong token = loadTokens.get(playerId);
+        return token == null ? 0L : token.get();
+    }
+
+    private String rootMessage(Throwable throwable) {
+        if (throwable == null) {
+            return "unknown";
+        }
+        Throwable current = throwable;
+        while (current.getCause() != null) {
+            current = current.getCause();
+        }
+        return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
+    }
+
+    private record AcquireState(Player player, PlayerProfile profile) {
+    }
+
+    private record SaveResult(boolean success, Throwable throwable) {
+    }
+}

@@ -1,0 +1,133 @@
+package gg.fotia.cosmetic.profile;
+
+import gg.fotia.cosmetic.api.model.CosmeticSlot;
+import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.api.model.WeaponType;
+import gg.fotia.cosmetic.storage.ProfileData;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+public final class PlayerProfile {
+    private final UUID playerId;
+    private final Map<String, Long> ownershipExpirations = new HashMap<>();
+    private final EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
+    private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
+
+    public PlayerProfile(ProfileData data) {
+        this.playerId = data.playerId();
+        replace(data);
+    }
+
+    public UUID playerId() {
+        return playerId;
+    }
+
+    public boolean owns(String cosmeticId) {
+        Long expiresAt = ownershipExpirations.get(cosmeticId);
+        return expiresAt != null && (expiresAt == 0L || expiresAt > System.currentTimeMillis());
+    }
+
+    public boolean grant(String cosmeticId, long expiresAt) {
+        if (expiresAt < 0L) {
+            throw new IllegalArgumentException("expiresAt 不能小于 0");
+        }
+        if (!canGrant(cosmeticId, expiresAt)) {
+            return false;
+        }
+        ownershipExpirations.put(cosmeticId, expiresAt);
+        return true;
+    }
+
+    public boolean canGrant(String cosmeticId, long expiresAt) {
+        if (expiresAt < 0L) {
+            return false;
+        }
+        Long previous = ownershipExpirations.get(cosmeticId);
+        long now = System.currentTimeMillis();
+        if (previous != null && (previous == 0L || previous > now)) {
+            if (previous == 0L || (expiresAt != 0L && previous >= expiresAt)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean revoke(String cosmeticId) {
+        boolean changed = ownershipExpirations.remove(cosmeticId) != null;
+        equipped.values().removeIf(cosmeticId::equals);
+        weaponSkins.values().removeIf(cosmeticId::equals);
+        return changed;
+    }
+
+    public List<String> expiredCosmetics(long now) {
+        List<String> expired = new ArrayList<>();
+        ownershipExpirations.forEach((cosmeticId, expiresAt) -> {
+            if (expiresAt > 0L && expiresAt <= now) {
+                expired.add(cosmeticId);
+            }
+        });
+        return List.copyOf(expired);
+    }
+
+    public long expirationEpochMillis(String cosmeticId) {
+        return ownershipExpirations.getOrDefault(cosmeticId, 0L);
+    }
+
+    public String equipped(CosmeticSlot slot) {
+        return equipped.get(slot);
+    }
+
+    public void equip(CosmeticSlot slot, String cosmeticId) {
+        equipped.put(slot, cosmeticId);
+    }
+
+    public String unequip(CosmeticSlot slot) {
+        return equipped.remove(slot);
+    }
+
+    public Map<CosmeticSlot, String> equippedCosmetics() {
+        return Map.copyOf(equipped);
+    }
+
+    public String weaponSkin(WeaponType weaponType) {
+        return weaponSkins.get(weaponType);
+    }
+
+    public void selectWeaponSkin(WeaponType weaponType, String cosmeticId) {
+        weaponSkins.put(weaponType, cosmeticId);
+    }
+
+    public String clearWeaponSkin(WeaponType weaponType) {
+        return weaponSkins.remove(weaponType);
+    }
+
+    public Map<WeaponType, String> selectedWeaponSkins() {
+        return Map.copyOf(weaponSkins);
+    }
+
+    public ProfileData data() {
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins);
+    }
+
+    public PlayerCosmeticSnapshot snapshot() {
+        return data().snapshot();
+    }
+
+    public void replace(ProfileData data) {
+        if (!playerId.equals(data.playerId())) {
+            throw new IllegalArgumentException("不能用其他玩家的资料替换当前资料");
+        }
+        ownershipExpirations.clear();
+        ownershipExpirations.putAll(data.ownershipExpirations());
+        equipped.clear();
+        equipped.putAll(data.equippedCosmetics());
+        weaponSkins.clear();
+        weaponSkins.putAll(data.selectedWeaponSkins());
+    }
+}

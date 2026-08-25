@@ -1,0 +1,21 @@
+# Maven build output
+target/
+**/target/
+dependency-reduced-pom.xml
+
+# IDE metadata
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Logs and JVM crash reports
+*.log
+hs_err_pid*
+replay_pid*
+
+# Operating system files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,268 @@
+package gg.fotia.cosmetic;
+
+import gg.fotia.cosmetic.api.FotiaCosmeticApi;
+import gg.fotia.cosmetic.api.FotiaCosmeticApiImpl;
+import gg.fotia.cosmetic.config.DefaultResourceInstaller;
+import gg.fotia.cosmetic.config.ContentLoader;
+import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.config.PluginSettings;
+import gg.fotia.cosmetic.profile.ProfileListener;
+import gg.fotia.cosmetic.profile.ProfileManager;
+import gg.fotia.cosmetic.profile.ProfileMutationService;
+import gg.fotia.cosmetic.gui.CosmeticMenuListener;
+import gg.fotia.cosmetic.gui.CosmeticMenuService;
+import gg.fotia.cosmetic.command.CosmeticCommand;
+import gg.fotia.cosmetic.render.ActualEquipmentManager;
+import gg.fotia.cosmetic.render.ActualEquipmentProtectionListener;
+import gg.fotia.cosmetic.render.ActualItemCodec;
+import gg.fotia.cosmetic.render.PacketEquipmentAdapter;
+import gg.fotia.cosmetic.render.RenderCoordinator;
+import gg.fotia.cosmetic.render.RenderEventListener;
+import gg.fotia.cosmetic.weapon.TridentSkinManager;
+import gg.fotia.cosmetic.weapon.VirtualProjectileCodec;
+import gg.fotia.cosmetic.weapon.WeaponAppearanceApplier;
+import gg.fotia.cosmetic.weapon.WeaponItemCodec;
+import gg.fotia.cosmetic.weapon.WeaponManager;
+import gg.fotia.cosmetic.weapon.WeaponResolver;
+import gg.fotia.cosmetic.accessory.AccessoryEventListener;
+import gg.fotia.cosmetic.accessory.AccessoryManager;
+import gg.fotia.cosmetic.accessory.ActualAccessoryRenderer;
+import gg.fotia.cosmetic.accessory.VirtualAccessoryRenderer;
+import gg.fotia.cosmetic.storage.JdbcProfileRepository;
+import gg.fotia.cosmetic.storage.ProfileRepository;
+import gg.fotia.cosmetic.util.MainThreadExecutor;
+import gg.fotia.cosmetic.util.PluginKeys;
+import gg.fotia.cosmetic.util.RuntimeState;
+import org.bukkit.Bukkit;
+import org.bukkit.plugin.ServicePriority;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.command.PluginCommand;
+
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+public final class FotiaCosmeticPlugin extends JavaPlugin {
+    private final RuntimeState runtimeState = new RuntimeState();
+
+    private volatile PluginSettings settings;
+    private PluginKeys keys;
+    private volatile ContentSnapshot content;
+    private ProfileRepository repository;
+    private ProfileManager profiles;
+    private ProfileMutationService mutations;
+    private FotiaCosmeticApiImpl api;
+    private CosmeticMenuService menus;
+    private ActualEquipmentManager actualEquipment;
+    private RenderCoordinator renders;
+    private WeaponManager weapons;
+    private TridentSkinManager tridents;
+    private AccessoryManager accessories;
+
+    @Override
+    public void onEnable() {
+        try {
+            new DefaultResourceInstaller(this).install();
+            settings = PluginSettings.load(this);
+            keys = PluginKeys.create(this);
+            content = new ContentLoader(this).load(settings);
+
+            MainThreadExecutor mainThread = new MainThreadExecutor(this);
+            repository = new JdbcProfileRepository(this, settings.database());
+            profiles = new ProfileManager(
+                    this,
+                    repository,
+                    mainThread,
+                    () -> content.locales(),
+                    settings.profile()
+            );
+            mutations = new ProfileMutationService(profiles, mainThread, () -> content.catalog());
+            profiles.setExpirationListener((playerId, cosmeticId) ->
+                    mutations.expire(playerId, cosmeticId).whenComplete((result, throwable) ->
+                            mainThread.run(() -> {
+                                if (throwable != null) {
+                                    getLogger().severe("处理玩家 " + playerId + " 的限时时装到期失败："
+                                            + rootMessage(throwable));
+                                    return;
+                                }
+                                if (result.successful()) {
+                                    org.bukkit.entity.Player player = Bukkit.getPlayer(playerId);
+                                    if (player != null) {
+                                        content.locales().send(
+                                                player,
+                                                "feedback.expired",
+                                                Map.of("cosmetic", cosmeticId)
+                                        );
+                                    }
+                                }
+                            })
+                    )
+            );
+            api = new FotiaCosmeticApiImpl(() -> content, profiles, mutations);
+            actualEquipment = new ActualEquipmentManager(new ActualItemCodec(keys));
+            renders = new RenderCoordinator(
+                    this,
+                    () -> content,
+                    profiles,
+                    actualEquipment,
+                    new PacketEquipmentAdapter()
+            );
+            renders.start();
+            VirtualProjectileCodec projectileCodec = new VirtualProjectileCodec(keys);
+            weapons = new WeaponManager(
+                    new WeaponItemCodec(keys),
+                    new WeaponAppearanceApplier(),
+                    new WeaponResolver(),
+                    actualEquipment,
+                    projectileCodec
+            );
+            renders.registerContributor(weapons);
+            tridents = new TridentSkinManager(() -> content, profiles, weapons, projectileCodec);
+            accessories = new AccessoryManager(
+                    this,
+                    () -> content,
+                    profiles,
+                    new ActualAccessoryRenderer(this, keys),
+                    new VirtualAccessoryRenderer()
+            );
+            accessories.start();
+            java.util.function.Consumer<java.util.UUID> fullRefresh = playerId -> {
+                renders.refresh(playerId);
+                accessories.refresh(playerId);
+            };
+            profiles.setChangeListener(fullRefresh);
+            api.setRefresher(fullRefresh);
+            menus = new CosmeticMenuService(this, () -> content, profiles, mutations);
+            getServer().getPluginManager().registerEvents(new ProfileListener(profiles), this);
+            getServer().getPluginManager().registerEvents(
+                    new CosmeticMenuListener(menus, () -> content.settings().gui().clickCooldownMillis()),
+                    this
+            );
+            getServer().getPluginManager().registerEvents(
+                    new ActualEquipmentProtectionListener(actualEquipment, () -> content),
+                    this
+            );
+            getServer().getPluginManager().registerEvents(new RenderEventListener(this, renders), this);
+            getServer().getPluginManager().registerEvents(tridents, this);
+            getServer().getPluginManager().registerEvents(new AccessoryEventListener(this, accessories), this);
+            tridents.recoverLoadedProjectiles();
+            PluginCommand command = getCommand("fotiacosmetic");
+            if (command == null) {
+                throw new IllegalStateException("plugin.yml 未注册 fotiacosmetic 命令");
+            }
+            CosmeticCommand commandHandler = new CosmeticCommand(this, menus);
+            command.setExecutor(commandHandler);
+            command.setTabCompleter(commandHandler);
+
+            profiles.initialize().whenComplete((ignored, throwable) -> mainThread.run(() -> {
+                if (throwable != null) {
+                    runtimeState.failed();
+                    getLogger().severe("数据库初始化失败：" + rootMessage(throwable));
+                    Bukkit.getPluginManager().disablePlugin(this);
+                    return;
+                }
+                Bukkit.getServicesManager().register(
+                        FotiaCosmeticApi.class,
+                        api,
+                        this,
+                        ServicePriority.Normal
+                );
+                runtimeState.readyState();
+                getLogger().info("FotiaCosmetic 已启用，服务器标识：" + settings.serverId()
+                        + "，有效时装：" + content.catalog().definitions().size());
+            }));
+        } catch (Exception exception) {
+            runtimeState.failed();
+            getLogger().severe("FotiaCosmetic 初始化失败：" + exception.getMessage());
+            exception.printStackTrace();
+            Bukkit.getPluginManager().disablePlugin(this);
+        }
+    }
+
+    @Override
+    public void onDisable() {
+        runtimeState.stopping();
+        Bukkit.getServicesManager().unregisterAll(this);
+        if (accessories != null) {
+            accessories.shutdown();
+        }
+        if (tridents != null) {
+            tridents.shutdown();
+        }
+        if (renders != null) {
+            renders.shutdown();
+        }
+        if (profiles != null) {
+            try {
+                profiles.shutdown().get(10L, TimeUnit.SECONDS);
+            } catch (Exception exception) {
+                getLogger().severe("关闭数据库前未能完成全部资料保存：" + rootMessage(exception));
+            }
+        } else if (repository != null) {
+            repository.close();
+        }
+    }
+
+    public RuntimeState runtimeState() {
+        return runtimeState;
+    }
+
+    public PluginSettings settings() {
+        return settings;
+    }
+
+    public PluginKeys keys() {
+        return keys;
+    }
+
+    public ContentSnapshot content() {
+        return content;
+    }
+
+    public ProfileManager profiles() {
+        return profiles;
+    }
+
+    public ProfileMutationService mutations() {
+        return mutations;
+    }
+
+    public FotiaCosmeticApiImpl api() {
+        return api;
+    }
+
+    public CosmeticMenuService menus() {
+        return menus;
+    }
+
+    public RenderCoordinator renders() {
+        return renders;
+    }
+
+    public synchronized void reloadRuntimeContent() {
+        PluginSettings reloadedSettings = PluginSettings.load(this);
+        if (!reloadedSettings.database().equals(settings.database())) {
+            throw new IllegalArgumentException("数据库配置已变化，需要重启服务器后生效");
+        }
+        if (!reloadedSettings.profile().equals(settings.profile())) {
+            throw new IllegalArgumentException("profile 加载/自动保存/到期检查配置已变化，需要重启服务器后生效");
+        }
+        ContentSnapshot reloadedContent = new ContentLoader(this).load(reloadedSettings);
+        settings = reloadedSettings;
+        content = reloadedContent;
+        for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
+            if (player.getOpenInventory().getTopInventory().getHolder()
+                    instanceof gg.fotia.cosmetic.gui.CosmeticMenuHolder) {
+                player.closeInventory();
+            }
+            api.refresh(player.getUniqueId());
+        }
+    }
+
+    private String rootMessage(Throwable throwable) {
+        Throwable current = throwable;
+        while (current.getCause() != null) {
+            current = current.getCause();
+        }
+        return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
+    }
+}

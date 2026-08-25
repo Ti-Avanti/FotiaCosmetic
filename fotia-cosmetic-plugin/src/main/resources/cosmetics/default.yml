@@ -1,0 +1,94 @@
+# 默认示例均为关闭状态。复制节点、改为 enabled: true 后即可使用。
+cosmetics:
+  example_hat:
+    enabled: false
+    target: "slot:head"
+    category: "head"
+    sort-order: 10
+    icon:
+      source: "VANILLA"
+      id: "PAPER"
+      amount: 1
+      item-model: "example:hat"
+      name:
+        zh_cn: "<!i><gold>示例帽子"
+        en_us: "<!i><gold>Example Hat"
+      lore:
+        zh_cn:
+          - "<!i><gray>这是一个关闭的配置示例。"
+        en_us:
+          - "<!i><gray>This is a disabled example."
+    visual-item:
+      source: "VANILLA"
+      id: "PAPER"
+      item-model: "example:hat"
+    actual-item:
+      source: "VANILLA"
+      id: "CARVED_PUMPKIN"
+      item-model: "example:hat"
+
+  example_back:
+    enabled: false
+    target: "slot:back"
+    category: "back"
+    sort-order: 10
+    icon:
+      source: "VANILLA"
+      id: "PAPER"
+      item-model: "example:backpack"
+      name:
+        zh_cn: "<!i><aqua>示例背饰"
+        en_us: "<!i><aqua>Example Back Cosmetic"
+    visual-item:
+      source: "VANILLA"
+      id: "PAPER"
+      item-model: "example:backpack"
+    transform:
+      offset: [0.0, 1.45, 0.15]
+
+  example_balloon:
+    enabled: false
+    target: "slot:balloon"
+    category: "balloon"
+    sort-order: 10
+    icon:
+      source: "VANILLA"
+      id: "PAPER"
+      item-model: "example:balloon"
+      name:
+        zh_cn: "<!i><light_purple>示例气球"
+        en_us: "<!i><light_purple>Example Balloon"
+    visual-item:
+      source: "VANILLA"
+      id: "PAPER"
+      item-model: "example:balloon"
+    transform:
+      offset: [0.8, 2.8, 0.8]
+    balloon:
+      lead: true
+
+  example_sword:
+    enabled: false
+    target: "weapon:sword"
+    category: "weapons"
+    sort-order: 10
+    compatible-materials:
+      - "WOODEN_SWORD"
+      - "STONE_SWORD"
+      - "IRON_SWORD"
+      - "GOLDEN_SWORD"
+      - "DIAMOND_SWORD"
+      - "NETHERITE_SWORD"
+    icon:
+      source: "VANILLA"
+      id: "DIAMOND_SWORD"
+      item-model: "example:fire_sword"
+      name:
+        zh_cn: "<!i><red>示例剑皮肤"
+        en_us: "<!i><red>Example Sword Skin"
+    visual-item:
+      source: "VANILLA"
+      id: "DIAMOND_SWORD"
+      item-model: "example:fire_sword"
+    weapon:
+      replace-material: false

@@ -1,0 +1,222 @@
+package gg.fotia.cosmetic.render;
+
+import gg.fotia.cosmetic.api.model.CosmeticSlot;
+import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.api.model.RenderMode;
+import gg.fotia.cosmetic.catalog.CosmeticDefinition;
+import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.profile.ProfileManager;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
+
+public final class RenderCoordinator {
+    private final Plugin plugin;
+    private final Supplier<ContentSnapshot> content;
+    private final ProfileManager profiles;
+    private final ActualEquipmentManager actualEquipment;
+    private final PacketEquipmentAdapter packetEquipment;
+    private final CopyOnWriteArrayList<EquipmentOverrideContributor> contributors = new CopyOnWriteArrayList<>();
+    private final Set<UUID> dirtyPlayers = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean flushScheduled = new AtomicBoolean();
+    private BukkitTask reconciliationTask;
+    private BukkitTask visibilityTask;
+
+    public RenderCoordinator(
+            Plugin plugin,
+            Supplier<ContentSnapshot> content,
+            ProfileManager profiles,
+            ActualEquipmentManager actualEquipment,
+            PacketEquipmentAdapter packetEquipment
+    ) {
+        this.plugin = plugin;
+        this.content = content;
+        this.profiles = profiles;
+        this.actualEquipment = actualEquipment;
+        this.packetEquipment = packetEquipment;
+    }
+
+    public void start() {
+        packetEquipment.start();
+        visibilityTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshViewerSets, 20L, 20L);
+        reconciliationTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 200L, 200L);
+    }
+
+    public void registerContributor(EquipmentOverrideContributor contributor) {
+        contributors.addIfAbsent(contributor);
+    }
+
+    public void unregisterContributor(EquipmentOverrideContributor contributor) {
+        contributors.remove(contributor);
+    }
+
+    public void refresh(UUID playerId) {
+        if (!plugin.isEnabled() || playerId == null) {
+            return;
+        }
+        dirtyPlayers.add(playerId);
+        scheduleFlush();
+    }
+
+    public void refreshAll() {
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(plugin, this::refreshAll);
+            return;
+        }
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            dirtyPlayers.add(player.getUniqueId());
+        }
+        flushDirty();
+    }
+
+    public void forget(Player player) {
+        dirtyPlayers.remove(player.getUniqueId());
+        packetEquipment.forget(player);
+    }
+
+    public void shutdown() {
+        if (reconciliationTask != null) {
+            reconciliationTask.cancel();
+            reconciliationTask = null;
+        }
+        if (visibilityTask != null) {
+            visibilityTask.cancel();
+            visibilityTask = null;
+        }
+        if (Bukkit.isPrimaryThread()) {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                actualEquipment.restoreAll(player);
+            }
+        }
+        packetEquipment.close();
+        dirtyPlayers.clear();
+        flushScheduled.set(false);
+        contributors.clear();
+    }
+
+    private void refreshNow(UUID playerId) {
+        Player player = Bukkit.getPlayer(playerId);
+        if (player == null || !player.isOnline()) {
+            return;
+        }
+        ContentSnapshot current = content.get();
+        List<Player> viewers = viewers(player, current);
+        Optional<PlayerCosmeticSnapshot> optionalProfile = profiles.onlineSnapshot(playerId);
+        if (optionalProfile.isEmpty()) {
+            actualEquipment.restoreAll(player);
+            packetEquipment.remove(player, viewers);
+            return;
+        }
+
+        PlayerCosmeticSnapshot profile = optionalProfile.get();
+        actualEquipment.reconcile(player, profile, current);
+        EnumMap<EquipmentSlot, ItemStack> overrides = new EnumMap<>(EquipmentSlot.class);
+        addVirtualCosmetics(player, profile, current, overrides);
+        for (EquipmentOverrideContributor contributor : contributors) {
+            try {
+                contributor.contribute(player, profile, current, overrides);
+            } catch (RuntimeException exception) {
+                plugin.getLogger().severe("装备渲染贡献器执行失败：" + exception.getMessage());
+            }
+        }
+        packetEquipment.publish(player, overrides, viewers);
+    }
+
+    private void addVirtualCosmetics(
+            Player player,
+            PlayerCosmeticSnapshot profile,
+            ContentSnapshot current,
+            Map<EquipmentSlot, ItemStack> overrides
+    ) {
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            EquipmentSlot equipmentSlot = EquipmentSlots.bukkit(slot);
+            if (equipmentSlot == null) {
+                continue;
+            }
+            RenderMode mode = current.displayPolicy().mode(
+                    current.settings().serverId(),
+                    player.getWorld().getName(),
+                    slot
+            );
+            if (mode != RenderMode.VIRTUAL) {
+                continue;
+            }
+            String cosmeticId = profile.equippedCosmetics().get(slot);
+            Optional<CosmeticDefinition> definition = current.catalog().find(cosmeticId);
+            if (definition.isEmpty()) {
+                continue;
+            }
+            current.itemFactory().build(definition.get().visualItem(), player)
+                    .ifPresent(item -> overrides.put(equipmentSlot, item));
+        }
+    }
+
+    private List<Player> viewers(Player wearer, ContentSnapshot current) {
+        double maximumDistanceSquared = current.settings().render().viewDistance()
+                * current.settings().render().viewDistance();
+        boolean respectVisibility = current.settings().render().respectPlayerVisibility();
+        Location wearerLocation = wearer.getLocation();
+        ArrayList<Player> viewers = new ArrayList<>();
+        for (Player viewer : wearer.getWorld().getPlayers()) {
+            if (viewer.getLocation().distanceSquared(wearerLocation) > maximumDistanceSquared) {
+                continue;
+            }
+            if (respectVisibility && viewer != wearer && !viewer.canSee(wearer)) {
+                continue;
+            }
+            viewers.add(viewer);
+        }
+        return viewers;
+    }
+
+    private void scheduleFlush() {
+        if (flushScheduled.compareAndSet(false, true)) {
+            Bukkit.getScheduler().runTask(plugin, this::flushDirty);
+        }
+    }
+
+    private void refreshViewerSets() {
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(plugin, this::refreshViewerSets);
+            return;
+        }
+        ContentSnapshot current = content.get();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (packetEquipment.tracks(player)) {
+                packetEquipment.updateViewers(player, viewers(player, current));
+            }
+        }
+    }
+
+    private void flushDirty() {
+        if (!Bukkit.isPrimaryThread()) {
+            scheduleFlush();
+            return;
+        }
+        flushScheduled.set(false);
+        for (UUID playerId : dirtyPlayers.toArray(UUID[]::new)) {
+            if (dirtyPlayers.remove(playerId)) {
+                refreshNow(playerId);
+            }
+        }
+        if (!dirtyPlayers.isEmpty()) {
+            scheduleFlush();
+        }
+    }
+}

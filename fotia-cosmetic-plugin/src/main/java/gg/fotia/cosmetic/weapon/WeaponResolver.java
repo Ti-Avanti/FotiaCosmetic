@@ -1,0 +1,74 @@
+package gg.fotia.cosmetic.weapon;
+
+import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
+import gg.fotia.cosmetic.api.model.WeaponType;
+import gg.fotia.cosmetic.catalog.CosmeticCatalog;
+import gg.fotia.cosmetic.catalog.CosmeticDefinition;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.Optional;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import java.util.regex.Pattern;
+
+public final class WeaponResolver {
+    public Optional<ResolvedWeapon> selected(
+            PlayerCosmeticSnapshot profile,
+            CosmeticCatalog catalog,
+            ItemStack originalItem
+    ) {
+        if (originalItem == null || originalItem.getType().isAir()) {
+            return Optional.empty();
+        }
+        for (WeaponType weaponType : WeaponType.values()) {
+            String cosmeticId = profile.selectedWeaponSkins().get(weaponType);
+            Optional<CosmeticDefinition> definition = catalog.find(cosmeticId);
+            if (definition.isEmpty()
+                    || !(definition.get().target() instanceof WeaponTarget target)
+                    || target.weaponType() != weaponType
+                    || !matches(definition.get(), originalItem.getType())) {
+                continue;
+            }
+            return Optional.of(new ResolvedWeapon(weaponType, definition.get()));
+        }
+        return Optional.empty();
+    }
+
+    public boolean matches(CosmeticDefinition definition, Material material) {
+        String materialName = material.name();
+        for (String matcher : definition.compatibleMaterials()) {
+            if (matcher.startsWith("#")) {
+                if (matchesTag(matcher.substring(1), material)) {
+                    return true;
+                }
+            } else if (matcher.contains("*")) {
+                String regex = Arrays.stream(matcher.split("\\*", -1))
+                        .map(Pattern::quote)
+                        .collect(Collectors.joining(".*"));
+                if (materialName.matches(regex)) {
+                    return true;
+                }
+            } else if (matcher.equalsIgnoreCase(materialName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesTag(String rawKey, Material material) {
+        NamespacedKey key = NamespacedKey.fromString(rawKey);
+        if (key == null) {
+            return false;
+        }
+        Tag<Material> tag = Bukkit.getTag(Tag.REGISTRY_ITEMS, key, Material.class);
+        return tag != null && tag.isTagged(material);
+    }
+
+    public record ResolvedWeapon(WeaponType weaponType, CosmeticDefinition definition) {
+    }
+}

@@ -1,0 +1,92 @@
+# 菜单中的所有物品都支持 source、id、amount、name、lore、item-model、
+# custom-model-data、tooltip-style、glow 与 flags。
+title-key: "gui.title"
+rows: 6
+content-slots:
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 19
+  - 20
+  - 21
+  - 22
+  - 23
+  - 24
+  - 25
+  - 28
+  - 29
+  - 30
+  - 31
+  - 32
+  - 33
+  - 34
+
+categories:
+  head: { slot: 0, target: "slot:head", selected: { id: "DIAMOND_HELMET", glow: true, name-key: "category.head" }, unselected: { id: "IRON_HELMET", name-key: "category.head" } }
+  chest: { slot: 1, target: "slot:chest", selected: { id: "DIAMOND_CHESTPLATE", glow: true, name-key: "category.chest" }, unselected: { id: "IRON_CHESTPLATE", name-key: "category.chest" } }
+  legs: { slot: 2, target: "slot:legs", selected: { id: "DIAMOND_LEGGINGS", glow: true, name-key: "category.legs" }, unselected: { id: "IRON_LEGGINGS", name-key: "category.legs" } }
+  feet: { slot: 3, target: "slot:feet", selected: { id: "DIAMOND_BOOTS", glow: true, name-key: "category.feet" }, unselected: { id: "IRON_BOOTS", name-key: "category.feet" } }
+  back: { slot: 4, target: "slot:back", selected: { id: "CHEST", glow: true, name-key: "category.back" }, unselected: { id: "BARREL", name-key: "category.back" } }
+  off_hand: { slot: 5, target: "slot:off_hand", selected: { id: "TOTEM_OF_UNDYING", glow: true, name-key: "category.off_hand" }, unselected: { id: "TORCH", name-key: "category.off_hand" } }
+  balloon: { slot: 6, target: "slot:balloon", selected: { id: "LEAD", glow: true, name-key: "category.balloon" }, unselected: { id: "LEAD", name-key: "category.balloon" } }
+  weapons: { slot: 8, target: "weapons", selected: { id: "NETHERITE_SWORD", glow: true, name-key: "category.weapons" }, unselected: { id: "IRON_SWORD", name-key: "category.weapons" } }
+
+weapon-tabs:
+  slots: [9, 18, 27, 36, 37, 38, 39, 40, 41]
+  selected:
+    source: "VANILLA"
+    id: "LIME_STAINED_GLASS_PANE"
+    glow: true
+    name-key: "weapon-tab.name"
+  unselected:
+    source: "VANILLA"
+    id: "GRAY_STAINED_GLASS_PANE"
+    name-key: "weapon-tab.name"
+
+cosmetic-states:
+  available:
+    name-key: "cosmetic.available.name"
+    lore-keys: ["cosmetic.available.action"]
+  equipped:
+    glow: true
+    name-key: "cosmetic.equipped.name"
+    lore-keys: ["cosmetic.equipped.action"]
+  locked:
+    replace-icon: true
+    source: "VANILLA"
+    id: "BARRIER"
+    name-key: "cosmetic.locked.name"
+    lore-keys: ["cosmetic.locked.action"]
+  hidden:
+    replace-icon: true
+    source: "VANILLA"
+    id: "STRUCTURE_VOID"
+    name-key: "cosmetic.hidden.name"
+    lore-keys: ["cosmetic.hidden.action"]
+
+controls:
+  previous:
+    slot: 45
+    enabled: { id: "ARROW", name-key: "control.previous.enabled" }
+    disabled: { id: "GRAY_DYE", name-key: "control.previous.disabled" }
+  unequip:
+    slot: 49
+    enabled: { id: "RED_DYE", name-key: "control.unequip.enabled" }
+    disabled: { id: "LIGHT_GRAY_DYE", name-key: "control.unequip.disabled" }
+  close:
+    slot: 50
+    item: { id: "BARRIER", name-key: "control.close" }
+  next:
+    slot: 53
+    enabled: { id: "ARROW", name-key: "control.next.enabled" }
+    disabled: { id: "GRAY_DYE", name-key: "control.next.disabled" }
+
+filler:
+  enabled: true
+  item:
+    id: "BLACK_STAINED_GLASS_PANE"
+    name: "<!i>"

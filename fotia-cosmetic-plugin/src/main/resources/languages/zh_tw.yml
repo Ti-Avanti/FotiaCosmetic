@@ -1,0 +1,69 @@
+prefix: "<gray>[<gold>FotiaCosmetic</gold>]</gray> "
+general:
+  not-ready: "<red>時裝系統仍在初始化，請稍後再試。"
+  no-permission: "<red>你沒有權限執行此操作。"
+  player-only: "<red>該指令只能由玩家執行。"
+  player-not-found: "<red>找不到玩家 <white>{player}</white>。"
+  cosmetic-not-found: "<red>找不到時裝 <white>{cosmetic}</white>。"
+  invalid-target: "<red>無效部位或武器類型：<white>{target}</white>。"
+  invalid-duration: "<red>無效期限 <white>{duration}</white>；可用格式：永久、1h、1d12h、7d 或 ISO-8601 時間。"
+  operation-failed: "<red>操作失敗：<white>{reason}</white>。"
+  reload-success: "<green>設定、語言、目錄與選單已重新載入。"
+  reload-failed: "<red>重新載入失敗，請查看控制台中的精確設定路徑。"
+command:
+  help: "<yellow>/fc</yellow> 開啟選單；給予指令：<yellow>/fc grant [玩家|*] [時裝] [永久|1h|1d]</yellow>；其他管理指令：revoke、equip、unequip、info、reload。"
+  grant-success: "<green>已給予 <white>{player}</white> 時裝 <white>{cosmetic}</white>。"
+  grant-limited-success: "<green>已給予 <white>{player}</white> 限時時裝 <white>{cosmetic}</white>，期限 <white>{duration}</white>。"
+  grant-all-success: "<green>已向全部已知玩家給予 <white>{cosmetic}</white>：共 {total}，更新 {updated}，未變 {unchanged}，失敗 {failed}。"
+  grant-all-limited-success: "<green>已向全部已知玩家給予限時時裝 <white>{cosmetic}</white>（{duration}）：共 {total}，更新 {updated}，未變 {unchanged}，失敗 {failed}。"
+  revoke-success: "<green>已收回 <white>{player}</white> 的時裝 <white>{cosmetic}</white>。"
+  equip-success: "<green>已為 <white>{player}</white> 選擇 <white>{cosmetic}</white>。"
+  unequip-success: "<green>已清除 <white>{player}</white> 的 <white>{target}</white> 時裝。"
+  already-owned: "<yellow>玩家已經擁有該時裝。"
+  not-owned: "<red>玩家尚未擁有該時裝。"
+  not-selected: "<yellow>該部位目前沒有選擇時裝。"
+  cancelled: "<yellow>操作已被其他外掛取消。"
+  info: "<gray>擁有 <white>{owned}</white> 件（其中限時 <white>{limited}</white> 件），穿戴 <white>{equipped}</white> 個普通部位，選擇 <white>{weapons}</white> 種武器皮膚。"
+profile:
+  load-failed: "<red>無法載入你的時裝資料，請重新連線或聯絡管理員。"
+gui:
+  title: "<!i><dark_gray>Fotia 時裝 <gray>第 {page}/{pages} 頁"
+  loading: "<red>資料仍在載入。"
+category:
+  head: "<!i><gold>帽子"
+  chest: "<!i><gold>胸甲"
+  legs: "<!i><gold>褲子"
+  feet: "<!i><gold>鞋子"
+  back: "<!i><gold>背飾"
+  off_hand: "<!i><gold>副手"
+  balloon: "<!i><gold>氣球"
+  weapons: "<!i><gold>武器皮膚"
+weapon:
+  sword: "劍"
+  bow: "弓"
+  axe: "斧"
+  pickaxe: "鎬"
+  crossbow: "弩"
+  mace: "重錘"
+  spear: "矛"
+  trident: "三叉戟"
+  shield: "盾"
+weapon-tab:
+  name: "<!i><aqua>{weapon}"
+cosmetic:
+  available: { name: "<!i><green>{name}", action: "<!i><gray>點擊選擇" }
+  equipped: { name: "<!i><gold>{name}", action: "<!i><yellow>目前已選擇" }
+  locked: { name: "<!i><red>{name}", action: "<!i><gray>你尚未擁有該時裝" }
+  hidden: { name: "<!i><dark_gray>{name}", action: "<!i><gray>目前伺服器或世界不顯示該類型" }
+control:
+  previous: { enabled: "<!i><yellow>上一頁", disabled: "<!i><dark_gray>沒有上一頁" }
+  next: { enabled: "<!i><yellow>下一頁", disabled: "<!i><dark_gray>沒有下一頁" }
+  unequip: { enabled: "<!i><red>脫下目前時裝", disabled: "<!i><dark_gray>目前沒有時裝" }
+  close: "<!i><red>關閉"
+feedback:
+  equipped: "<green>已選擇時裝 <white>{cosmetic}</white>。"
+  unequipped: "<green>已脫下 <white>{target}</white> 的時裝。"
+  locked: "<red>你尚未擁有該時裝。"
+  hidden: "<yellow>目前伺服器或世界隱藏了這種時裝。"
+  storage-error: "<red>儲存失敗，本次變更已撤銷。"
+  expired: "<yellow>限時時裝 <white>{cosmetic}</white> 已到期並自動卸下。"

@@ -1,0 +1,144 @@
+package gg.fotia.cosmetic.weapon;
+
+import gg.fotia.cosmetic.api.model.WeaponType;
+import gg.fotia.cosmetic.util.PluginKeys;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Locale;
+import java.util.Optional;
+
+public final class WeaponItemCodec {
+    private final PluginKeys keys;
+
+    public WeaponItemCodec(PluginKeys keys) {
+        this.keys = keys;
+    }
+
+    public boolean tagged(ItemStack item) {
+        if (empty(item) || !item.hasItemMeta()) {
+            return false;
+        }
+        PersistentDataContainer data = item.getItemMeta().getPersistentDataContainer();
+        return data.has(keys.weaponSkin(), PersistentDataType.STRING)
+                && data.has(keys.weaponType(), PersistentDataType.STRING)
+                && data.has(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY);
+    }
+
+    public boolean active(ItemStack item) {
+        if (!tagged(item)) {
+            return false;
+        }
+        Byte active = item.getItemMeta().getPersistentDataContainer()
+                .get(keys.weaponActive(), PersistentDataType.BYTE);
+        return active != null && active == (byte) 1;
+    }
+
+    public Optional<String> skinId(ItemStack item) {
+        if (!tagged(item)) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(item.getItemMeta().getPersistentDataContainer()
+                .get(keys.weaponSkin(), PersistentDataType.STRING));
+    }
+
+    public Optional<WeaponType> weaponType(ItemStack item) {
+        if (!tagged(item)) {
+            return Optional.empty();
+        }
+        String raw = item.getItemMeta().getPersistentDataContainer()
+                .get(keys.weaponType(), PersistentDataType.STRING);
+        if (raw == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(WeaponType.valueOf(raw.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException exception) {
+            return Optional.empty();
+        }
+    }
+
+    public ItemStack original(ItemStack item) {
+        if (!tagged(item)) {
+            return item.clone();
+        }
+        byte[] bytes = item.getItemMeta().getPersistentDataContainer()
+                .get(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY);
+        if (bytes == null || bytes.length == 0) {
+            throw new IllegalStateException("武器皮肤缺少原物品数据");
+        }
+        try {
+            return ItemStack.deserializeBytes(bytes);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("武器皮肤中的原物品数据已损坏", exception);
+        }
+    }
+
+    public ItemStack active(
+            ItemStack appearance,
+            ItemStack pristineOriginal,
+            String skinId,
+            WeaponType weaponType
+    ) {
+        return tag(appearance, pristineOriginal, skinId, weaponType, true);
+    }
+
+    public ItemStack dormant(ItemStack item) {
+        if (!tagged(item) || !active(item)) {
+            return item.clone();
+        }
+        ItemStack original = original(item);
+        return tag(
+                original,
+                original,
+                skinId(item).orElseThrow(),
+                weaponType(item).orElseThrow(),
+                false
+        );
+    }
+
+    public ItemStack reactivate(ItemStack dormant, ItemStack appearance) {
+        if (!tagged(dormant)) {
+            throw new IllegalArgumentException("只能重新激活带武器皮肤标记的物品");
+        }
+        ItemStack original = original(dormant);
+        return tag(
+                appearance,
+                original,
+                skinId(dormant).orElseThrow(),
+                weaponType(dormant).orElseThrow(),
+                true
+        );
+    }
+
+    public boolean matches(ItemStack item, String skinId, WeaponType weaponType, boolean expectedActive) {
+        return tagged(item)
+                && active(item) == expectedActive
+                && skinId(item).filter(skinId::equals).isPresent()
+                && weaponType(item).filter(weaponType::equals).isPresent();
+    }
+
+    private ItemStack tag(
+            ItemStack visible,
+            ItemStack pristineOriginal,
+            String skinId,
+            WeaponType weaponType,
+            boolean active
+    ) {
+        ItemStack tagged = visible.clone();
+        ItemMeta meta = tagged.getItemMeta();
+        PersistentDataContainer data = meta.getPersistentDataContainer();
+        data.set(keys.weaponSkin(), PersistentDataType.STRING, skinId);
+        data.set(keys.weaponType(), PersistentDataType.STRING, weaponType.name().toLowerCase(Locale.ROOT));
+        data.set(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY, pristineOriginal.serializeAsBytes());
+        data.set(keys.weaponActive(), PersistentDataType.BYTE, active ? (byte) 1 : (byte) 0);
+        tagged.setItemMeta(meta);
+        return tagged;
+    }
+
+    private boolean empty(ItemStack item) {
+        return item == null || item.getType().isAir();
+    }
+}

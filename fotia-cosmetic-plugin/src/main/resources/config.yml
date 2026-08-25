@@ -1,0 +1,52 @@
+# 配置版本。插件会拒绝加载未知版本，避免错误解释配置。
+config-version: 1
+
+# 当前后端服务器的唯一标识，用于匹配 display-rules.yml 的 servers 节点。
+server-id: "default"
+
+# 找不到玩家客户端语言时使用的语言。
+default-locale: "zh_cn"
+
+database:
+  # 可用值：SQLITE、MYSQL、MARIADB。
+  type: "SQLITE"
+  sqlite:
+    # 相对于 plugins/FotiaCosmetic 的路径。
+    file: "data.db"
+  mysql:
+    # MYSQL 与 MARIADB 共用此连接配置。
+    host: "127.0.0.1"
+    port: 3306
+    database: "minecraft"
+    username: "root"
+    password: "change_me"
+    use-ssl: false
+  pool:
+    maximum-size: 6
+    minimum-idle: 1
+    connection-timeout-ms: 10000
+
+profile:
+  # 玩家加入后加载资料的最长等待时间。
+  load-timeout-seconds: 10
+  # 在线资料定时落库间隔，单位为秒；设置为 0 可关闭定时保存。
+  autosave-seconds: 120
+  # 在线玩家限时时装的到期检查间隔，单位为秒。
+  expiration-check-seconds: 30
+
+render:
+  # 背饰、气球和主动装备刷新只发送给此距离内的观察者。
+  view-distance: 64.0
+  # 背饰和气球位置更新间隔，单位为 tick。
+  accessory-update-ticks: 2
+  # 玩家不可见时是否同时隐藏时装。
+  respect-player-visibility: true
+  actual-equipment:
+    # 死亡后保留选择，并在重生后重新穿戴实际时装。
+    re-equip-after-death: true
+    # 退出服务器前恢复被实际时装暂存的原装备。
+    restore-on-quit: true
+
+gui:
+  # 防止快速点击造成重复数据库操作，单位为毫秒。
+  click-cooldown-ms: 150

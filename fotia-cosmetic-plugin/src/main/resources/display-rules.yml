@@ -1,0 +1,36 @@
+# 解析优先级：当前世界 > 当前服务器 > global。
+# 每个部位都可设置 ACTUAL、VIRTUAL 或 HIDDEN。
+global:
+  slots:
+    head: VIRTUAL
+    chest: VIRTUAL
+    legs: VIRTUAL
+    feet: VIRTUAL
+    back: VIRTUAL
+    off_hand: VIRTUAL
+    balloon: VIRTUAL
+  weapons:
+    sword: VIRTUAL
+    bow: VIRTUAL
+    axe: VIRTUAL
+    pickaxe: VIRTUAL
+    crossbow: VIRTUAL
+    mace: VIRTUAL
+    spear: VIRTUAL
+    trident: VIRTUAL
+    shield: VIRTUAL
+
+# 下方示例不会生效；请把 example_server 改成 config.yml 中的 server-id。
+servers:
+  example_server:
+    slots:
+      head: ACTUAL
+    weapons:
+      sword: ACTUAL
+    worlds:
+      example_disabled_world:
+        slots:
+          back: HIDDEN
+          balloon: HIDDEN
+        weapons:
+          sword: HIDDEN

@@ -1,0 +1,58 @@
+package gg.fotia.cosmetic.catalog;
+
+import gg.fotia.cosmetic.api.model.CosmeticTarget;
+import gg.fotia.cosmetic.api.model.CosmeticView;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+public final class CosmeticCatalog {
+    private final Map<String, CosmeticDefinition> definitions;
+    private final List<CosmeticView> views;
+
+    public CosmeticCatalog(Collection<CosmeticDefinition> definitions) {
+        LinkedHashMap<String, CosmeticDefinition> byId = new LinkedHashMap<>();
+        definitions.stream()
+                .sorted(Comparator.comparingInt(CosmeticDefinition::sortOrder)
+                        .thenComparing(CosmeticDefinition::id))
+                .forEach(definition -> {
+                    if (byId.putIfAbsent(definition.id(), definition) != null) {
+                        throw new IllegalArgumentException("重复的时装 id：" + definition.id());
+                    }
+                });
+        this.definitions = Collections.unmodifiableMap(new LinkedHashMap<>(byId));
+        this.views = byId.values().stream().map(CosmeticDefinition::view).toList();
+    }
+
+    public Optional<CosmeticDefinition> find(String id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(definitions.get(id.toLowerCase(Locale.ROOT)));
+    }
+
+    public Collection<CosmeticDefinition> definitions() {
+        return definitions.values();
+    }
+
+    public List<CosmeticView> views() {
+        return views;
+    }
+
+    public List<CosmeticDefinition> forTarget(CosmeticTarget target) {
+        ArrayList<CosmeticDefinition> matches = new ArrayList<>();
+        for (CosmeticDefinition definition : definitions.values()) {
+            if (definition.target().equals(target)) {
+                matches.add(definition);
+            }
+        }
+        return List.copyOf(matches);
+    }
+}

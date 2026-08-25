@@ -1,0 +1,133 @@
+package gg.fotia.cosmetic.render;
+
+import gg.fotia.cosmetic.config.ContentSnapshot;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.util.ListIterator;
+import java.util.function.Supplier;
+
+public final class ActualEquipmentProtectionListener implements Listener {
+    private final ActualEquipmentManager equipment;
+    private final Supplier<ContentSnapshot> content;
+
+    public ActualEquipmentProtectionListener(
+            ActualEquipmentManager equipment,
+            Supplier<ContentSnapshot> content
+    ) {
+        this.equipment = equipment;
+        this.content = content;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (equipment.tagged(event.getCurrentItem()) || equipment.tagged(event.getCursor())) {
+            event.setCancelled(true);
+            return;
+        }
+        int hotbarButton = event.getHotbarButton();
+        if (hotbarButton >= 0 && equipment.tagged(player.getInventory().getItem(hotbarButton))) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player && equipment.hasActualEquipment(player)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        if (equipment.tagged(event.getOffHandItem()) || equipment.tagged(event.getMainHandItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent event) {
+        if (equipment.tagged(event.getItemDrop().getItemStack())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onItemDamage(PlayerItemDamageEvent event) {
+        if (equipment.tagged(event.getItem())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onDeath(PlayerDeathEvent event) {
+        if (event.getKeepInventory()) {
+            return;
+        }
+        ListIterator<ItemStack> iterator = event.getDrops().listIterator();
+        while (iterator.hasNext()) {
+            ItemStack drop = iterator.next();
+            if (!equipment.tagged(drop)) {
+                continue;
+            }
+            ItemStack original = equipment.unwrapLoose(drop);
+            if (original == null || original.getType().isAir()) {
+                iterator.remove();
+            } else {
+                iterator.set(original);
+            }
+        }
+        equipment.clearEscrow(event.getEntity().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onItemSpawn(ItemSpawnEvent event) {
+        ItemStack stack = event.getEntity().getItemStack();
+        if (equipment.tagged(stack)) {
+            ItemStack original = equipment.unwrapLoose(stack);
+            if (original == null || original.getType().isAir()) {
+                event.setCancelled(true);
+            } else {
+                event.getEntity().setItemStack(original);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        ItemStack stack = event.getItem().getItemStack();
+        if (equipment.tagged(stack)) {
+            ItemStack original = equipment.unwrapLoose(stack);
+            if (original == null || original.getType().isAir()) {
+                event.setCancelled(true);
+                event.getItem().remove();
+            } else {
+                event.getItem().setItemStack(original);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onQuit(PlayerQuitEvent event) {
+        if (content.get().settings().render().restoreOnQuit()) {
+            equipment.restoreAll(event.getPlayer());
+        }
+    }
+}
