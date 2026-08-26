@@ -14,7 +14,11 @@ public final class CraftEngineItemSource implements ItemSource {
     @Override
     public boolean valid(String id) {
         try {
-            return CraftEngineItems.byId(Key.of(id)) != null;
+            Key key = Key.of(id);
+            if (CraftEngineItems.loadedItems().isEmpty()) {
+                return true;
+            }
+            return CraftEngineItems.byId(key) != null;
         } catch (IllegalArgumentException exception) {
             return false;
         }

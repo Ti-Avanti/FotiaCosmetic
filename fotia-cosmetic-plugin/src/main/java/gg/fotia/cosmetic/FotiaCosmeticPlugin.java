@@ -11,6 +11,7 @@ import gg.fotia.cosmetic.profile.ProfileManager;
 import gg.fotia.cosmetic.profile.ProfileMutationService;
 import gg.fotia.cosmetic.gui.CosmeticMenuListener;
 import gg.fotia.cosmetic.gui.CosmeticMenuService;
+import gg.fotia.cosmetic.integration.craftengine.CraftEngineLifecycleListener;
 import gg.fotia.cosmetic.command.CosmeticCommand;
 import gg.fotia.cosmetic.render.ActualEquipmentManager;
 import gg.fotia.cosmetic.render.ActualEquipmentProtectionListener;
@@ -65,6 +66,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
             settings = PluginSettings.load(this);
             keys = PluginKeys.create(this);
             content = new ContentLoader(this).load(settings);
+            registerCraftEngineLifecycle();
 
             MainThreadExecutor mainThread = new MainThreadExecutor(this);
             repository = new JdbcProfileRepository(this, settings.database());
@@ -255,6 +257,12 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                 player.closeInventory();
             }
             api.refresh(player.getUniqueId());
+        }
+    }
+
+    private void registerCraftEngineLifecycle() {
+        if (Bukkit.getPluginManager().isPluginEnabled("CraftEngine")) {
+            Bukkit.getPluginManager().registerEvents(new CraftEngineLifecycleListener(this), this);
         }
     }
 
