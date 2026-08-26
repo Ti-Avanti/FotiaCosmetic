@@ -20,6 +20,14 @@ final class WorkloadSupport {
         return result;
     }
 
+    static long foldPackets(long checksum, int[] viewers, int packetCount, int salt) {
+        long result = checksum;
+        for (int packet = 0; packet < packetCount; packet++) {
+            result = fold(result ^ salt ^ packet, viewers);
+        }
+        return result;
+    }
+
     static long visualChecksum(boolean[] equipped) {
         long checksum = 0xCBF29CE484222325L;
         for (int wearer = 0; wearer < equipped.length; wearer++) {

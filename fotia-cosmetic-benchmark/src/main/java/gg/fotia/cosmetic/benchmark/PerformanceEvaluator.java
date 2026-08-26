@@ -44,6 +44,7 @@ public final class PerformanceEvaluator {
         if (!passed) {
             throw new IllegalStateException("PERFORMANCE_CONTRACT_FAIL");
         }
+        AccessoryPerformanceEvaluator.evaluate();
         System.out.println("PERFORMANCE_CONTRACT_PASS");
     }
 

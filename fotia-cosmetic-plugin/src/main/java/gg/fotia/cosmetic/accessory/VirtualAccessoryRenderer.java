@@ -13,6 +13,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAt
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRelativeMoveAndRotation;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import gg.fotia.cosmetic.api.model.CosmeticSlot;
@@ -74,6 +75,7 @@ public final class VirtualAccessoryRenderer {
             }
             org.bukkit.Location position = AccessoryPosition.resolve(owner, instance.definition);
             boolean moved = instance.moved(position);
+            boolean relativeMovement = moved && instance.canUseRelativeMovement(position);
             boolean refreshViewers = instance.viewers.isEmpty() || instance.viewerRefreshCountdown-- <= 0;
             Set<UUID> desired = null;
             if (refreshViewers) {
@@ -97,7 +99,7 @@ public final class VirtualAccessoryRenderer {
                 for (UUID viewerId : instance.viewers) {
                     Player viewer = Bukkit.getPlayer(viewerId);
                     if (viewer != null) {
-                        teleport(viewer, instance, position);
+                        move(viewer, instance, position, relativeMovement);
                     }
                 }
             }
@@ -112,7 +114,7 @@ public final class VirtualAccessoryRenderer {
                     }
                 }
             }
-            instance.remember(position);
+            instance.remember(position, moved, relativeMovement);
         }
         return invalidInstanceRemoved;
     }
@@ -231,7 +233,38 @@ public final class VirtualAccessoryRenderer {
         );
     }
 
-    private void teleport(Player viewer, VirtualInstance instance, org.bukkit.Location location) {
+    private void move(
+            Player viewer,
+            VirtualInstance instance,
+            org.bukkit.Location location,
+            boolean relative
+    ) {
+        if (relative) {
+            double deltaX = location.getX() - instance.lastX;
+            double deltaY = location.getY() - instance.lastY;
+            double deltaZ = location.getZ() - instance.lastZ;
+            send(viewer, new WrapperPlayServerEntityRelativeMoveAndRotation(
+                    instance.carrierId,
+                    deltaX,
+                    deltaY,
+                    deltaZ,
+                    location.getYaw(),
+                    location.getPitch(),
+                    false
+            ));
+            if (instance.anchorId != null) {
+                send(viewer, new WrapperPlayServerEntityRelativeMoveAndRotation(
+                        instance.anchorId,
+                        deltaX,
+                        deltaY,
+                        deltaZ,
+                        location.getYaw(),
+                        location.getPitch(),
+                        false
+                ));
+            }
+            return;
+        }
         Location protocolLocation = protocolLocation(location);
         send(viewer, new WrapperPlayServerEntityTeleport(instance.carrierId, protocolLocation, false));
         if (instance.anchorId != null) {
@@ -309,6 +342,7 @@ public final class VirtualAccessoryRenderer {
         private double lastZ;
         private float lastYaw;
         private float lastPitch;
+        private int relativeUpdatesSinceAbsoluteSync;
 
         private VirtualInstance(
                 CosmeticSlot slot,
@@ -344,13 +378,28 @@ public final class VirtualAccessoryRenderer {
                     || Math.abs(position.getPitch() - lastPitch) > ROTATION_EPSILON;
         }
 
-        private void remember(org.bukkit.Location position) {
+        private boolean canUseRelativeMovement(org.bukkit.Location position) {
+            return RelativeMovement.canEncode(
+                    positioned,
+                    relativeUpdatesSinceAbsoluteSync,
+                    position.getX() - lastX,
+                    position.getY() - lastY,
+                    position.getZ() - lastZ
+            );
+        }
+
+        private void remember(org.bukkit.Location position, boolean moved, boolean relativeMovement) {
             positioned = true;
             lastX = position.getX();
             lastY = position.getY();
             lastZ = position.getZ();
             lastYaw = position.getYaw();
             lastPitch = position.getPitch();
+            if (moved) {
+                relativeUpdatesSinceAbsoluteSync = relativeMovement
+                        ? relativeUpdatesSinceAbsoluteSync + 1
+                        : 0;
+            }
         }
 
         private float angularDistance(float left, float right) {
