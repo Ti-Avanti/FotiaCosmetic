@@ -71,7 +71,10 @@ public final class CosmeticMenuService {
         MenuConfig menu = snapshot.menu();
         MenuState state = normalizeState(menu, requestedState);
         CosmeticTarget target = state.target(menu);
-        List<CosmeticDefinition> definitions = snapshot.catalog().forTarget(target);
+        PlayerCosmeticSnapshot profile = optionalProfile.get();
+        List<CosmeticDefinition> definitions = snapshot.catalog().forTarget(target).stream()
+                .filter(definition -> profile.ownedCosmetics().contains(definition.id()))
+                .toList();
         int pageSize = menu.contentSlots().size();
         int pages = Math.max(1, (definitions.size() + pageSize - 1) / pageSize);
         int page = Math.min(state.page(), pages - 1);
@@ -98,11 +101,11 @@ public final class CosmeticMenuService {
                 player,
                 state,
                 definitions,
-                optionalProfile.get(),
+                profile,
                 page,
                 pageSize
         );
-        renderControls(inventory, holder, player, state, target, optionalProfile.get(), page, pages);
+        renderControls(inventory, holder, player, state, target, profile, page, pages);
         player.openInventory(inventory);
     }
 
