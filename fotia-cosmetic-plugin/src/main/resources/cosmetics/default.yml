@@ -66,6 +66,8 @@ cosmetics:
       offset: [0.8, 2.8, 0.8]
     balloon:
       lead: true
+      # 绳端默认与模型载体同高；不同模型可单独微调。
+      lead-offset: [0.0, 0.0, 0.0]
 
   example_sword:
     enabled: false

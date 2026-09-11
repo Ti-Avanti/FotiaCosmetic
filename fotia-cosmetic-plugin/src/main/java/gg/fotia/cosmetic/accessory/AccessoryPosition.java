@@ -10,7 +10,26 @@ public final class AccessoryPosition {
     }
 
     public static Location resolve(Player player, CosmeticDefinition definition) {
-        Vector3d offset = definition.transform().offset();
+        return resolve(player, definition.transform().offset());
+    }
+
+    public static Location resolveBalloonLead(Player player, CosmeticDefinition definition) {
+        Vector3d visual = definition.transform().offset();
+        Vector3d lead = definition.balloonLeadOffset();
+        return resolve(player, new Vector3d(
+                visual.x() + lead.x(),
+                visual.y() + lead.y(),
+                visual.z() + lead.z()
+        ));
+    }
+
+    public static Location resolveMountedBack(Player player) {
+        Location location = player.getLocation().clone().add(0.0D, player.getHeight(), 0.0D);
+        location.setPitch(0.0F);
+        return location;
+    }
+
+    private static Location resolve(Player player, Vector3d offset) {
         double radians = Math.toRadians(-player.getLocation().getYaw());
         double cosine = Math.cos(radians);
         double sine = Math.sin(radians);

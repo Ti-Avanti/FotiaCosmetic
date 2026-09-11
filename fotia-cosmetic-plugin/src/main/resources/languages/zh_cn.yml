@@ -6,12 +6,13 @@ general:
   player-not-found: "<red>找不到玩家 <white>{player}</white>。"
   cosmetic-not-found: "<red>找不到时装 <white>{cosmetic}</white>。"
   invalid-target: "<red>无效部位或武器类型：<white>{target}</white>。"
+  cosmetic-target-mismatch: "<red><white>{cosmetic}</white> 实际属于 <white>{actual}</white>，不能按 <white>{expected}</white> 操作。"
   invalid-duration: "<red>无效期限 <white>{duration}</white>；可用格式：永久、1h、1d12h、7d 或 ISO-8601 时间。"
   operation-failed: "<red>操作失败：<white>{reason}</white>。"
   reload-success: "<green>配置、语言、目录和菜单已重新加载。"
   reload-failed: "<red>重新加载失败，请查看控制台中的精确配置路径。"
 command:
-  help: "<yellow>/fc</yellow> 打开菜单；给予命令：<yellow>/fc grant [玩家|*] [时装] [永久|1h|1d]</yellow>；其他管理命令：revoke、equip、unequip、info、reload。"
+  management-help: "<yellow>/fc</yellow> 打开菜单；给予：<yellow>/fc grant [玩家|*] [slot|weapon] [部位|武器类型] [ID] [永久|1h|1d]</yellow>；revoke/equip 使用相同分类参数，unequip 不填写 ID。"
   grant-success: "<green>已给予 <white>{player}</white> 时装 <white>{cosmetic}</white>。"
   grant-limited-success: "<green>已给予 <white>{player}</white> 限时时装 <white>{cosmetic}</white>，期限 <white>{duration}</white>。"
   grant-all-success: "<green>已向全部已知玩家给予 <white>{cosmetic}</white>：总计 {total}，更新 {updated}，未变 {unchanged}，失败 {failed}。"
@@ -28,6 +29,7 @@ profile:
   load-failed: "<red>无法加载你的时装资料，请重新连接或联系管理员。"
 gui:
   title: "<!i><dark_gray>Fotia 时装 <gray>第 {page}/{pages} 页"
+  weapon-title: "<!i><dark_gray>武器皮肤 <gray>第 {page}/{pages} 页"
   loading: "<red>资料仍在加载。"
 category:
   head: "<!i><gold>帽子"
@@ -64,6 +66,12 @@ cosmetic:
     name: "<!i><dark_gray>{name}"
     action: "<!i><gray>当前服务器或世界不显示该类型"
 control:
+  weapon-previous:
+    enabled: "<!i><yellow>上一组武器类型"
+    disabled: "<!i><dark_gray>没有上一组武器类型"
+  weapon-next:
+    enabled: "<!i><yellow>下一组武器类型"
+    disabled: "<!i><dark_gray>没有下一组武器类型"
   previous:
     enabled: "<!i><yellow>上一页"
     disabled: "<!i><dark_gray>没有上一页"
@@ -73,6 +81,7 @@ control:
   unequip:
     enabled: "<!i><red>脱下当前时装"
     disabled: "<!i><dark_gray>当前没有时装"
+  back: "<!i><yellow>返回时装菜单"
   close: "<!i><red>关闭"
 feedback:
   equipped: "<green>已选择时装 <white>{cosmetic}</white>。"

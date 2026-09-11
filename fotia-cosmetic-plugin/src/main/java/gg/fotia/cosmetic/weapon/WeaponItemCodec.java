@@ -2,15 +2,21 @@ package gg.fotia.cosmetic.weapon;
 
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.util.PluginKeys;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.Repairable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class WeaponItemCodec {
+    private static final byte CURRENT_CARRIER_VERSION = 1;
     private final PluginKeys keys;
 
     public WeaponItemCodec(PluginKeys keys) {
@@ -34,6 +40,15 @@ public final class WeaponItemCodec {
         Byte active = item.getItemMeta().getPersistentDataContainer()
                 .get(keys.weaponActive(), PersistentDataType.BYTE);
         return active != null && active == (byte) 1;
+    }
+
+    public boolean currentCarrier(ItemStack item) {
+        if (!active(item)) {
+            return false;
+        }
+        Byte version = item.getItemMeta().getPersistentDataContainer()
+                .get(keys.weaponCarrierVersion(), PersistentDataType.BYTE);
+        return version != null && version == CURRENT_CARRIER_VERSION;
     }
 
     public Optional<String> skinId(ItemStack item) {
@@ -70,10 +85,33 @@ public final class WeaponItemCodec {
             throw new IllegalStateException("武器皮肤缺少原物品数据");
         }
         try {
-            return ItemStack.deserializeBytes(bytes);
+            return preserveRuntimeState(item, ItemStack.deserializeBytes(bytes));
         } catch (IllegalArgumentException exception) {
             throw new IllegalStateException("武器皮肤中的原物品数据已损坏", exception);
         }
+    }
+
+    ItemStack preserveRuntimeState(ItemStack visible, ItemStack original) {
+        original.setAmount(visible.getAmount());
+        ItemMeta visibleMeta = visible.getItemMeta();
+        ItemMeta originalMeta = original.getItemMeta();
+        if (visibleMeta instanceof Damageable visibleDamage
+                && originalMeta instanceof Damageable originalDamage) {
+            originalDamage.setDamage(visibleDamage.getDamage());
+        }
+        if (visibleMeta instanceof Repairable visibleRepair
+                && originalMeta instanceof Repairable originalRepair) {
+            originalRepair.setRepairCost(visibleRepair.getRepairCost());
+        }
+        originalMeta.setUnbreakable(visibleMeta.isUnbreakable());
+        original.setItemMeta(originalMeta);
+
+        Set<Enchantment> originalEnchantments = Set.copyOf(original.getEnchantments().keySet());
+        originalEnchantments.forEach(original::removeEnchantment);
+        for (Map.Entry<Enchantment, Integer> enchantment : visible.getEnchantments().entrySet()) {
+            original.addUnsafeEnchantment(enchantment.getKey(), enchantment.getValue());
+        }
+        return original;
     }
 
     public ItemStack active(
@@ -116,6 +154,7 @@ public final class WeaponItemCodec {
     public boolean matches(ItemStack item, String skinId, WeaponType weaponType, boolean expectedActive) {
         return tagged(item)
                 && active(item) == expectedActive
+                && (!expectedActive || currentCarrier(item))
                 && skinId(item).filter(skinId::equals).isPresent()
                 && weaponType(item).filter(weaponType::equals).isPresent();
     }
@@ -134,6 +173,11 @@ public final class WeaponItemCodec {
         data.set(keys.weaponType(), PersistentDataType.STRING, weaponType.name().toLowerCase(Locale.ROOT));
         data.set(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY, pristineOriginal.serializeAsBytes());
         data.set(keys.weaponActive(), PersistentDataType.BYTE, active ? (byte) 1 : (byte) 0);
+        if (active) {
+            data.set(keys.weaponCarrierVersion(), PersistentDataType.BYTE, CURRENT_CARRIER_VERSION);
+        } else {
+            data.remove(keys.weaponCarrierVersion());
+        }
         tagged.setItemMeta(meta);
         return tagged;
     }

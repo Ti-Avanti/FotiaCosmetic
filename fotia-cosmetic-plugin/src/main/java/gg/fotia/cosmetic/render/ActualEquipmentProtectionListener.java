@@ -17,6 +17,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.Plugin;
 
 import java.util.ListIterator;
 import java.util.function.Supplier;
@@ -24,27 +25,40 @@ import java.util.function.Supplier;
 public final class ActualEquipmentProtectionListener implements Listener {
     private final ActualEquipmentManager equipment;
     private final Supplier<ContentSnapshot> content;
+    private final InventorySynchronizer inventorySynchronizer;
 
     public ActualEquipmentProtectionListener(
             ActualEquipmentManager equipment,
-            Supplier<ContentSnapshot> content
+            Supplier<ContentSnapshot> content,
+            Plugin plugin
+    ) {
+        this(equipment, content, new InventorySynchronizer(plugin));
+    }
+
+    ActualEquipmentProtectionListener(
+            ActualEquipmentManager equipment,
+            Supplier<ContentSnapshot> content,
+            InventorySynchronizer inventorySynchronizer
     ) {
         this.equipment = equipment;
         this.content = content;
+        this.inventorySynchronizer = inventorySynchronizer;
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
         if (equipment.tagged(event.getCurrentItem()) || equipment.tagged(event.getCursor())) {
             event.setCancelled(true);
+            inventorySynchronizer.refresh(player);
             return;
         }
         int hotbarButton = event.getHotbarButton();
         if (hotbarButton >= 0 && equipment.tagged(player.getInventory().getItem(hotbarButton))) {
             event.setCancelled(true);
+            inventorySynchronizer.refresh(player);
         }
     }
 
@@ -52,6 +66,7 @@ public final class ActualEquipmentProtectionListener implements Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (event.getWhoClicked() instanceof Player player && equipment.hasActualEquipment(player)) {
             event.setCancelled(true);
+            inventorySynchronizer.refresh(player);
         }
     }
 

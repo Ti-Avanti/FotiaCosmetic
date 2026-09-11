@@ -1,14 +1,9 @@
 package gg.fotia.cosmetic.gui.config;
 
-import gg.fotia.cosmetic.api.model.WeaponType;
-import gg.fotia.cosmetic.catalog.ItemSourceType;
-import gg.fotia.cosmetic.item.ItemSource;
 import gg.fotia.cosmetic.item.ItemSourceRegistry;
-import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.inventory.ItemFlag;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,11 +20,11 @@ public final class MenuConfigLoader {
     private static final Set<String> REQUIRED_STATES = Set.of("available", "equipped", "locked", "hidden");
 
     private final File file;
-    private final ItemSourceRegistry sources;
+    private final MenuTemplateParser templates;
 
     public MenuConfigLoader(File file, ItemSourceRegistry sources) {
         this.file = file;
-        this.sources = sources;
+        this.templates = new MenuTemplateParser(sources);
     }
 
     public MenuConfig load() {
@@ -39,6 +34,94 @@ public final class MenuConfigLoader {
         } catch (IOException | InvalidConfigurationException exception) {
             throw new IllegalArgumentException(file.getAbsolutePath() + " 无法读取：" + exception.getMessage(), exception);
         }
+
+        if (!yaml.getStringList("layout").isEmpty()) {
+            return loadLayout(yaml);
+        }
+        return loadLegacy(yaml);
+    }
+
+    private MenuConfig loadLayout(YamlConfiguration yaml) {
+        MenuLayout layout = MenuLayout.parse(yaml.getStringList("layout"));
+        ConfigurationSection roles = requireSection(yaml, "roles", "roles");
+        Map<String, Character> roleCharacters = roles(
+                roles,
+                "category",
+                "weapon-menu",
+                "cosmetic",
+                "previous",
+                "unequip",
+                "close",
+                "next",
+                "filler"
+        );
+        List<Integer> categorySlots = requiredRoleSlots(
+                layout,
+                roleCharacters.get("category"),
+                "roles.category"
+        );
+        List<Integer> contentSlots = requiredRoleSlots(
+                layout,
+                roleCharacters.get("cosmetic"),
+                "roles.cosmetic"
+        );
+
+        LinkedHashMap<String, MenuConfig.Category> categories = new LinkedHashMap<>();
+        ConfigurationSection categoryRoot = requireSection(yaml, "categories", "categories");
+        if (categoryRoot.getKeys(false).size() != categorySlots.size()) {
+            throw new IllegalArgumentException("layout 中 category 槽位数量必须与 categories 数量一致");
+        }
+        int categoryIndex = 0;
+        for (String rawId : categoryRoot.getKeys(false)) {
+            String id = rawId.toLowerCase(Locale.ROOT);
+            ConfigurationSection section = requireSection(categoryRoot, rawId, "categories." + rawId);
+            String target = requiredString(section, "target", "categories." + rawId + ".target");
+            if (target.equalsIgnoreCase("weapons")) {
+                throw new IllegalArgumentException("新布局请使用 weapon-menu，不要在 categories 中声明 weapons");
+            }
+            categories.put(id, new MenuConfig.Category(
+                    id,
+                    categorySlots.get(categoryIndex++),
+                    target,
+                    parseTemplate(requireSection(section, "selected", "categories." + rawId + ".selected"), true),
+                    parseTemplate(requireSection(section, "unselected", "categories." + rawId + ".unselected"), true)
+            ));
+        }
+        if (categories.isEmpty()) {
+            throw new IllegalArgumentException("categories 至少需要一个分类");
+        }
+
+        ConfigurationSection weaponMenuRoot = requireSection(yaml, "weapon-menu", "weapon-menu");
+        MenuConfig.SingleControl weaponMenu = new MenuConfig.SingleControl(
+                singleRoleSlot(layout, roleCharacters.get("weapon-menu"), "roles.weapon-menu"),
+                parseTemplate(requireSection(weaponMenuRoot, "item", "weapon-menu.item"), true)
+        );
+        LinkedHashMap<String, MenuItemTemplate> states = parseStates(yaml);
+        ConfigurationSection controlsRoot = requireSection(yaml, "controls", "controls");
+        MenuConfig.Controls controls = new MenuConfig.Controls(
+                parseLayoutControl(layout, roleCharacters, controlsRoot, "previous"),
+                parseLayoutControl(layout, roleCharacters, controlsRoot, "unequip"),
+                parseLayoutSingleControl(layout, roleCharacters, controlsRoot, "close"),
+                parseLayoutControl(layout, roleCharacters, controlsRoot, "next")
+        );
+        ConfigurationSection fillerRoot = requireSection(yaml, "filler", "filler");
+        MenuConfig.Filler filler = new MenuConfig.Filler(
+                layout.slots(roleCharacters.get("filler")),
+                parseTemplate(requireSection(fillerRoot, "item", "filler.item"), true)
+        );
+        return new MenuConfig(
+                requiredString(yaml, "title-key", "title-key"),
+                layout.rows(),
+                contentSlots,
+                categories,
+                weaponMenu,
+                states,
+                controls,
+                filler
+        );
+    }
+
+    private MenuConfig loadLegacy(YamlConfiguration yaml) {
 
         String titleKey = requiredString(yaml, "title-key", "title-key");
         int rows = yaml.getInt("rows", 6);
@@ -50,38 +133,67 @@ public final class MenuConfigLoader {
         Set<Integer> occupied = new HashSet<>(contentSlots);
 
         LinkedHashMap<String, MenuConfig.Category> categories = new LinkedHashMap<>();
+        MenuConfig.SingleControl weaponMenu = null;
         ConfigurationSection categoryRoot = requireSection(yaml, "categories", "categories");
         for (String rawId : categoryRoot.getKeys(false)) {
             String id = rawId.toLowerCase(Locale.ROOT);
             ConfigurationSection section = requireSection(categoryRoot, rawId, "categories." + rawId);
             int slot = requiredSlot(section, "slot", size, "categories." + rawId + ".slot");
             reserve(occupied, slot, "categories." + rawId + ".slot");
-            categories.put(id, new MenuConfig.Category(
+            MenuConfig.Category category = new MenuConfig.Category(
                     id,
                     slot,
                     requiredString(section, "target", "categories." + rawId + ".target"),
                     parseTemplate(requireSection(section, "selected", "categories." + rawId + ".selected"), true),
                     parseTemplate(requireSection(section, "unselected", "categories." + rawId + ".unselected"), true)
-            ));
+            );
+            if (category.target().equalsIgnoreCase("weapons")) {
+                weaponMenu = new MenuConfig.SingleControl(category.slot(), category.unselected());
+            } else {
+                categories.put(id, category);
+            }
         }
         if (categories.isEmpty()) {
             throw new IllegalArgumentException("categories 至少需要一个分类");
         }
+        if (weaponMenu == null) {
+            throw new IllegalArgumentException("旧版 categories 必须包含 target: weapons 的入口");
+        }
 
-        ConfigurationSection weaponRoot = requireSection(yaml, "weapon-tabs", "weapon-tabs");
-        List<Integer> weaponSlots = requiredSlots(weaponRoot, "slots", size);
-        if (weaponSlots.size() != WeaponType.values().length) {
-            throw new IllegalArgumentException("weapon-tabs.slots 必须正好提供 " + WeaponType.values().length + " 个槽位");
+        LinkedHashMap<String, MenuItemTemplate> states = parseStates(yaml);
+
+        ConfigurationSection controlsRoot = requireSection(yaml, "controls", "controls");
+        MenuConfig.Control previous = parseControl(controlsRoot, "previous", size, occupied);
+        MenuConfig.Control unequip = parseControl(controlsRoot, "unequip", size, occupied);
+        MenuConfig.SingleControl close = parseSingleControl(controlsRoot, "close", size, occupied);
+        MenuConfig.Control next = parseControl(controlsRoot, "next", size, occupied);
+        MenuConfig.Controls controls = new MenuConfig.Controls(previous, unequip, close, next);
+
+        ConfigurationSection fillerRoot = requireSection(yaml, "filler", "filler");
+        List<Integer> fillerSlots = new ArrayList<>();
+        if (fillerRoot.getBoolean("enabled", true)) {
+            for (int slot = 0; slot < size; slot++) {
+                fillerSlots.add(slot);
+            }
         }
-        for (int slot : weaponSlots) {
-            reserve(occupied, slot, "weapon-tabs.slots");
-        }
-        MenuConfig.WeaponTabs weaponTabs = new MenuConfig.WeaponTabs(
-                weaponSlots,
-                parseTemplate(requireSection(weaponRoot, "selected", "weapon-tabs.selected"), true),
-                parseTemplate(requireSection(weaponRoot, "unselected", "weapon-tabs.unselected"), true)
+        MenuConfig.Filler filler = new MenuConfig.Filler(
+                fillerSlots,
+                parseTemplate(requireSection(fillerRoot, "item", "filler.item"), true)
         );
 
+        return new MenuConfig(
+                titleKey,
+                rows,
+                contentSlots,
+                categories,
+                weaponMenu,
+                states,
+                controls,
+                filler
+        );
+    }
+
+    private LinkedHashMap<String, MenuItemTemplate> parseStates(YamlConfiguration yaml) {
         LinkedHashMap<String, MenuItemTemplate> states = new LinkedHashMap<>();
         ConfigurationSection stateRoot = requireSection(yaml, "cosmetic-states", "cosmetic-states");
         for (String state : stateRoot.getKeys(false)) {
@@ -93,30 +205,67 @@ public final class MenuConfigLoader {
         if (!states.keySet().containsAll(REQUIRED_STATES)) {
             throw new IllegalArgumentException("cosmetic-states 必须包含 " + String.join(", ", REQUIRED_STATES));
         }
+        return states;
+    }
 
-        ConfigurationSection controlsRoot = requireSection(yaml, "controls", "controls");
-        MenuConfig.Control previous = parseControl(controlsRoot, "previous", size, occupied);
-        MenuConfig.Control unequip = parseControl(controlsRoot, "unequip", size, occupied);
-        MenuConfig.SingleControl close = parseSingleControl(controlsRoot, "close", size, occupied);
-        MenuConfig.Control next = parseControl(controlsRoot, "next", size, occupied);
-        MenuConfig.Controls controls = new MenuConfig.Controls(previous, unequip, close, next);
-
-        ConfigurationSection fillerRoot = requireSection(yaml, "filler", "filler");
-        MenuConfig.Filler filler = new MenuConfig.Filler(
-                fillerRoot.getBoolean("enabled", true),
-                parseTemplate(requireSection(fillerRoot, "item", "filler.item"), true)
+    private MenuConfig.Control parseLayoutControl(
+            MenuLayout layout,
+            Map<String, Character> roles,
+            ConfigurationSection root,
+            String key
+    ) {
+        ConfigurationSection section = requireSection(root, key, "controls." + key);
+        return new MenuConfig.Control(
+                singleRoleSlot(layout, roles.get(key), "roles." + key),
+                parseTemplate(requireSection(section, "enabled", "controls." + key + ".enabled"), true),
+                parseTemplate(requireSection(section, "disabled", "controls." + key + ".disabled"), true)
         );
+    }
 
-        return new MenuConfig(
-                titleKey,
-                rows,
-                contentSlots,
-                categories,
-                weaponTabs,
-                states,
-                controls,
-                filler
+    private MenuConfig.SingleControl parseLayoutSingleControl(
+            MenuLayout layout,
+            Map<String, Character> roles,
+            ConfigurationSection root,
+            String key
+    ) {
+        ConfigurationSection section = requireSection(root, key, "controls." + key);
+        return new MenuConfig.SingleControl(
+                singleRoleSlot(layout, roles.get(key), "roles." + key),
+                parseTemplate(requireSection(section, "item", "controls." + key + ".item"), true)
         );
+    }
+
+    private Map<String, Character> roles(ConfigurationSection section, String... keys) {
+        LinkedHashMap<String, Character> result = new LinkedHashMap<>();
+        HashSet<Character> seen = new HashSet<>();
+        for (String key : keys) {
+            String value = requiredString(section, key, "roles." + key);
+            if (value.length() != 1) {
+                throw new IllegalArgumentException("roles." + key + " 必须是单个字符");
+            }
+            char role = value.charAt(0);
+            if (!seen.add(role)) {
+                throw new IllegalArgumentException("roles 中的字符不能重复：" + role);
+            }
+            result.put(key, role);
+        }
+        return Map.copyOf(result);
+    }
+
+    private List<Integer> requiredRoleSlots(MenuLayout layout, char role, String path) {
+        List<Integer> slots = layout.slots(role);
+        if (slots.isEmpty()) {
+            throw new IllegalArgumentException(path + " 在 layout 中没有对应槽位");
+        }
+        return slots;
+    }
+
+    private int singleRoleSlot(MenuLayout layout, char role, String path) {
+        List<Integer> slots = requiredRoleSlots(layout, role, path);
+        if (slots.size() != 1) {
+            throw new IllegalArgumentException(path + " 在 layout 中必须正好出现一次");
+        }
+        return slots.getFirst();
     }
 
     private MenuConfig.Control parseControl(
@@ -151,49 +300,7 @@ public final class MenuConfigLoader {
     }
 
     private MenuItemTemplate parseTemplate(ConfigurationSection section, boolean iconRequired) {
-        boolean replaceIcon = section.getBoolean("replace-icon", false);
-        ItemSourceType sourceType = parseEnum(
-                ItemSourceType.class,
-                section.getString("source", "VANILLA"),
-                section.getCurrentPath() + ".source"
-        );
-        String id = optionalString(section, "id");
-        if ((iconRequired || replaceIcon) && id == null) {
-            throw new IllegalArgumentException(section.getCurrentPath() + ".id 不能为空");
-        }
-        if (id != null) {
-            ItemSource source = sources.source(sourceType).orElseThrow(() ->
-                    new IllegalArgumentException(section.getCurrentPath() + ".source 所需插件未启用：" + sourceType)
-            );
-            if (!source.valid(id)) {
-                throw new IllegalArgumentException(section.getCurrentPath() + ".id 无法构建：" + id);
-            }
-        }
-
-        String itemModel = optionalString(section, "item-model");
-        String tooltipStyle = optionalString(section, "tooltip-style");
-        validateKey(itemModel, section.getCurrentPath() + ".item-model");
-        validateKey(tooltipStyle, section.getCurrentPath() + ".tooltip-style");
-
-        LinkedHashSet<ItemFlag> flags = new LinkedHashSet<>();
-        for (String raw : section.getStringList("flags")) {
-            flags.add(parseEnum(ItemFlag.class, raw, section.getCurrentPath() + ".flags"));
-        }
-        return new MenuItemTemplate(
-                replaceIcon,
-                sourceType,
-                id,
-                section.getInt("amount", 1),
-                optionalString(section, "name-key"),
-                optionalString(section, "name"),
-                section.getStringList("lore-keys"),
-                section.getStringList("lore"),
-                itemModel,
-                section.contains("custom-model-data") ? section.getInt("custom-model-data") : null,
-                tooltipStyle,
-                section.contains("glow") ? section.getBoolean("glow") : null,
-                flags
-        );
+        return templates.parse(section, iconRequired);
     }
 
     private List<Integer> requiredSlots(ConfigurationSection section, String path, int size) {
@@ -232,12 +339,6 @@ public final class MenuConfigLoader {
         }
     }
 
-    private void validateKey(String value, String path) {
-        if (value != null && NamespacedKey.fromString(value) == null) {
-            throw new IllegalArgumentException(path + " 不是有效命名空间键：" + value);
-        }
-    }
-
     private ConfigurationSection requireSection(ConfigurationSection parent, String child, String path) {
         ConfigurationSection section = parent.getConfigurationSection(child);
         if (section == null) {
@@ -254,16 +355,4 @@ public final class MenuConfigLoader {
         return value.trim();
     }
 
-    private String optionalString(ConfigurationSection section, String child) {
-        String value = section.getString(child);
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private <E extends Enum<E>> E parseEnum(Class<E> type, String raw, String path) {
-        try {
-            return Enum.valueOf(type, raw.trim().toUpperCase(Locale.ROOT));
-        } catch (RuntimeException exception) {
-            throw new IllegalArgumentException(path + " 的值无效：" + raw, exception);
-        }
-    }
 }

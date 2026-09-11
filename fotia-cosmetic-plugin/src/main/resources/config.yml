@@ -31,6 +31,8 @@ profile:
   load-timeout-seconds: 10
   # 在线资料定时落库间隔，单位为秒；设置为 0 可关闭定时保存。
   autosave-seconds: 120
+  # 每 tick 最多检查并提交的玩家资料数量；仅保存发生变化的资料，首次会话保存会登记玩家。
+  autosave-batch-size: 20
   # 在线玩家限时时装的到期检查间隔，单位为秒。
   expiration-check-seconds: 30
 

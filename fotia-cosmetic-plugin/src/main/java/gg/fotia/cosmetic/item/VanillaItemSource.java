@@ -9,6 +9,11 @@ import java.util.Optional;
 
 public final class VanillaItemSource implements ItemSource {
     @Override
+    public boolean cacheable() {
+        return true;
+    }
+
+    @Override
     public boolean valid(String id) {
         Material material = Material.matchMaterial(id);
         return material != null && material.isItem() && !material.isAir();

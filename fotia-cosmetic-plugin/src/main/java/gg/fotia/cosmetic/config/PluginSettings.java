@@ -86,7 +86,8 @@ public record PluginSettings(
                 Duration.ofSeconds(positive(
                         config.getLong("profile.expiration-check-seconds", 30L),
                         "profile.expiration-check-seconds"
-                ))
+                )),
+                positive(config.getInt("profile.autosave-batch-size", 20), "profile.autosave-batch-size")
         );
 
         Render render = new Render(
@@ -203,7 +204,8 @@ public record PluginSettings(
     public record Profile(
             Duration loadTimeout,
             Duration autosaveInterval,
-            Duration expirationCheckInterval
+            Duration expirationCheckInterval,
+            int autosaveBatchSize
     ) {
     }
 

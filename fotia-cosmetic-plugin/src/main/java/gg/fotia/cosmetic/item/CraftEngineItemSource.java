@@ -41,4 +41,11 @@ public final class CraftEngineItemSource implements ItemSource {
             return Optional.empty();
         }
     }
+
+    @Override
+    public ItemStack prepareServerCarrier(String id, ItemStack rendered) {
+        var carrier = BukkitItemManager.instance().wrap(rendered.clone());
+        carrier.customId(Key.of(id));
+        return carrier.getBukkitItem();
+    }
 }

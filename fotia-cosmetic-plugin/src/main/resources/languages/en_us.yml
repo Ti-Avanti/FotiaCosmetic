@@ -6,12 +6,13 @@ general:
   player-not-found: "<red>Player <white>{player}</white> was not found."
   cosmetic-not-found: "<red>Cosmetic <white>{cosmetic}</white> was not found."
   invalid-target: "<red>Invalid slot or weapon type: <white>{target}</white>."
+  cosmetic-target-mismatch: "<red><white>{cosmetic}</white> belongs to <white>{actual}</white>, not <white>{expected}</white>."
   invalid-duration: "<red>Invalid duration <white>{duration}</white>. Use permanent, 1h, 1d12h, 7d, or an ISO-8601 instant."
   operation-failed: "<red>Operation failed: <white>{reason}</white>."
   reload-success: "<green>Configuration, languages, catalog, and menu reloaded."
   reload-failed: "<red>Reload failed. Check the console for the exact configuration path."
 command:
-  help: "<yellow>/fc</yellow> opens the menu; grant with <yellow>/fc grant [player|*] [cosmetic] [permanent|1h|1d]</yellow>; other commands: revoke, equip, unequip, info, reload."
+  management-help: "<yellow>/fc</yellow> opens the menu; grant with <yellow>/fc grant [player|*] [slot|weapon] [slot|weapon-type] [ID] [permanent|1h|1d]</yellow>; revoke/equip use the same target fields, and unequip omits the ID."
   grant-success: "<green>Granted <white>{cosmetic}</white> to <white>{player}</white>."
   grant-limited-success: "<green>Granted <white>{cosmetic}</white> to <white>{player}</white> for <white>{duration}</white>."
   grant-all-success: "<green>Granted <white>{cosmetic}</white> to all known players: {total} total, {updated} updated, {unchanged} unchanged, {failed} failed."
@@ -28,6 +29,7 @@ profile:
   load-failed: "<red>Your cosmetic profile could not be loaded. Reconnect or contact an administrator."
 gui:
   title: "<!i><dark_gray>Fotia Cosmetics <gray>Page {page}/{pages}"
+  weapon-title: "<!i><dark_gray>Weapon Skins <gray>Page {page}/{pages}"
   loading: "<red>Your profile is still loading."
 category:
   head: "<!i><gold>Hats"
@@ -64,6 +66,12 @@ cosmetic:
     name: "<!i><dark_gray>{name}"
     action: "<!i><gray>This type is hidden on this server or world"
 control:
+  weapon-previous:
+    enabled: "<!i><yellow>Previous Weapon Types"
+    disabled: "<!i><dark_gray>No Previous Weapon Types"
+  weapon-next:
+    enabled: "<!i><yellow>Next Weapon Types"
+    disabled: "<!i><dark_gray>No Next Weapon Types"
   previous:
     enabled: "<!i><yellow>Previous Page"
     disabled: "<!i><dark_gray>No Previous Page"
@@ -73,6 +81,7 @@ control:
   unequip:
     enabled: "<!i><red>Unequip Current Cosmetic"
     disabled: "<!i><dark_gray>Nothing Equipped"
+  back: "<!i><yellow>Back to Cosmetics"
   close: "<!i><red>Close"
 feedback:
   equipped: "<green>Selected cosmetic <white>{cosmetic}</white>."

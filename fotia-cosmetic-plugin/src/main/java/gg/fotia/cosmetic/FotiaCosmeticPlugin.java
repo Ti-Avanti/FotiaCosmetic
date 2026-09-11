@@ -2,6 +2,8 @@ package gg.fotia.cosmetic;
 
 import gg.fotia.cosmetic.api.FotiaCosmeticApi;
 import gg.fotia.cosmetic.api.FotiaCosmeticApiImpl;
+import gg.fotia.cosmetic.api.TemporaryCosmeticService;
+import gg.fotia.cosmetic.render.TemporaryHeadCosmetics;
 import gg.fotia.cosmetic.config.DefaultResourceInstaller;
 import gg.fotia.cosmetic.config.ContentLoader;
 import gg.fotia.cosmetic.config.ContentSnapshot;
@@ -19,6 +21,7 @@ import gg.fotia.cosmetic.render.ActualItemCodec;
 import gg.fotia.cosmetic.render.PacketEquipmentAdapter;
 import gg.fotia.cosmetic.render.RenderCoordinator;
 import gg.fotia.cosmetic.render.RenderEventListener;
+import gg.fotia.cosmetic.render.ViewerResolver;
 import gg.fotia.cosmetic.weapon.TridentSkinManager;
 import gg.fotia.cosmetic.weapon.VirtualProjectileCodec;
 import gg.fotia.cosmetic.weapon.WeaponAppearanceApplier;
@@ -55,6 +58,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
     private CosmeticMenuService menus;
     private ActualEquipmentManager actualEquipment;
     private RenderCoordinator renders;
+    private TemporaryHeadCosmetics temporaryHeads;
     private WeaponManager weapons;
     private TridentSkinManager tridents;
     private AccessoryManager accessories;
@@ -101,12 +105,14 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
             );
             api = new FotiaCosmeticApiImpl(() -> content, profiles, mutations);
             actualEquipment = new ActualEquipmentManager(new ActualItemCodec(keys));
+            ViewerResolver viewerResolver = new ViewerResolver();
             renders = new RenderCoordinator(
                     this,
                     () -> content,
                     profiles,
                     actualEquipment,
-                    new PacketEquipmentAdapter()
+                    new PacketEquipmentAdapter(),
+                    viewerResolver
             );
             renders.start();
             VirtualProjectileCodec projectileCodec = new VirtualProjectileCodec(keys);
@@ -118,13 +124,17 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     projectileCodec
             );
             renders.registerContributor(weapons);
+            temporaryHeads = new TemporaryHeadCosmetics(() -> content, renders);
+            renders.temporaryHeads(temporaryHeads);
+            renders.registerContributor(temporaryHeads);
+            getServer().getPluginManager().registerEvents(temporaryHeads, this);
             tridents = new TridentSkinManager(() -> content, profiles, weapons, projectileCodec);
             accessories = new AccessoryManager(
                     this,
                     () -> content,
                     profiles,
-                    new ActualAccessoryRenderer(this, keys),
-                    new VirtualAccessoryRenderer()
+                    new ActualAccessoryRenderer(this, keys, viewerResolver),
+                    new VirtualAccessoryRenderer(viewerResolver)
             );
             accessories.start();
             java.util.function.Consumer<java.util.UUID> fullRefresh = playerId -> {
@@ -140,10 +150,10 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     this
             );
             getServer().getPluginManager().registerEvents(
-                    new ActualEquipmentProtectionListener(actualEquipment, () -> content),
+                    new ActualEquipmentProtectionListener(actualEquipment, () -> content, this),
                     this
             );
-            getServer().getPluginManager().registerEvents(new RenderEventListener(this, renders), this);
+            getServer().getPluginManager().registerEvents(new RenderEventListener(renders), this);
             getServer().getPluginManager().registerEvents(tridents, this);
             getServer().getPluginManager().registerEvents(new AccessoryEventListener(this, accessories), this);
             tridents.recoverLoadedProjectiles();
@@ -169,6 +179,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                         ServicePriority.Normal
                 );
                 runtimeState.readyState();
+                Bukkit.getServicesManager().register(TemporaryCosmeticService.class, temporaryHeads, this, ServicePriority.Normal);
                 getLogger().info("FotiaCosmetic 已启用，服务器标识：" + settings.serverId()
                         + "，有效时装：" + content.catalog().definitions().size());
             }));

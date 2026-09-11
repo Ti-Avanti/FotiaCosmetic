@@ -13,6 +13,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,15 +38,20 @@ public final class ProfileManager {
     private final Duration loadTimeout;
     private final Duration autosaveInterval;
     private final Duration expirationCheckInterval;
+    private final int autosaveBatchSize;
     private final Map<UUID, PlayerProfile> onlineProfiles = new HashMap<>();
     private final java.util.Set<UUID> persistenceInFlight = new HashSet<>();
     private final ConcurrentHashMap<UUID, PlayerCosmeticSnapshot> publishedSnapshots = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<UUID, AtomicLong> loadTokens = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> loadTokens = new HashMap<>();
+    private final AtomicLong loadSequence = new AtomicLong();
+    private final ArrayDeque<UUID> autosavePending = new ArrayDeque<>();
+    private final java.util.Set<UUID> autosavesInFlight = new HashSet<>();
     private final AtomicBoolean ready = new AtomicBoolean();
     private volatile Consumer<UUID> changeListener = ignored -> { };
     private volatile BiConsumer<UUID, String> expirationListener = (ignoredPlayer, ignoredCosmetic) -> { };
     private volatile CompletableFuture<Void> initialization;
     private BukkitTask autosaveTask;
+    private BukkitTask autosaveBatchTask;
     private BukkitTask expirationTask;
 
     public ProfileManager(
@@ -62,6 +68,7 @@ public final class ProfileManager {
         this.loadTimeout = settings.loadTimeout();
         this.autosaveInterval = settings.autosaveInterval();
         this.expirationCheckInterval = settings.expirationCheckInterval();
+        this.autosaveBatchSize = settings.autosaveBatchSize();
     }
 
     public synchronized CompletableFuture<Void> initialize() {
@@ -99,10 +106,10 @@ public final class ProfileManager {
 
     public void unload(Player player) {
         UUID playerId = player.getUniqueId();
-        nextToken(playerId);
+        loadTokens.remove(playerId);
         PlayerProfile profile = onlineProfiles.remove(playerId);
         publishedSnapshots.remove(playerId);
-        if (profile != null && !persistenceInFlight.contains(playerId)) {
+        if (profile != null && profile.dirty() && !persistenceInFlight.contains(playerId)) {
             repository.save(profile.data()).exceptionally(throwable -> {
                 plugin.getLogger().severe("玩家 " + playerId + " 退出时保存资料失败：" + rootMessage(throwable));
                 return null;
@@ -174,6 +181,7 @@ public final class ProfileManager {
                                 + rootMessage(result.throwable()));
                         return false;
                     }
+                    handle.profile().saved(after);
                     publish(handle);
                     return true;
                 }));
@@ -194,6 +202,12 @@ public final class ProfileManager {
 
     public CompletableFuture<Void> shutdown() {
         ready.set(false);
+        loadTokens.clear();
+        autosavePending.clear();
+        if (autosaveBatchTask != null) {
+            autosaveBatchTask.cancel();
+            autosaveBatchTask = null;
+        }
         if (autosaveTask != null) {
             autosaveTask.cancel();
             autosaveTask = null;
@@ -211,23 +225,28 @@ public final class ProfileManager {
         }
         onlineProfiles.clear();
         persistenceInFlight.clear();
+        autosavesInFlight.clear();
         publishedSnapshots.clear();
         return CompletableFuture.allOf(saves.toArray(CompletableFuture[]::new))
                 .thenCompose(ignored -> repository.close());
     }
 
     private void loadOnlineAfterReady(Player player) {
-        if (!player.isOnline()) {
+        if (!ready.get() || !player.isOnline()) {
             return;
         }
         UUID playerId = player.getUniqueId();
+        if (onlineProfiles.containsKey(playerId) || loadTokens.containsKey(playerId)) {
+            return;
+        }
         long token = nextToken(playerId);
         repository.load(playerId)
                 .orTimeout(loadTimeout.toMillis(), TimeUnit.MILLISECONDS)
                 .whenComplete((data, throwable) -> mainThread.run(() -> {
-                    if (!player.isOnline() || currentToken(playerId) != token) {
+                    if (!ready.get() || !player.isOnline() || currentToken(playerId) != token) {
                         return;
                     }
+                    loadTokens.remove(playerId);
                     if (throwable != null) {
                         plugin.getLogger().severe("加载玩家 " + playerId + " 的资料失败：" + rootMessage(throwable));
                         locales.get().send(player, "profile.load-failed");
@@ -247,13 +266,36 @@ public final class ProfileManager {
         }
         long ticks = Math.max(20L, autosaveInterval.toSeconds() * 20L);
         autosaveTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            for (PlayerProfile profile : onlineProfiles.values()) {
-                repository.save(profile.data()).exceptionally(throwable -> {
-                    plugin.getLogger().severe("自动保存玩家 " + profile.playerId() + " 失败：" + rootMessage(throwable));
-                    return null;
-                });
+            if (autosaveBatchTask != null || onlineProfiles.isEmpty()) {
+                return;
             }
+            autosavePending.addAll(onlineProfiles.keySet());
+            autosaveBatchTask = Bukkit.getScheduler().runTaskTimer(plugin, this::saveBatch, 1L, 1L);
         }, ticks, ticks);
+    }
+
+    private void saveBatch() {
+        for (int index = 0; index < autosaveBatchSize && !autosavePending.isEmpty(); index++) {
+            UUID playerId = autosavePending.removeFirst();
+            PlayerProfile profile = onlineProfiles.get(playerId);
+            if (profile == null || !profile.dirty() || persistenceInFlight.contains(playerId)
+                    || !autosavesInFlight.add(playerId)) {
+                continue;
+            }
+            ProfileData data = profile.data();
+            repository.save(data).whenComplete((ignored, throwable) -> mainThread.run(() -> {
+                autosavesInFlight.remove(playerId);
+                if (throwable == null) {
+                    profile.saved(data);
+                } else {
+                    plugin.getLogger().severe("自动保存玩家 " + playerId + " 失败：" + rootMessage(throwable));
+                }
+            }));
+        }
+        if (autosavePending.isEmpty()) {
+            autosaveBatchTask.cancel();
+            autosaveBatchTask = null;
+        }
     }
 
     private void startExpirationChecks() {
@@ -269,12 +311,13 @@ public final class ProfileManager {
     }
 
     private long nextToken(UUID playerId) {
-        return loadTokens.computeIfAbsent(playerId, ignored -> new AtomicLong()).incrementAndGet();
+        long token = loadSequence.incrementAndGet();
+        loadTokens.put(playerId, token);
+        return token;
     }
 
     private long currentToken(UUID playerId) {
-        AtomicLong token = loadTokens.get(playerId);
-        return token == null ? 0L : token.get();
+        return loadTokens.getOrDefault(playerId, 0L);
     }
 
     private String rootMessage(Throwable throwable) {

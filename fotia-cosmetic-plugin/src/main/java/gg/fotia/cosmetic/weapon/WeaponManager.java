@@ -74,12 +74,68 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         );
     }
 
+    public ItemStack projectileAppearance(ContentSnapshot content, WeaponSelection selection) {
+        return content.itemFactory().prepareServerCarrier(
+                selection.definition().visualItem(),
+                selection.appearance()
+        );
+    }
+
+    ItemStack activateActual(ContentSnapshot content, WeaponSelection selection) {
+        ItemStack carrier = projectileAppearance(content, selection);
+        return codec.active(
+                carrier,
+                selection.original(),
+                selection.definition().id(),
+                selection.weaponType()
+        );
+    }
+
+    ItemStack normalizePickup(
+            Player player,
+            Optional<PlayerCosmeticSnapshot> profile,
+            ContentSnapshot content,
+            ItemStack item
+    ) {
+        ItemStack candidate = projectiles.tagged(item) ? projectiles.original(item) : item;
+        if (!codec.tagged(candidate)) {
+            return candidate;
+        }
+        Optional<WeaponType> weaponType = codec.weaponType(candidate);
+        Optional<String> skinId = codec.skinId(candidate);
+        if (weaponType.isEmpty() || skinId.isEmpty()) {
+            return codec.original(candidate);
+        }
+        RenderMode mode = content.displayPolicy().weaponMode(
+                content.settings().serverId(),
+                player.getWorld().getName(),
+                weaponType.get()
+        );
+        if (mode == RenderMode.ACTUAL && codec.currentCarrier(candidate)) {
+            return candidate;
+        }
+        if (profile.isEmpty()) {
+            return codec.original(candidate);
+        }
+        PlayerCosmeticSnapshot snapshot = profile.get();
+        String selectedSkin = snapshot.selectedWeaponSkins().get(weaponType.get());
+        if (!skinId.get().equals(selectedSkin) || !snapshot.ownedCosmetics().contains(skinId.get())) {
+            return codec.original(candidate);
+        }
+        return mode == RenderMode.ACTUAL ? candidate : codec.original(candidate);
+    }
+
     public ItemStack restoreOriginal(ItemStack item) {
-        return codec.tagged(item) ? codec.original(item) : item.clone();
+        ItemStack candidate = projectiles.tagged(item) ? projectiles.original(item) : item;
+        return codec.tagged(candidate) ? codec.original(candidate) : candidate;
     }
 
     public boolean weaponTagged(ItemStack item) {
         return codec.tagged(item);
+    }
+
+    public boolean currentActualCarrier(ItemStack item) {
+        return codec.currentCarrier(item);
     }
 
     private void processHand(
@@ -91,6 +147,9 @@ public final class WeaponManager implements EquipmentOverrideContributor {
     ) {
         ItemStack current = handItem(player, hand);
         if (current == null || current.getType().isAir() || actualEquipment.tagged(current)) {
+            return;
+        }
+        if (codec.currentCarrier(current)) {
             return;
         }
         Optional<WeaponSelection> selected = selection(player, profile, content, current);
@@ -109,12 +168,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             if (selected.isPresent()) {
                 WeaponSelection value = selected.get();
                 if (!codec.matches(current, value.definition().id(), value.weaponType(), true)) {
-                    ItemStack activated = codec.active(
-                            value.appearance(),
-                            value.original(),
-                            value.definition().id(),
-                            value.weaponType()
-                    );
+                    ItemStack activated = activateActual(content, value);
                     setHandItem(player, hand, activated);
                 }
             }
@@ -137,8 +191,9 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             ContentSnapshot content
     ) {
         PlayerInventory inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.getStorageContents().length; slot++) {
-            ItemStack current = inventory.getItem(slot);
+        ItemStack[] stored = inventory.getStorageContents();
+        for (int slot = 0; slot < stored.length; slot++) {
+            ItemStack current = stored[slot];
             ItemStack normalized = normalizeTagged(player, profile, current, content);
             if (normalized != current) {
                 inventory.setItem(slot, normalized);
@@ -168,8 +223,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             return codec.original(item);
         }
         Optional<String> storedSkin = codec.skinId(item);
-        String selectedSkin = profile.selectedWeaponSkins().get(type.get());
-        if (storedSkin.isEmpty() || !storedSkin.get().equals(selectedSkin)) {
+        if (storedSkin.isEmpty()) {
             return codec.original(item);
         }
         Optional<CosmeticDefinition> storedDefinition = storedSkin.flatMap(content.catalog()::find);
@@ -181,11 +235,15 @@ public final class WeaponManager implements EquipmentOverrideContributor {
                 player.getWorld().getName(),
                 type.get()
         );
+        if (mode == RenderMode.ACTUAL && codec.currentCarrier(item)) {
+            return item;
+        }
+        String selectedSkin = profile.selectedWeaponSkins().get(type.get());
+        if (!storedSkin.get().equals(selectedSkin)) {
+            return codec.original(item);
+        }
         if (mode != RenderMode.ACTUAL) {
             return codec.active(item) ? codec.dormant(item) : item;
-        }
-        if (codec.active(item)) {
-            return item;
         }
         ItemStack original = codec.original(item);
         Optional<ItemStack> template = content.itemFactory().build(storedDefinition.get().visualItem(), player);
@@ -193,7 +251,11 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             return item;
         }
         ItemStack appearance = appearances.apply(original, template.get(), storedDefinition.get());
-        return codec.reactivate(item, appearance);
+        ItemStack carrier = content.itemFactory().prepareServerCarrier(
+                storedDefinition.get().visualItem(),
+                appearance
+        );
+        return codec.reactivate(item, carrier);
     }
 
     private ItemStack handItem(Player player, EquipmentSlot hand) {

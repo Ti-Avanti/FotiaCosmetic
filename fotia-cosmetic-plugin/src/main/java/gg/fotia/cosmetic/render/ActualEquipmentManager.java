@@ -26,8 +26,18 @@ public final class ActualEquipmentManager {
     }
 
     public void reconcile(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content) {
+        reconcile(player, profile, content, Map.of());
+    }
+
+    void reconcile(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content,
+                   Map<CosmeticSlot, ActualEquipmentOverride> overrides) {
         for (CosmeticSlot slot : CosmeticSlot.values()) {
             if (!EquipmentSlots.physicalCosmeticSlot(slot)) {
+                continue;
+            }
+            ActualEquipmentOverride override = overrides.get(slot);
+            if (override != null) {
+                ensure(player, slot, override.id(), () -> override.item().clone());
                 continue;
             }
             RenderMode mode = content.displayPolicy().mode(
@@ -116,10 +126,16 @@ public final class ActualEquipmentManager {
             CosmeticDefinition definition,
             ContentSnapshot content
     ) {
+        ensure(player, slot, definition.id(), () -> content.itemFactory().build(definition.actualItem(), player)
+                .orElseThrow(() -> new IllegalStateException("无法构建实际时装物品：" + definition.id())));
+    }
+
+    private void ensure(Player player, CosmeticSlot slot, String cosmeticId,
+                        java.util.function.Supplier<ItemStack> appearance) {
         EquipmentSlot equipmentSlot = EquipmentSlots.bukkit(slot);
         PlayerInventory inventory = player.getInventory();
         ItemStack current = inventory.getItem(equipmentSlot);
-        if (codec.matches(current, player.getUniqueId(), slot, definition.id())) {
+        if (codec.matches(current, player.getUniqueId(), slot, cosmeticId)) {
             return;
         }
         if (codec.tagged(current)) {
@@ -128,9 +144,7 @@ public final class ActualEquipmentManager {
         }
 
         ItemStack original = current == null ? ItemStack.of(Material.AIR) : current.clone();
-        ItemStack cosmetic = content.itemFactory().build(definition.actualItem(), player)
-                .orElseThrow(() -> new IllegalStateException("无法构建实际时装物品：" + definition.id()));
-        ItemStack wrapped = codec.wrap(cosmetic, original, player.getUniqueId(), slot, definition.id());
+        ItemStack wrapped = codec.wrap(appearance.get(), original, player.getUniqueId(), slot, cosmeticId);
         escrow.computeIfAbsent(player.getUniqueId(), ignored -> new EnumMap<>(CosmeticSlot.class))
                 .put(slot, original.clone());
         inventory.setItem(equipmentSlot, wrapped);

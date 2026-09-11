@@ -10,7 +10,7 @@ public record MenuConfig(
         int rows,
         List<Integer> contentSlots,
         Map<String, Category> categories,
-        WeaponTabs weaponTabs,
+        SingleControl weaponMenu,
         Map<String, MenuItemTemplate> cosmeticStates,
         Controls controls,
         Filler filler
@@ -34,16 +34,6 @@ public record MenuConfig(
     ) {
     }
 
-    public record WeaponTabs(
-            List<Integer> slots,
-            MenuItemTemplate selected,
-            MenuItemTemplate unselected
-    ) {
-        public WeaponTabs {
-            slots = List.copyOf(slots);
-        }
-    }
-
     public record Controls(Control previous, Control unequip, SingleControl close, Control next) {
     }
 
@@ -53,6 +43,9 @@ public record MenuConfig(
     public record SingleControl(int slot, MenuItemTemplate item) {
     }
 
-    public record Filler(boolean enabled, MenuItemTemplate item) {
+    public record Filler(List<Integer> slots, MenuItemTemplate item) {
+        public Filler {
+            slots = List.copyOf(slots);
+        }
     }
 }

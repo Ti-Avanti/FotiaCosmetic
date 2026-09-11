@@ -7,7 +7,7 @@
     <parent>
         <groupId>gg.fotia</groupId>
         <artifactId>fotia-cosmetic-parent</artifactId>
-        <version>1.0.0</version>
+        <version>1.0.1</version>
     </parent>
 
     <artifactId>fotia-cosmetic-plugin</artifactId>
@@ -43,6 +43,12 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>5.13.4</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.19.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

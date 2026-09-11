@@ -1,6 +1,5 @@
 package gg.fotia.cosmetic.render;
 
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -18,14 +17,11 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
-import org.bukkit.plugin.Plugin;
 
 public final class RenderEventListener implements Listener {
-    private final Plugin plugin;
     private final RenderCoordinator renders;
 
-    public RenderEventListener(Plugin plugin, RenderCoordinator renders) {
-        this.plugin = plugin;
+    public RenderEventListener(RenderCoordinator renders) {
         this.renders = renders;
     }
 
@@ -41,7 +37,7 @@ public final class RenderEventListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
-        Bukkit.getScheduler().runTaskLater(plugin, renders::refreshAll, 5L);
+        renders.joined(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -103,10 +99,6 @@ public final class RenderEventListener implements Listener {
     }
 
     private void nextTick(Player player) {
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (player.isOnline()) {
-                renders.refresh(player.getUniqueId());
-            }
-        });
+        renders.refresh(player.getUniqueId());
     }
 }

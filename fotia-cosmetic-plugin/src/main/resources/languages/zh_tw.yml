@@ -6,12 +6,13 @@ general:
   player-not-found: "<red>找不到玩家 <white>{player}</white>。"
   cosmetic-not-found: "<red>找不到時裝 <white>{cosmetic}</white>。"
   invalid-target: "<red>無效部位或武器類型：<white>{target}</white>。"
+  cosmetic-target-mismatch: "<red><white>{cosmetic}</white> 實際屬於 <white>{actual}</white>，不能按 <white>{expected}</white> 操作。"
   invalid-duration: "<red>無效期限 <white>{duration}</white>；可用格式：永久、1h、1d12h、7d 或 ISO-8601 時間。"
   operation-failed: "<red>操作失敗：<white>{reason}</white>。"
   reload-success: "<green>設定、語言、目錄與選單已重新載入。"
   reload-failed: "<red>重新載入失敗，請查看控制台中的精確設定路徑。"
 command:
-  help: "<yellow>/fc</yellow> 開啟選單；給予指令：<yellow>/fc grant [玩家|*] [時裝] [永久|1h|1d]</yellow>；其他管理指令：revoke、equip、unequip、info、reload。"
+  management-help: "<yellow>/fc</yellow> 開啟選單；給予：<yellow>/fc grant [玩家|*] [slot|weapon] [部位|武器類型] [ID] [永久|1h|1d]</yellow>；revoke/equip 使用相同分類參數，unequip 不填寫 ID。"
   grant-success: "<green>已給予 <white>{player}</white> 時裝 <white>{cosmetic}</white>。"
   grant-limited-success: "<green>已給予 <white>{player}</white> 限時時裝 <white>{cosmetic}</white>，期限 <white>{duration}</white>。"
   grant-all-success: "<green>已向全部已知玩家給予 <white>{cosmetic}</white>：共 {total}，更新 {updated}，未變 {unchanged}，失敗 {failed}。"
@@ -28,6 +29,7 @@ profile:
   load-failed: "<red>無法載入你的時裝資料，請重新連線或聯絡管理員。"
 gui:
   title: "<!i><dark_gray>Fotia 時裝 <gray>第 {page}/{pages} 頁"
+  weapon-title: "<!i><dark_gray>武器皮膚 <gray>第 {page}/{pages} 頁"
   loading: "<red>資料仍在載入。"
 category:
   head: "<!i><gold>帽子"
@@ -56,9 +58,12 @@ cosmetic:
   locked: { name: "<!i><red>{name}", action: "<!i><gray>你尚未擁有該時裝" }
   hidden: { name: "<!i><dark_gray>{name}", action: "<!i><gray>目前伺服器或世界不顯示該類型" }
 control:
+  weapon-previous: { enabled: "<!i><yellow>上一組武器類型", disabled: "<!i><dark_gray>沒有上一組武器類型" }
+  weapon-next: { enabled: "<!i><yellow>下一組武器類型", disabled: "<!i><dark_gray>沒有下一組武器類型" }
   previous: { enabled: "<!i><yellow>上一頁", disabled: "<!i><dark_gray>沒有上一頁" }
   next: { enabled: "<!i><yellow>下一頁", disabled: "<!i><dark_gray>沒有下一頁" }
   unequip: { enabled: "<!i><red>脫下目前時裝", disabled: "<!i><dark_gray>目前沒有時裝" }
+  back: "<!i><yellow>返回時裝選單"
   close: "<!i><red>關閉"
 feedback:
   equipped: "<green>已選擇時裝 <white>{cosmetic}</white>。"

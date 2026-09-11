@@ -5,6 +5,7 @@ import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.render.ViewerResolver;
 import gg.fotia.cosmetic.util.PluginKeys;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -29,13 +30,15 @@ public final class ActualAccessoryRenderer {
 
     private final Plugin plugin;
     private final PluginKeys keys;
+    private final ViewerResolver viewerResolver;
     private final Map<UUID, EnumMap<CosmeticSlot, ActualInstance>> instances = new HashMap<>();
     private final Map<UUID, Set<UUID>> hiddenViewers = new HashMap<>();
     private final Map<UUID, Integer> visibilityCountdowns = new HashMap<>();
 
-    public ActualAccessoryRenderer(Plugin plugin, PluginKeys keys) {
+    public ActualAccessoryRenderer(Plugin plugin, PluginKeys keys, ViewerResolver viewerResolver) {
         this.plugin = plugin;
         this.keys = keys;
+        this.viewerResolver = viewerResolver;
     }
 
     public void recoverOrphans() {
@@ -85,7 +88,7 @@ public final class ActualAccessoryRenderer {
             if (instance.anchorId() != null) {
                 Entity anchorEntity = Bukkit.getEntity(instance.anchorId());
                 if (anchorEntity instanceof PufferFish anchor && anchor.isValid()) {
-                    teleport(anchor, location);
+                    teleport(anchor, AccessoryPosition.resolveBalloonLead(player, instance.definition()));
                     if (anchor.getLeashHolder() != player) {
                         anchor.setLeashHolder(player);
                     }
@@ -109,6 +112,10 @@ public final class ActualAccessoryRenderer {
         for (UUID playerId : instances.keySet().toArray(UUID[]::new)) {
             remove(playerId);
         }
+    }
+
+    public void forgetViewer(UUID playerId) {
+        hiddenViewers.values().forEach(viewers -> viewers.remove(playerId));
     }
 
     private void ensure(
@@ -141,7 +148,8 @@ public final class ActualAccessoryRenderer {
         });
         UUID anchorId = null;
         if (slot == CosmeticSlot.BALLOON && definition.balloonLead()) {
-            PufferFish anchor = player.getWorld().spawn(location, PufferFish.class, fish ->
+            Location anchorLocation = AccessoryPosition.resolveBalloonLead(player, definition);
+            PufferFish anchor = player.getWorld().spawn(anchorLocation, PufferFish.class, fish ->
                     configureAnchor(fish, player.getUniqueId(), slot)
             );
             anchor.setLeashHolder(player);
@@ -217,13 +225,15 @@ public final class ActualAccessoryRenderer {
         }
         Entity anchor = anchorId == null ? null : Bukkit.getEntity(anchorId);
         Set<UUID> hidden = hiddenViewers.computeIfAbsent(carrier.getUniqueId(), ignored -> new HashSet<>());
-        double maximumDistanceSquared = content.settings().render().viewDistance()
-                * content.settings().render().viewDistance();
-        Location ownerLocation = owner.getLocation();
-        for (Player viewer : owner.getWorld().getPlayers()) {
-            boolean visible = viewer == owner
-                    || (viewer.canSee(owner)
-                    && viewer.getLocation().distanceSquared(ownerLocation) <= maximumDistanceSquared);
+        ViewerResolver.Viewers desired = viewerResolver.resolve(owner, content);
+        // 已隐藏的玩家靠近时由空间查询重新发现，远处仍在跟踪实体的玩家需要撤销显示。
+        Set<Player> candidates = new HashSet<>(carrier.getTrackedBy());
+        if (anchor != null) {
+            candidates.addAll(anchor.getTrackedBy());
+        }
+        candidates.addAll(desired.players());
+        for (Player viewer : candidates) {
+            boolean visible = desired.ids().contains(viewer.getUniqueId());
             if (visible && hidden.remove(viewer.getUniqueId())) {
                 viewer.showEntity(plugin, carrier);
                 if (anchor != null) {

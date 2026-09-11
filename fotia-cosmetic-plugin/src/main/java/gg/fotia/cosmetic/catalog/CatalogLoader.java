@@ -30,6 +30,7 @@ import java.util.Set;
 
 public final class CatalogLoader {
     private static final Map<WeaponType, Set<String>> DEFAULT_WEAPON_MATERIALS = defaults();
+    static final Vector3d DEFAULT_BALLOON_LEAD_OFFSET = new Vector3d(0.0D, 0.0D, 0.0D);
 
     private final Plugin plugin;
     private final ItemSourceRegistry sources;
@@ -112,6 +113,12 @@ public final class CatalogLoader {
         Set<String> compatibleMaterials = parseCompatibleMaterials(section, target);
         boolean replaceMaterial = section.getBoolean("weapon.replace-material", false);
         boolean lead = section.getBoolean("balloon.lead", true);
+        Vector3d leadOffset = vector(
+                section.getConfigurationSection("balloon"),
+                "lead-offset",
+                DEFAULT_BALLOON_LEAD_OFFSET,
+                "balloon.lead-offset"
+        );
 
         return new CosmeticDefinition(
                 id,
@@ -124,7 +131,8 @@ public final class CatalogLoader {
                 transform,
                 compatibleMaterials,
                 replaceMaterial,
-                lead
+                lead,
+                leadOffset
         );
     }
 
@@ -262,16 +270,21 @@ public final class CatalogLoader {
         if (section.contains("rotation") || section.contains("scale")) {
             throw new IllegalArgumentException("transform 仅支持真实生效的 offset 字段");
         }
-        return new VisualTransform(vector(section, "offset", new Vector3d(0.0D, 0.0D, 0.0D)));
+        return new VisualTransform(vector(
+                section,
+                "offset",
+                new Vector3d(0.0D, 0.0D, 0.0D),
+                "transform.offset"
+        ));
     }
 
-    private Vector3d vector(ConfigurationSection section, String key, Vector3d fallback) {
-        if (!section.contains(key)) {
+    private Vector3d vector(ConfigurationSection section, String key, Vector3d fallback, String path) {
+        if (section == null || !section.contains(key)) {
             return fallback;
         }
         List<Double> values = section.getDoubleList(key);
         if (values.size() != 3) {
-            throw new IllegalArgumentException("transform." + key + " 必须包含三个数值");
+            throw new IllegalArgumentException(path + " 必须包含三个数值");
         }
         return new Vector3d(values.get(0), values.get(1), values.get(2));
     }

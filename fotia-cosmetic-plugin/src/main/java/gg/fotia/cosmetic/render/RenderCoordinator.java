@@ -7,14 +7,12 @@ import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.profile.ProfileManager;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -32,24 +30,32 @@ public final class RenderCoordinator {
     private final ProfileManager profiles;
     private final ActualEquipmentManager actualEquipment;
     private final PacketEquipmentAdapter packetEquipment;
+    private final ViewerResolver viewerResolver;
     private final CopyOnWriteArrayList<EquipmentOverrideContributor> contributors = new CopyOnWriteArrayList<>();
     private final Set<UUID> dirtyPlayers = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean flushScheduled = new AtomicBoolean();
     private BukkitTask reconciliationTask;
     private BukkitTask visibilityTask;
+    private BukkitTask joinTask;
+    private final Set<UUID> joiningPlayers = ConcurrentHashMap.newKeySet();
+    private TemporaryHeadCosmetics temporaryHeads;
+
+    public void temporaryHeads(TemporaryHeadCosmetics value) { temporaryHeads = value; }
 
     public RenderCoordinator(
             Plugin plugin,
             Supplier<ContentSnapshot> content,
             ProfileManager profiles,
             ActualEquipmentManager actualEquipment,
-            PacketEquipmentAdapter packetEquipment
+            PacketEquipmentAdapter packetEquipment,
+            ViewerResolver viewerResolver
     ) {
         this.plugin = plugin;
         this.content = content;
         this.profiles = profiles;
         this.actualEquipment = actualEquipment;
         this.packetEquipment = packetEquipment;
+        this.viewerResolver = viewerResolver;
     }
 
     public void start() {
@@ -82,15 +88,39 @@ public final class RenderCoordinator {
         for (Player player : Bukkit.getOnlinePlayers()) {
             dirtyPlayers.add(player.getUniqueId());
         }
-        flushDirty();
+        scheduleFlush();
+    }
+
+    public void joined(UUID playerId) {
+        joiningPlayers.add(playerId);
+        if (joinTask != null) {
+            return;
+        }
+        joinTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            joinTask = null;
+            viewerResolver.clear();
+            for (UUID joinedId : joiningPlayers) {
+                refresh(joinedId);
+            }
+            joiningPlayers.clear();
+            refreshViewerSets();
+        }, 5L);
     }
 
     public void forget(Player player) {
         dirtyPlayers.remove(player.getUniqueId());
+        joiningPlayers.remove(player.getUniqueId());
+        viewerResolver.clear();
         packetEquipment.forget(player);
     }
 
     public void shutdown() {
+        if (joinTask != null) {
+            joinTask.cancel();
+            joinTask = null;
+        }
+        joiningPlayers.clear();
+        viewerResolver.clear();
         if (reconciliationTask != null) {
             reconciliationTask.cancel();
             reconciliationTask = null;
@@ -125,7 +155,8 @@ public final class RenderCoordinator {
         }
 
         PlayerCosmeticSnapshot profile = optionalProfile.get();
-        actualEquipment.reconcile(player, profile, current);
+        actualEquipment.reconcile(player, profile, current,
+                temporaryHeads == null ? Map.of() : temporaryHeads.actual(player, profile, current));
         EnumMap<EquipmentSlot, ItemStack> overrides = new EnumMap<>(EquipmentSlot.class);
         addVirtualCosmetics(player, profile, current, overrides);
         for (EquipmentOverrideContributor contributor : contributors) {
@@ -168,21 +199,7 @@ public final class RenderCoordinator {
     }
 
     private List<Player> viewers(Player wearer, ContentSnapshot current) {
-        double maximumDistanceSquared = current.settings().render().viewDistance()
-                * current.settings().render().viewDistance();
-        boolean respectVisibility = current.settings().render().respectPlayerVisibility();
-        Location wearerLocation = wearer.getLocation();
-        ArrayList<Player> viewers = new ArrayList<>();
-        for (Player viewer : wearer.getWorld().getPlayers()) {
-            if (viewer.getLocation().distanceSquared(wearerLocation) > maximumDistanceSquared) {
-                continue;
-            }
-            if (respectVisibility && viewer != wearer && !viewer.canSee(wearer)) {
-                continue;
-            }
-            viewers.add(viewer);
-        }
-        return viewers;
+        return viewerResolver.resolve(wearer, current).players();
     }
 
     private void scheduleFlush() {

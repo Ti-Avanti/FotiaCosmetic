@@ -13,14 +13,13 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAt
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityRelativeMoveAndRotation;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.render.ViewerResolver;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -39,10 +38,18 @@ import java.util.UUID;
 
 public final class VirtualAccessoryRenderer {
     private static final CosmeticSlot[] ACCESSORY_SLOTS = {CosmeticSlot.BACK, CosmeticSlot.BALLOON};
-    private static final double POSITION_EPSILON_SQUARED = 1.0E-6D;
-    private static final float ROTATION_EPSILON = 0.5F;
     private final VirtualEntityIdAllocator ids = new VirtualEntityIdAllocator();
+    private final VirtualPassengerAdapter passengers = new VirtualPassengerAdapter();
     private final Map<UUID, EnumMap<CosmeticSlot, VirtualInstance>> instances = new HashMap<>();
+    private final ViewerResolver viewerResolver;
+
+    public VirtualAccessoryRenderer(ViewerResolver viewerResolver) {
+        this.viewerResolver = viewerResolver;
+    }
+
+    public void start() {
+        passengers.start();
+    }
 
     public void reconcile(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content) {
         for (CosmeticSlot slot : ACCESSORY_SLOTS) {
@@ -73,48 +80,98 @@ public final class VirtualAccessoryRenderer {
                 invalidInstanceRemoved = true;
                 continue;
             }
-            org.bukkit.Location position = AccessoryPosition.resolve(owner, instance.definition);
-            boolean moved = instance.moved(position);
-            boolean relativeMovement = moved && instance.canUseRelativeMovement(position);
+            boolean passengerBack = instance.passengerBack();
+            org.bukkit.Location carrierTarget = passengerBack
+                    ? AccessoryPosition.resolveMountedBack(owner)
+                    : AccessoryPosition.resolve(owner, instance.definition);
+            VirtualPositionTracker.Movement carrierMovement = passengerBack
+                    ? null
+                    : advance(instance.carrierPosition, carrierTarget);
             boolean refreshViewers = instance.viewers.isEmpty() || instance.viewerRefreshCountdown-- <= 0;
+            boolean backOrientationDue = passengerBack
+                    && instance.backOrientation.shouldSynchronize(carrierTarget.getYaw(), refreshViewers);
+            org.bukkit.Location anchorTarget = instance.anchorId == null
+                    ? null
+                    : AccessoryPosition.resolveBalloonLead(owner, instance.definition);
+            VirtualPositionTracker.Movement anchorMovement = anchorTarget == null
+                    ? null
+                    : advance(instance.anchorPosition, anchorTarget);
             Set<UUID> desired = null;
             if (refreshViewers) {
                 int updateTicks = Math.max(1, content.settings().render().accessoryUpdateTicks());
                 instance.viewerRefreshCountdown = Math.max(0, (20 + updateTicks - 1) / updateTicks - 1);
                 desired = desiredViewers(owner, content);
+                List<UUID> removedViewers = new ArrayList<>();
                 Iterator<UUID> previousViewers = instance.viewers.iterator();
                 while (previousViewers.hasNext()) {
                     UUID previousViewer = previousViewers.next();
                     if (!desired.contains(previousViewer)) {
-                        Player viewer = Bukkit.getPlayer(previousViewer);
+                        previousViewers.remove();
+                        removedViewers.add(previousViewer);
+                    }
+                }
+                if (!removedViewers.isEmpty()) {
+                    if (passengerBack) {
+                        passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
+                    }
+                    for (UUID removedViewer : removedViewers) {
+                        Player viewer = Bukkit.getPlayer(removedViewer);
                         if (viewer != null) {
+                            if (passengerBack) {
+                                passengers.synchronize(viewer, owner);
+                            }
                             destroy(viewer, instance);
                         }
-                        previousViewers.remove();
                     }
                 }
             }
 
-            if (moved) {
+            boolean carrierMoved = carrierMovement != null && carrierMovement.sent();
+            if (carrierMoved || backOrientationDue || (anchorMovement != null && anchorMovement.sent())) {
                 for (UUID viewerId : instance.viewers) {
                     Player viewer = Bukkit.getPlayer(viewerId);
                     if (viewer != null) {
-                        move(viewer, instance, position, relativeMovement);
+                        if (carrierMoved) {
+                            move(viewer, instance.carrierId, carrierMovement);
+                        } else if (backOrientationDue) {
+                            orientBack(viewer, instance.carrierId, carrierTarget);
+                        }
+                        if (instance.anchorId != null) {
+                            move(viewer, instance.anchorId, anchorMovement);
+                        }
                     }
                 }
             }
 
             if (desired != null) {
+                List<UUID> addedViewers = new ArrayList<>();
                 for (UUID desiredViewer : desired) {
                     if (instance.viewers.add(desiredViewer)) {
-                        Player viewer = Bukkit.getPlayer(desiredViewer);
+                        addedViewers.add(desiredViewer);
+                    }
+                }
+                if (!addedViewers.isEmpty()) {
+                    if (passengerBack) {
+                        passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
+                    }
+                    for (UUID addedViewer : addedViewers) {
+                        Player viewer = Bukkit.getPlayer(addedViewer);
                         if (viewer != null) {
-                            spawn(viewer, owner, instance, position);
+                            spawn(
+                                    viewer,
+                                    owner,
+                                    instance,
+                                    passengerBack
+                                            ? carrierTarget
+                                            : trackedLocation(carrierTarget, instance.carrierPosition),
+                                    anchorTarget == null
+                                            ? null
+                                            : trackedLocation(anchorTarget, instance.anchorPosition)
+                            );
                         }
                     }
                 }
             }
-            instance.remember(position, moved, relativeMovement);
         }
         return invalidInstanceRemoved;
     }
@@ -126,10 +183,31 @@ public final class VirtualAccessoryRenderer {
         }
     }
 
+    public void resynchronizeBack(Player owner) {
+        EnumMap<CosmeticSlot, VirtualInstance> ownerInstances = instances.get(owner.getUniqueId());
+        if (ownerInstances == null) {
+            return;
+        }
+        VirtualInstance back = ownerInstances.get(CosmeticSlot.BACK);
+        if (back == null || !back.worldId.equals(owner.getWorld().getUID())) {
+            return;
+        }
+        passengers.publish(back.ownerEntityId, back.carrierId, back.viewers);
+        org.bukkit.Location carrierTarget = AccessoryPosition.resolveMountedBack(owner);
+        for (UUID viewerId : back.viewers) {
+            Player viewer = Bukkit.getPlayer(viewerId);
+            if (viewer != null && viewer.getWorld().equals(owner.getWorld())) {
+                passengers.synchronize(viewer, owner);
+                orientBack(viewer, back.carrierId, carrierTarget);
+            }
+        }
+    }
+
     public void shutdown() {
         for (UUID ownerId : instances.keySet().toArray(UUID[]::new)) {
             remove(ownerId);
         }
+        passengers.close();
     }
 
     private void ensure(
@@ -159,6 +237,8 @@ public final class VirtualAccessoryRenderer {
                 slot,
                 definition,
                 player.getWorld().getUID(),
+                player.getUniqueId(),
+                player.getEntityId(),
                 ids.nextId(),
                 UUID.randomUUID(),
                 anchor ? ids.nextId() : null,
@@ -168,35 +248,22 @@ public final class VirtualAccessoryRenderer {
     }
 
     private Set<UUID> desiredViewers(Player owner, ContentSnapshot content) {
-        double maximumDistanceSquared = content.settings().render().viewDistance()
-                * content.settings().render().viewDistance();
-        boolean respectVisibility = content.settings().render().respectPlayerVisibility();
-        org.bukkit.Location ownerLocation = owner.getLocation();
-        HashSet<UUID> viewers = new HashSet<>();
-        for (Player viewer : owner.getWorld().getPlayers()) {
-            if (viewer.getLocation().distanceSquared(ownerLocation) > maximumDistanceSquared) {
-                continue;
-            }
-            if (respectVisibility && viewer != owner && !viewer.canSee(owner)) {
-                continue;
-            }
-            viewers.add(viewer.getUniqueId());
-        }
-        return viewers;
+        return viewerResolver.resolve(owner, content).ids();
     }
 
     private void spawn(
             Player viewer,
             Player owner,
             VirtualInstance instance,
-            org.bukkit.Location position
+            org.bukkit.Location carrierPosition,
+            org.bukkit.Location anchorPosition
     ) {
         if (instance.anchorId != null) {
             send(viewer, spawnPacket(
                     instance.anchorId,
                     instance.anchorUuid,
                     EntityTypes.PUFFERFISH,
-                    position
+                    anchorPosition
             ));
             send(viewer, new WrapperPlayServerEntityMetadata(instance.anchorId, copyMetadata()));
         }
@@ -204,14 +271,17 @@ public final class VirtualAccessoryRenderer {
                 instance.carrierId,
                 instance.carrierUuid,
                 EntityTypes.ARMOR_STAND,
-                position
+                carrierPosition
         ));
         send(viewer, new WrapperPlayServerEntityMetadata(instance.carrierId, copyMetadata()));
         send(viewer, new WrapperPlayServerEntityEquipment(
                 instance.carrierId,
                 List.of(new Equipment(EquipmentSlot.HELMET, instance.item.copy()))
         ));
-        if (instance.anchorId != null) {
+        if (instance.passengerBack()) {
+            passengers.synchronize(viewer, owner);
+            orientBack(viewer, instance.carrierId, carrierPosition);
+        } else if (instance.anchorId != null) {
             send(viewer, new WrapperPlayServerAttachEntity(instance.anchorId, owner.getEntityId(), true));
         }
     }
@@ -233,43 +303,46 @@ public final class VirtualAccessoryRenderer {
         );
     }
 
-    private void move(
-            Player viewer,
-            VirtualInstance instance,
-            org.bukkit.Location location,
-            boolean relative
-    ) {
-        if (relative) {
-            double deltaX = location.getX() - instance.lastX;
-            double deltaY = location.getY() - instance.lastY;
-            double deltaZ = location.getZ() - instance.lastZ;
-            send(viewer, new WrapperPlayServerEntityRelativeMoveAndRotation(
-                    instance.carrierId,
-                    deltaX,
-                    deltaY,
-                    deltaZ,
-                    location.getYaw(),
-                    location.getPitch(),
-                    false
-            ));
-            if (instance.anchorId != null) {
-                send(viewer, new WrapperPlayServerEntityRelativeMoveAndRotation(
-                        instance.anchorId,
-                        deltaX,
-                        deltaY,
-                        deltaZ,
-                        location.getYaw(),
-                        location.getPitch(),
-                        false
-                ));
-            }
+    private void move(Player viewer, int entityId, VirtualPositionTracker.Movement movement) {
+        if (!movement.sent()) {
             return;
         }
-        Location protocolLocation = protocolLocation(location);
-        send(viewer, new WrapperPlayServerEntityTeleport(instance.carrierId, protocolLocation, false));
-        if (instance.anchorId != null) {
-            send(viewer, new WrapperPlayServerEntityTeleport(instance.anchorId, protocolLocation, false));
+        send(viewer, VirtualMovementPacketFactory.create(entityId, movement));
+    }
+
+    private void orientBack(Player viewer, int entityId, org.bukkit.Location location) {
+        Vector3d position = new Vector3d(location.getX(), location.getY(), location.getZ());
+        for (PacketWrapper<?> packet : BackOrientationPacketFactory.create(
+                entityId,
+                position,
+                location.getYaw()
+        )) {
+            send(viewer, packet);
         }
+    }
+
+    private VirtualPositionTracker.Movement advance(
+            VirtualPositionTracker tracker,
+            org.bukkit.Location target
+    ) {
+        return tracker.advance(
+                target.getX(),
+                target.getY(),
+                target.getZ(),
+                target.getYaw(),
+                target.getPitch()
+        );
+    }
+
+    private org.bukkit.Location trackedLocation(
+            org.bukkit.Location target,
+            VirtualPositionTracker tracker
+    ) {
+        org.bukkit.Location tracked = target.clone();
+        tracked.setX(tracker.x());
+        tracked.setY(tracker.y());
+        tracked.setZ(tracker.z());
+        return tracked;
     }
 
     private Location protocolLocation(org.bukkit.Location location) {
@@ -304,13 +377,21 @@ public final class VirtualAccessoryRenderer {
     }
 
     private void destroyAll(VirtualInstance instance) {
-        for (UUID viewerId : instance.viewers) {
+        Set<UUID> previousViewers = Set.copyOf(instance.viewers);
+        instance.viewers.clear();
+        Player owner = Bukkit.getPlayer(instance.ownerId);
+        if (instance.passengerBack()) {
+            passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
+        }
+        for (UUID viewerId : previousViewers) {
             Player viewer = Bukkit.getPlayer(viewerId);
             if (viewer != null) {
+                if (instance.passengerBack() && owner != null) {
+                    passengers.synchronize(viewer, owner);
+                }
                 destroy(viewer, instance);
             }
         }
-        instance.viewers.clear();
     }
 
     private void destroy(Player viewer, VirtualInstance instance) {
@@ -329,25 +410,25 @@ public final class VirtualAccessoryRenderer {
         private final CosmeticSlot slot;
         private final CosmeticDefinition definition;
         private final UUID worldId;
+        private final UUID ownerId;
+        private final int ownerEntityId;
         private final int carrierId;
         private final UUID carrierUuid;
         private final Integer anchorId;
         private final UUID anchorUuid;
         private final com.github.retrooper.packetevents.protocol.item.ItemStack item;
         private final Set<UUID> viewers = new HashSet<>();
+        private final VirtualPositionTracker carrierPosition = new VirtualPositionTracker();
+        private final VirtualPositionTracker anchorPosition;
+        private final BackOrientationTracker backOrientation = new BackOrientationTracker();
         private int viewerRefreshCountdown;
-        private boolean positioned;
-        private double lastX;
-        private double lastY;
-        private double lastZ;
-        private float lastYaw;
-        private float lastPitch;
-        private int relativeUpdatesSinceAbsoluteSync;
 
         private VirtualInstance(
                 CosmeticSlot slot,
                 CosmeticDefinition definition,
                 UUID worldId,
+                UUID ownerId,
+                int ownerEntityId,
                 int carrierId,
                 UUID carrierUuid,
                 Integer anchorId,
@@ -357,54 +438,18 @@ public final class VirtualAccessoryRenderer {
             this.slot = slot;
             this.definition = definition;
             this.worldId = worldId;
+            this.ownerId = ownerId;
+            this.ownerEntityId = ownerEntityId;
             this.carrierId = carrierId;
             this.carrierUuid = carrierUuid;
             this.anchorId = anchorId;
             this.anchorUuid = anchorUuid;
             this.item = item.copy();
+            this.anchorPosition = anchorId == null ? null : new VirtualPositionTracker();
         }
 
-        private boolean moved(org.bukkit.Location position) {
-            if (!positioned) {
-                return true;
-            }
-            double x = position.getX() - lastX;
-            double y = position.getY() - lastY;
-            double z = position.getZ() - lastZ;
-            if (x * x + y * y + z * z > POSITION_EPSILON_SQUARED) {
-                return true;
-            }
-            return angularDistance(position.getYaw(), lastYaw) > ROTATION_EPSILON
-                    || Math.abs(position.getPitch() - lastPitch) > ROTATION_EPSILON;
-        }
-
-        private boolean canUseRelativeMovement(org.bukkit.Location position) {
-            return RelativeMovement.canEncode(
-                    positioned,
-                    relativeUpdatesSinceAbsoluteSync,
-                    position.getX() - lastX,
-                    position.getY() - lastY,
-                    position.getZ() - lastZ
-            );
-        }
-
-        private void remember(org.bukkit.Location position, boolean moved, boolean relativeMovement) {
-            positioned = true;
-            lastX = position.getX();
-            lastY = position.getY();
-            lastZ = position.getZ();
-            lastYaw = position.getYaw();
-            lastPitch = position.getPitch();
-            if (moved) {
-                relativeUpdatesSinceAbsoluteSync = relativeMovement
-                        ? relativeUpdatesSinceAbsoluteSync + 1
-                        : 0;
-            }
-        }
-
-        private float angularDistance(float left, float right) {
-            float difference = Math.abs(left - right) % 360.0F;
-            return difference > 180.0F ? 360.0F - difference : difference;
+        private boolean passengerBack() {
+            return slot == CosmeticSlot.BACK;
         }
     }
 }

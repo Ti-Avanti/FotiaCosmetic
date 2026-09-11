@@ -38,6 +38,7 @@ public final class AccessoryManager {
 
     public void start() {
         actual.recoverOrphans();
+        virtual.start();
         movementTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             int interval = Math.max(1, content.get().settings().render().accessoryUpdateTicks());
             if (ticks++ % interval != 0L) {
@@ -68,6 +69,24 @@ public final class AccessoryManager {
     public void forget(UUID playerId) {
         actual.remove(playerId);
         virtual.remove(playerId);
+    }
+
+    public void forgetViewer(UUID playerId) {
+        actual.forgetViewer(playerId);
+    }
+
+    public void resynchronizeBack(UUID playerId) {
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(plugin, () -> resynchronizeBack(playerId));
+            return;
+        }
+        Player player = Bukkit.getPlayer(playerId);
+        if (player != null && !player.isDead()) {
+            virtual.resynchronizeBack(player);
+        }
     }
 
     public void shutdown() {

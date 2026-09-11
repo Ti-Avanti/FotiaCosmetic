@@ -6,12 +6,13 @@ general:
   player-not-found: "<red>プレイヤー <white>{player}</white> が見つかりません。"
   cosmetic-not-found: "<red>コスメ <white>{cosmetic}</white> が見つかりません。"
   invalid-target: "<red>無効なスロットまたは武器タイプです：<white>{target}</white>。"
+  cosmetic-target-mismatch: "<red><white>{cosmetic}</white> は <white>{actual}</white> 用であり、<white>{expected}</white> には使用できません。"
   invalid-duration: "<red>期限 <white>{duration}</white> は無効です。permanent、1h、1d12h、7d、または ISO-8601 時刻を使用してください。"
   operation-failed: "<red>操作に失敗しました：<white>{reason}</white>。"
   reload-success: "<green>設定、言語、カタログ、メニューを再読み込みしました。"
   reload-failed: "<red>再読み込みに失敗しました。コンソールの設定パスを確認してください。"
 command:
-  help: "<yellow>/fc</yellow> でメニューを開きます。付与：<yellow>/fc grant [player|*] [cosmetic] [permanent|1h|1d]</yellow>。その他：revoke、equip、unequip、info、reload。"
+  management-help: "<yellow>/fc</yellow> でメニューを開きます。付与：<yellow>/fc grant [player|*] [slot|weapon] [slot|weapon-type] [ID] [permanent|1h|1d]</yellow>。revoke/equip も同じ対象指定を使い、unequip では ID を省略します。"
   grant-success: "<green><white>{player}</white> に <white>{cosmetic}</white> を付与しました。"
   grant-limited-success: "<green><white>{player}</white> に <white>{cosmetic}</white> を <white>{duration}</white> 付与しました。"
   grant-all-success: "<green>既知の全プレイヤーに <white>{cosmetic}</white> を付与しました：合計 {total}、更新 {updated}、変更なし {unchanged}、失敗 {failed}。"
@@ -28,6 +29,7 @@ profile:
   load-failed: "<red>コスメデータを読み込めませんでした。再接続するか管理者に連絡してください。"
 gui:
   title: "<!i><dark_gray>Fotia Cosmetics <gray>{page}/{pages} ページ"
+  weapon-title: "<!i><dark_gray>武器スキン <gray>{page}/{pages} ページ"
   loading: "<red>プロフィールを読み込み中です。"
 category:
   head: "<!i><gold>帽子"
@@ -56,9 +58,12 @@ cosmetic:
   locked: { name: "<!i><red>{name}", action: "<!i><gray>このコスメを所有していません" }
   hidden: { name: "<!i><dark_gray>{name}", action: "<!i><gray>このサーバーまたはワールドでは非表示です" }
 control:
+  weapon-previous: { enabled: "<!i><yellow>前の武器タイプ", disabled: "<!i><dark_gray>前の武器タイプなし" }
+  weapon-next: { enabled: "<!i><yellow>次の武器タイプ", disabled: "<!i><dark_gray>次の武器タイプなし" }
   previous: { enabled: "<!i><yellow>前のページ", disabled: "<!i><dark_gray>前のページなし" }
   next: { enabled: "<!i><yellow>次のページ", disabled: "<!i><dark_gray>次のページなし" }
   unequip: { enabled: "<!i><red>現在のコスメを外す", disabled: "<!i><dark_gray>装備なし" }
+  back: "<!i><yellow>コスメメニューに戻る"
   close: "<!i><red>閉じる"
 feedback:
   equipped: "<green>コスメ <white>{cosmetic}</white> を選択しました。"

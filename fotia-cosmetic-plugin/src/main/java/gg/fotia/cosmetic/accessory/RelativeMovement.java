@@ -22,6 +22,10 @@ final class RelativeMovement {
                 && encodable(deltaZ);
     }
 
+    static double quantize(double delta) {
+        return (short) (int) (delta * 4096.0D) / 4096.0D;
+    }
+
     private static boolean encodable(double delta) {
         return Double.isFinite(delta) && delta >= MINIMUM_DELTA && delta < MAXIMUM_DELTA;
     }

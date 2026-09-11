@@ -18,6 +18,7 @@ public final class PlayerProfile {
     private final Map<String, Long> ownershipExpirations = new HashMap<>();
     private final EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
     private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
+    private ProfileData savedData;
 
     public PlayerProfile(ProfileData data) {
         this.playerId = data.playerId();
@@ -113,6 +114,24 @@ public final class PlayerProfile {
 
     public ProfileData data() {
         return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins);
+    }
+
+    public boolean dirty() {
+        return savedData == null || !matches(savedData);
+    }
+
+    public void saved(ProfileData data) {
+        // 旧保存回调不能把保存期间发生的新修改标记为已落库。
+        if (matches(data)) {
+            savedData = data;
+        }
+    }
+
+    private boolean matches(ProfileData data) {
+        return playerId.equals(data.playerId())
+                && ownershipExpirations.equals(data.ownershipExpirations())
+                && equipped.equals(data.equippedCosmetics())
+                && weaponSkins.equals(data.selectedWeaponSkins());
     }
 
     public PlayerCosmeticSnapshot snapshot() {

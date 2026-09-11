@@ -10,15 +10,15 @@ global:
     off_hand: VIRTUAL
     balloon: VIRTUAL
   weapons:
-    sword: VIRTUAL
-    bow: VIRTUAL
-    axe: VIRTUAL
-    pickaxe: VIRTUAL
-    crossbow: VIRTUAL
-    mace: VIRTUAL
-    spear: VIRTUAL
-    trident: VIRTUAL
-    shield: VIRTUAL
+    sword: ACTUAL
+    bow: ACTUAL
+    axe: ACTUAL
+    pickaxe: ACTUAL
+    crossbow: ACTUAL
+    mace: ACTUAL
+    spear: ACTUAL
+    trident: ACTUAL
+    shield: ACTUAL
 
 # 下方示例不会生效；请把 example_server 改成 config.yml 中的 server-id。
 servers:

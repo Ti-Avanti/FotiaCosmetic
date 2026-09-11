@@ -10,4 +10,12 @@ public interface ItemSource {
     boolean valid(String id);
 
     Optional<ItemStack> build(String id, @Nullable Player player);
+
+    default boolean cacheable() {
+        return false;
+    }
+
+    default ItemStack prepareServerCarrier(String id, ItemStack rendered) {
+        return rendered.clone();
+    }
 }

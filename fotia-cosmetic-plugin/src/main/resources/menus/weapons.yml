@@ -1,0 +1,188 @@
+# 独立武器皮肤菜单。T = 武器类型，L/R = 武器类型翻页，S = 玩家已拥有的对应皮肤。
+# 武器类型页与皮肤页相互独立；每页容量由 layout 中 T 的数量决定。
+title-key: "gui.weapon-title"
+
+layout:
+  - "LTTTTTTTR"
+  - "#SSSSSSS#"
+  - "#SSSSSSS#"
+  - "#SSSSSSS#"
+  - "#SSSSSSS#"
+  - "P##B#U#XN"
+
+roles:
+  weapon-type: "T"
+  weapon-previous: "L"
+  weapon-next: "R"
+  cosmetic: "S"
+  previous: "P"
+  back: "B"
+  unequip: "U"
+  close: "X"
+  next: "N"
+  filler: "#"
+
+# 顺序固定为：剑、弓、斧、镐、弩、重锤、矛、三叉戟、盾。
+weapon-types:
+  sword:
+    selected:
+      id: "NETHERITE_SWORD"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "IRON_SWORD"
+      name-key: "weapon-tab.name"
+
+  bow:
+    selected:
+      id: "BOW"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "BOW"
+      name-key: "weapon-tab.name"
+
+  axe:
+    selected:
+      id: "NETHERITE_AXE"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "IRON_AXE"
+      name-key: "weapon-tab.name"
+
+  pickaxe:
+    selected:
+      id: "NETHERITE_PICKAXE"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "IRON_PICKAXE"
+      name-key: "weapon-tab.name"
+
+  crossbow:
+    selected:
+      id: "CROSSBOW"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "CROSSBOW"
+      name-key: "weapon-tab.name"
+
+  mace:
+    selected:
+      id: "MACE"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "MACE"
+      name-key: "weapon-tab.name"
+
+  spear:
+    selected:
+      id: "NETHERITE_SPEAR"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "IRON_SPEAR"
+      name-key: "weapon-tab.name"
+
+  trident:
+    selected:
+      id: "TRIDENT"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "TRIDENT"
+      name-key: "weapon-tab.name"
+
+  shield:
+    selected:
+      id: "SHIELD"
+      glow: true
+      name-key: "weapon-tab.name"
+    unselected:
+      id: "SHIELD"
+      name-key: "weapon-tab.name"
+
+cosmetic-states:
+  available:
+    name-key: "cosmetic.available.name"
+    lore-keys:
+      - "cosmetic.available.action"
+
+  equipped:
+    glow: true
+    name-key: "cosmetic.equipped.name"
+    lore-keys:
+      - "cosmetic.equipped.action"
+
+  locked:
+    replace-icon: true
+    id: "BARRIER"
+    name-key: "cosmetic.locked.name"
+    lore-keys:
+      - "cosmetic.locked.action"
+
+  hidden:
+    replace-icon: true
+    id: "STRUCTURE_VOID"
+    name-key: "cosmetic.hidden.name"
+    lore-keys:
+      - "cosmetic.hidden.action"
+
+controls:
+  weapon-previous:
+    enabled:
+      id: "ARROW"
+      name-key: "control.weapon-previous.enabled"
+    disabled:
+      id: "GRAY_DYE"
+      name-key: "control.weapon-previous.disabled"
+
+  weapon-next:
+    enabled:
+      id: "ARROW"
+      name-key: "control.weapon-next.enabled"
+    disabled:
+      id: "GRAY_DYE"
+      name-key: "control.weapon-next.disabled"
+
+  previous:
+    enabled:
+      id: "ARROW"
+      name-key: "control.previous.enabled"
+    disabled:
+      id: "GRAY_DYE"
+      name-key: "control.previous.disabled"
+
+  back:
+    item:
+      id: "OAK_DOOR"
+      name-key: "control.back"
+
+  unequip:
+    enabled:
+      id: "RED_DYE"
+      name-key: "control.unequip.enabled"
+    disabled:
+      id: "LIGHT_GRAY_DYE"
+      name-key: "control.unequip.disabled"
+
+  close:
+    item:
+      id: "BARRIER"
+      name-key: "control.close"
+
+  next:
+    enabled:
+      id: "ARROW"
+      name-key: "control.next.enabled"
+    disabled:
+      id: "GRAY_DYE"
+      name-key: "control.next.disabled"
+
+filler:
+  item:
+    id: "BLACK_STAINED_GLASS_PANE"
+    name: "<!i>"

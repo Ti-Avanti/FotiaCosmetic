@@ -3,10 +3,11 @@ package gg.fotia.cosmetic.command;
 import gg.fotia.cosmetic.FotiaCosmeticPlugin;
 import gg.fotia.cosmetic.api.model.CosmeticOperationResult;
 import gg.fotia.cosmetic.api.model.CosmeticSlot;
-import gg.fotia.cosmetic.api.model.OperationStatus;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.api.model.SlotTarget;
 import gg.fotia.cosmetic.api.model.WeaponType;
-import gg.fotia.cosmetic.catalog.CosmeticTargets;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
+import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.gui.CosmeticMenuService;
 import gg.fotia.cosmetic.profile.BulkGrantService;
 import org.bukkit.Bukkit;
@@ -32,6 +33,7 @@ public final class CosmeticCommand implements TabExecutor {
     private final FotiaCosmeticPlugin plugin;
     private final CosmeticMenuService menus;
     private final BulkGrantService bulkGrants;
+    private final CommandPlayerResolver playerTargets = new CommandPlayerResolver();
 
     public CosmeticCommand(FotiaCosmeticPlugin plugin, CosmeticMenuService menus) {
         this.plugin = plugin;
@@ -51,7 +53,7 @@ public final class CosmeticCommand implements TabExecutor {
         }
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         if (subcommand.equals("help")) {
-            locales().send(sender, "command.help");
+            locales().send(sender, "command.management-help");
             return true;
         }
         if (subcommand.equals("reload")) {
@@ -69,7 +71,7 @@ public final class CosmeticCommand implements TabExecutor {
             case "unequip" -> unequip(sender, args);
             case "info" -> info(sender, args);
             default -> {
-                locales().send(sender, "command.help");
+                locales().send(sender, "command.management-help");
                 yield true;
             }
         };
@@ -111,43 +113,52 @@ public final class CosmeticCommand implements TabExecutor {
             locales().send(sender, "general.no-permission");
             return true;
         }
-        if ((grant && (args.length < 3 || args.length > 4)) || (!grant && args.length != 3)) {
-            locales().send(sender, "command.help");
+
+        CommandMutationArguments.CosmeticInput input;
+        try {
+            input = grant
+                    ? CommandMutationArguments.parseGrant(args)
+                    : CommandMutationArguments.parseWithCosmetic(args);
+        } catch (IllegalArgumentException exception) {
+            invalidMutationSyntax(sender, args);
             return true;
         }
 
         GrantDeadlineParser.Deadline deadline = GrantDeadlineParser.Deadline.permanent();
-        if (grant && args.length == 4) {
+        if (grant && input.option() != null) {
             Optional<GrantDeadlineParser.Deadline> parsed = GrantDeadlineParser.parse(
-                    args[3],
+                    input.option(),
                     System.currentTimeMillis()
             );
             if (parsed.isEmpty()) {
-                locales().send(sender, "general.invalid-duration", Map.of("duration", args[3]));
+                locales().send(sender, "general.invalid-duration", Map.of("duration", input.option()));
                 return true;
             }
             deadline = parsed.get();
         }
 
-        if (grant && args[1].equals("*")) {
-            return grantAll(sender, args[2], deadline);
+        if (!validTarget(sender, input.target(), input.cosmeticId())) {
+            return true;
         }
-        Optional<PlayerTarget> target = resolveTarget(args[1]);
+        if (grant && input.player().equals("*")) {
+            return grantAll(sender, input.cosmeticId(), deadline);
+        }
+        Optional<CommandPlayerResolver.PlayerTarget> target = playerTargets.resolve(input.player());
         if (target.isEmpty()) {
-            locales().send(sender, "general.player-not-found", Map.of("player", args[1]));
+            locales().send(sender, "general.player-not-found", Map.of("player", input.player()));
             return true;
         }
         CompletableFuture<CosmeticOperationResult> future = grant
-                ? grant(target.get().playerId(), args[2], deadline)
-                : plugin.mutations().revoke(target.get().playerId(), args[2]);
+                ? grant(target.get().playerId(), input.cosmeticId(), deadline)
+                : plugin.mutations().revoke(target.get().playerId(), input.cosmeticId());
         String successKey = grant
                 ? (deadline.permanentGrant() ? "command.grant-success" : "command.grant-limited-success")
                 : "command.revoke-success";
         Map<String, String> placeholders = deadline.permanentGrant()
-                ? Map.of("player", target.get().displayName(), "cosmetic", args[2])
+                ? Map.of("player", target.get().displayName(), "cosmetic", input.cosmeticId())
                 : Map.of(
                         "player", target.get().displayName(),
-                        "cosmetic", args[2],
+                        "cosmetic", input.cosmeticId(),
                         "duration", deadline.input()
                 );
         completeMutation(
@@ -227,20 +238,27 @@ public final class CosmeticCommand implements TabExecutor {
             locales().send(sender, "general.no-permission");
             return true;
         }
-        if (args.length != 3) {
-            locales().send(sender, "command.help");
+
+        CommandMutationArguments.CosmeticInput input;
+        try {
+            input = CommandMutationArguments.parseWithCosmetic(args);
+        } catch (IllegalArgumentException exception) {
+            invalidMutationSyntax(sender, args);
             return true;
         }
-        Optional<PlayerTarget> target = resolveTarget(args[1]);
+        if (!validTarget(sender, input.target(), input.cosmeticId())) {
+            return true;
+        }
+        Optional<CommandPlayerResolver.PlayerTarget> target = playerTargets.resolve(input.player());
         if (target.isEmpty()) {
-            locales().send(sender, "general.player-not-found", Map.of("player", args[1]));
+            locales().send(sender, "general.player-not-found", Map.of("player", input.player()));
             return true;
         }
         completeMutation(
                 sender,
-                plugin.mutations().equip(target.get().playerId(), args[2]),
+                plugin.mutations().equip(target.get().playerId(), input.cosmeticId()),
                 "command.equip-success",
-                Map.of("player", target.get().displayName(), "cosmetic", args[2])
+                Map.of("player", target.get().displayName(), "cosmetic", input.cosmeticId())
         );
         return true;
     }
@@ -250,47 +268,63 @@ public final class CosmeticCommand implements TabExecutor {
             locales().send(sender, "general.no-permission");
             return true;
         }
-        if (args.length != 3) {
-            locales().send(sender, "command.help");
+
+        CommandMutationArguments.TargetInput input;
+        try {
+            input = CommandMutationArguments.parseTarget(args);
+        } catch (IllegalArgumentException exception) {
+            invalidMutationSyntax(sender, args);
             return true;
         }
-        Optional<PlayerTarget> target = resolveTarget(args[1]);
+        Optional<CommandPlayerResolver.PlayerTarget> target = playerTargets.resolve(input.player());
         if (target.isEmpty()) {
-            locales().send(sender, "general.player-not-found", Map.of("player", args[1]));
+            locales().send(sender, "general.player-not-found", Map.of("player", input.player()));
             return true;
         }
 
-        String rawTarget = args[2];
-        CompletableFuture<CosmeticOperationResult> future;
-        try {
-            if (rawTarget.toLowerCase(Locale.ROOT).startsWith("weapon:")) {
-                WeaponType weaponType = CosmeticTargets.parseWeapon(rawTarget.substring("weapon:".length()));
-                future = plugin.mutations().clearWeaponSkin(target.get().playerId(), weaponType);
-            } else if (rawTarget.toLowerCase(Locale.ROOT).startsWith("slot:")) {
-                CosmeticSlot slot = CosmeticTargets.parseSlot(rawTarget.substring("slot:".length()));
-                future = plugin.mutations().unequip(target.get().playerId(), slot);
-            } else {
-                future = bareTargetMutation(target.get().playerId(), rawTarget);
-            }
-        } catch (IllegalArgumentException exception) {
-            locales().send(sender, "general.invalid-target", Map.of("target", rawTarget));
-            return true;
-        }
+        CompletableFuture<CosmeticOperationResult> future = switch (input.target().target()) {
+            case SlotTarget slotTarget -> plugin.mutations().unequip(target.get().playerId(), slotTarget.slot());
+            case WeaponTarget weaponTarget -> plugin.mutations().clearWeaponSkin(
+                    target.get().playerId(),
+                    weaponTarget.weaponType()
+            );
+        };
         completeMutation(
                 sender,
                 future,
                 "command.unequip-success",
-                Map.of("player", target.get().displayName(), "target", rawTarget)
+                Map.of("player", target.get().displayName(), "target", input.target().externalForm())
         );
         return true;
     }
 
-    private CompletableFuture<CosmeticOperationResult> bareTargetMutation(UUID playerId, String rawTarget) {
-        try {
-            return plugin.mutations().unequip(playerId, CosmeticTargets.parseSlot(rawTarget));
-        } catch (IllegalArgumentException ignored) {
-            return plugin.mutations().clearWeaponSkin(playerId, CosmeticTargets.parseWeapon(rawTarget));
+    private boolean validTarget(CommandSender sender, CommandCosmeticTarget target, String cosmeticId) {
+        Optional<CosmeticDefinition> definition = plugin.content().catalog().find(cosmeticId);
+        if (definition.isEmpty()) {
+            locales().send(sender, "general.cosmetic-not-found", Map.of("cosmetic", cosmeticId));
+            return false;
         }
+        if (target.matches(definition.get().target())) {
+            return true;
+        }
+        locales().send(sender, "general.cosmetic-target-mismatch", Map.of(
+                "cosmetic", cosmeticId,
+                "expected", target.externalForm(),
+                "actual", new CommandCosmeticTarget(definition.get().target()).externalForm()
+        ));
+        return false;
+    }
+
+    private void invalidMutationSyntax(CommandSender sender, String[] args) {
+        if (args.length >= 4 && (args[2].equalsIgnoreCase("slot") || args[2].equalsIgnoreCase("weapon"))) {
+            try {
+                CommandCosmeticTarget.parse(args[2], args[3]);
+            } catch (IllegalArgumentException exception) {
+                locales().send(sender, "general.invalid-target", Map.of("target", args[2] + ":" + args[3]));
+                return;
+            }
+        }
+        locales().send(sender, "command.management-help");
     }
 
     private boolean info(CommandSender sender, String[] args) {
@@ -299,10 +333,10 @@ public final class CosmeticCommand implements TabExecutor {
             return true;
         }
         if (args.length != 2) {
-            locales().send(sender, "command.help");
+            locales().send(sender, "command.management-help");
             return true;
         }
-        Optional<PlayerTarget> target = resolveTarget(args[1]);
+        Optional<CommandPlayerResolver.PlayerTarget> target = playerTargets.resolve(args[1]);
         if (target.isEmpty()) {
             locales().send(sender, "general.player-not-found", Map.of("player", args[1]));
             return true;
@@ -374,24 +408,6 @@ public final class CosmeticCommand implements TabExecutor {
         }));
     }
 
-    private Optional<PlayerTarget> resolveTarget(String raw) {
-        Player online = Bukkit.getPlayerExact(raw);
-        if (online != null) {
-            return Optional.of(new PlayerTarget(online.getUniqueId(), online.getName()));
-        }
-        for (OfflinePlayer offline : Bukkit.getOfflinePlayers()) {
-            if (offline.getName() != null && offline.getName().equalsIgnoreCase(raw)) {
-                return Optional.of(new PlayerTarget(offline.getUniqueId(), offline.getName()));
-            }
-        }
-        try {
-            UUID playerId = UUID.fromString(raw);
-            return Optional.of(new PlayerTarget(playerId, raw));
-        } catch (IllegalArgumentException ignored) {
-            return Optional.empty();
-        }
-    }
-
     private gg.fotia.cosmetic.locale.LocaleManager locales() {
         return plugin.content().locales();
     }
@@ -442,24 +458,45 @@ public final class CosmeticCommand implements TabExecutor {
             }
             return filter(players, args[1]);
         }
-        if (args.length == 3 && List.of("grant", "revoke", "equip")
-                .contains(args[0].toLowerCase(Locale.ROOT))) {
-            return filter(plugin.content().catalog().views().stream().map(view -> view.id()).toList(), args[2]);
+        String subcommand = args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 3 && List.of("grant", "revoke", "equip", "unequip").contains(subcommand)) {
+            return filter(List.of("slot", "weapon"), args[2]);
         }
-        if (args.length == 3 && args[0].equalsIgnoreCase("unequip")) {
-            List<String> targets = new ArrayList<>();
-            for (CosmeticSlot slot : CosmeticSlot.values()) {
-                targets.add("slot:" + slot.name().toLowerCase(Locale.ROOT));
-            }
-            for (WeaponType type : WeaponType.values()) {
-                targets.add("weapon:" + type.name().toLowerCase(Locale.ROOT));
-            }
-            return filter(targets, args[2]);
+        if (args.length == 4 && List.of("grant", "revoke", "equip", "unequip").contains(subcommand)) {
+            return filter(targetTypes(args[2]), args[3]);
         }
-        if (args.length == 4 && args[0].equalsIgnoreCase("grant")) {
-            return filter(List.of("permanent", "1h", "1d", "7d", "30d"), args[3]);
+        if (args.length == 5 && List.of("grant", "revoke", "equip").contains(subcommand)) {
+            return filter(cosmeticIds(args[2], args[3]), args[4]);
+        }
+        if (args.length == 6 && subcommand.equals("grant")) {
+            return filter(List.of("permanent", "1h", "1d", "7d", "30d"), args[5]);
         }
         return List.of();
+    }
+
+    private List<String> targetTypes(String category) {
+        if (category.equalsIgnoreCase("slot")) {
+            return List.of(CosmeticSlot.values()).stream()
+                    .map(slot -> slot.name().toLowerCase(Locale.ROOT))
+                    .toList();
+        }
+        if (category.equalsIgnoreCase("weapon")) {
+            return List.of(WeaponType.values()).stream()
+                    .map(type -> type.name().toLowerCase(Locale.ROOT))
+                    .toList();
+        }
+        return List.of();
+    }
+
+    private List<String> cosmeticIds(String category, String type) {
+        try {
+            CommandCosmeticTarget target = CommandCosmeticTarget.parse(category, type);
+            return plugin.content().catalog().forTarget(target.target()).stream()
+                    .map(CosmeticDefinition::id)
+                    .toList();
+        } catch (IllegalArgumentException exception) {
+            return List.of();
+        }
     }
 
     private void addIfPermitted(List<String> target, CommandSender sender, String permission, String value) {
@@ -474,9 +511,6 @@ public final class CosmeticCommand implements TabExecutor {
                 .filter(value -> value.toLowerCase(Locale.ROOT).startsWith(normalized))
                 .sorted()
                 .toList();
-    }
-
-    private record PlayerTarget(UUID playerId, String displayName) {
     }
 
 }

@@ -2,6 +2,7 @@ package gg.fotia.cosmetic.config;
 
 import gg.fotia.cosmetic.catalog.CosmeticCatalog;
 import gg.fotia.cosmetic.gui.config.MenuConfig;
+import gg.fotia.cosmetic.gui.config.WeaponMenuConfig;
 import gg.fotia.cosmetic.item.ItemFactory;
 import gg.fotia.cosmetic.item.ItemSourceRegistry;
 import gg.fotia.cosmetic.locale.LocaleManager;
@@ -14,6 +15,7 @@ public record ContentSnapshot(
         ItemFactory itemFactory,
         CosmeticCatalog catalog,
         DisplayPolicy displayPolicy,
-        MenuConfig menu
+        MenuConfig menu,
+        WeaponMenuConfig weaponMenu
 ) {
 }

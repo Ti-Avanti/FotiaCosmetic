@@ -12,7 +12,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -38,6 +37,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
     private final ExecutorService executor;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final SerialOperationQueue<UUID> playerOperations = new SerialOperationQueue<>();
+    private final ProfileDeltaWriter deltaWriter = new ProfileDeltaWriter();
     private volatile HikariDataSource dataSource;
     private volatile CompletableFuture<Void> initialization;
 
@@ -159,9 +159,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
             connection.setAutoCommit(false);
             try {
                 upsertPlayer(connection, uuid);
-                deletePlayerRows(connection, uuid);
-                insertOwned(connection, uuid, profile);
-                insertSelections(connection, uuid, profile);
+                deltaWriter.write(connection, profile);
                 connection.commit();
             } catch (SQLException exception) {
                 rollback(connection, exception);
@@ -171,45 +169,6 @@ public final class JdbcProfileRepository implements ProfileRepository {
             }
         } catch (SQLException exception) {
             throw databaseFailure("保存玩家资料", exception);
-        }
-    }
-
-    private void deletePlayerRows(Connection connection, String uuid) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "DELETE FROM fc_owned_cosmetics WHERE player_uuid = ?"
-        )) {
-            statement.setString(1, uuid);
-            statement.executeUpdate();
-        }
-        try (PreparedStatement statement = connection.prepareStatement(
-                "DELETE FROM fc_selected_cosmetics WHERE player_uuid = ?"
-        )) {
-            statement.setString(1, uuid);
-            statement.executeUpdate();
-        }
-    }
-
-    private void insertOwned(Connection connection, String uuid, ProfileData profile) throws SQLException {
-        if (profile.ownedCosmetics().isEmpty()) {
-            return;
-        }
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO fc_owned_cosmetics(player_uuid, cosmetic_id, granted_at, expires_at) VALUES (?, ?, ?, ?)"
-        )) {
-            long now = Instant.now().toEpochMilli();
-            for (String cosmeticId : profile.ownedCosmetics()) {
-                statement.setString(1, uuid);
-                statement.setString(2, cosmeticId);
-                statement.setLong(3, now);
-                long expiresAt = profile.ownershipExpirations().getOrDefault(cosmeticId, 0L);
-                if (expiresAt == 0L) {
-                    statement.setNull(4, Types.BIGINT);
-                } else {
-                    statement.setLong(4, expiresAt);
-                }
-                statement.addBatch();
-            }
-            statement.executeBatch();
         }
     }
 
@@ -260,31 +219,6 @@ public final class JdbcProfileRepository implements ProfileRepository {
         } catch (SQLException exception) {
             throw databaseFailure("读取已知玩家列表", exception);
         }
-    }
-
-    private void insertSelections(Connection connection, String uuid, ProfileData profile) throws SQLException {
-        if (profile.equippedCosmetics().isEmpty() && profile.selectedWeaponSkins().isEmpty()) {
-            return;
-        }
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO fc_selected_cosmetics(player_uuid, target_key, cosmetic_id) VALUES (?, ?, ?)"
-        )) {
-            for (var entry : profile.equippedCosmetics().entrySet()) {
-                addSelection(statement, uuid, "slot:" + entry.getKey().name().toLowerCase(Locale.ROOT), entry.getValue());
-            }
-            for (var entry : profile.selectedWeaponSkins().entrySet()) {
-                addSelection(statement, uuid, "weapon:" + entry.getKey().name().toLowerCase(Locale.ROOT), entry.getValue());
-            }
-            statement.executeBatch();
-        }
-    }
-
-    private void addSelection(PreparedStatement statement, String uuid, String target, String cosmeticId)
-            throws SQLException {
-        statement.setString(1, uuid);
-        statement.setString(2, target);
-        statement.setString(3, cosmeticId);
-        statement.addBatch();
     }
 
     private void readSelection(

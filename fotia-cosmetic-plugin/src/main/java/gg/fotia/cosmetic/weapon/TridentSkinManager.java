@@ -61,46 +61,69 @@ public final class TridentSkinManager implements Listener {
         activeVirtualTridents.clear();
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Trident trident)
                 || !(trident.getShooter() instanceof Player shooter)) {
+            return;
+        }
+        if (weapons.currentActualCarrier(trident.getItem())) {
             return;
         }
         Optional<PlayerCosmeticSnapshot> profile = profiles.onlineSnapshot(shooter.getUniqueId());
         if (profile.isEmpty()) {
             return;
         }
+        ContentSnapshot snapshot = content.get();
         ItemStack originalCarrier = trident.getItem();
         Optional<WeaponManager.WeaponSelection> selection = weapons.selection(
                 shooter,
                 profile.get(),
-                content.get(),
+                snapshot,
                 originalCarrier
         );
         if (selection.isEmpty() || selection.get().mode() != RenderMode.VIRTUAL) {
             return;
         }
-        trident.setItem(codec.visual(selection.get().appearance(), originalCarrier));
+        ItemStack projectileAppearance = weapons.projectileAppearance(snapshot, selection.get());
+        trident.setItem(codec.visual(projectileAppearance, originalCarrier));
         activeVirtualTridents.add(trident.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onArrowPickup(PlayerPickupArrowEvent event) {
-        if (!(event.getArrow() instanceof Trident trident) || !codec.tagged(trident.getItem())) {
+        if (!(event.getArrow() instanceof Trident trident)) {
             return;
         }
-        ItemStack original = codec.original(trident.getItem());
-        trident.setItem(original);
-        event.getItem().setItemStack(original.clone());
-        activeVirtualTridents.remove(trident.getUniqueId());
+        ItemStack current = trident.getItem();
+        ItemStack pickup = weapons.normalizePickup(
+                event.getPlayer(),
+                profiles.onlineSnapshot(event.getPlayer().getUniqueId()),
+                content.get(),
+                current
+        );
+        if (pickup != current) {
+            trident.setItem(pickup);
+            event.getItem().setItemStack(pickup.clone());
+        }
+        if (codec.tagged(current)) {
+            activeVirtualTridents.remove(trident.getUniqueId());
+        }
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onItemPickup(EntityPickupItemEvent event) {
-        ItemStack stack = event.getItem().getItemStack();
-        if (codec.tagged(stack)) {
-            event.getItem().setItemStack(codec.original(stack));
+        ItemStack current = event.getItem().getItemStack();
+        ItemStack pickup = event.getEntity() instanceof Player player
+                ? weapons.normalizePickup(
+                        player,
+                        profiles.onlineSnapshot(player.getUniqueId()),
+                        content.get(),
+                        current
+                )
+                : weapons.restoreOriginal(current);
+        if (pickup != current) {
+            event.getItem().setItemStack(pickup);
         }
     }
 

@@ -6,12 +6,13 @@ general:
   player-not-found: "<red>Spieler <white>{player}</white> wurde nicht gefunden."
   cosmetic-not-found: "<red>Kosmetik <white>{cosmetic}</white> wurde nicht gefunden."
   invalid-target: "<red>Ungültiger Platz oder Waffentyp: <white>{target}</white>."
+  cosmetic-target-mismatch: "<red><white>{cosmetic}</white> gehört zu <white>{actual}</white>, nicht zu <white>{expected}</white>."
   invalid-duration: "<red>Ungültige Dauer <white>{duration}</white>. Nutze permanent, 1h, 1d12h, 7d oder einen ISO-8601-Zeitpunkt."
   operation-failed: "<red>Aktion fehlgeschlagen: <white>{reason}</white>."
   reload-success: "<green>Konfiguration, Sprachen, Katalog und Menü wurden neu geladen."
   reload-failed: "<red>Neuladen fehlgeschlagen. Prüfe den genauen Konfigurationspfad in der Konsole."
 command:
-  help: "<yellow>/fc</yellow> öffnet das Menü; Vergabe: <yellow>/fc grant [Spieler|*] [Kosmetik] [permanent|1h|1d]</yellow>; weitere Befehle: revoke, equip, unequip, info, reload."
+  management-help: "<yellow>/fc</yellow> öffnet das Menü; Vergabe: <yellow>/fc grant [Spieler|*] [slot|weapon] [Platz|Waffentyp] [ID] [permanent|1h|1d]</yellow>; revoke/equip nutzen dieselben Zielangaben, unequip lässt die ID weg."
   grant-success: "<green><white>{cosmetic}</white> wurde <white>{player}</white> gegeben."
   grant-limited-success: "<green><white>{cosmetic}</white> wurde <white>{player}</white> für <white>{duration}</white> gegeben."
   grant-all-success: "<green><white>{cosmetic}</white> wurde allen bekannten Spielern gegeben: {total} gesamt, {updated} aktualisiert, {unchanged} unverändert, {failed} fehlgeschlagen."
@@ -28,6 +29,7 @@ profile:
   load-failed: "<red>Dein Kosmetikprofil konnte nicht geladen werden. Verbinde dich neu oder kontaktiere einen Administrator."
 gui:
   title: "<!i><dark_gray>Fotia Kosmetik <gray>Seite {page}/{pages}"
+  weapon-title: "<!i><dark_gray>Waffen-Skins <gray>Seite {page}/{pages}"
   loading: "<red>Dein Profil wird noch geladen."
 category:
   head: "<!i><gold>Hüte"
@@ -56,9 +58,12 @@ cosmetic:
   locked: { name: "<!i><red>{name}", action: "<!i><gray>Du besitzt diese Kosmetik nicht" }
   hidden: { name: "<!i><dark_gray>{name}", action: "<!i><gray>Auf diesem Server oder in dieser Welt verborgen" }
 control:
+  weapon-previous: { enabled: "<!i><yellow>Vorherige Waffentypen", disabled: "<!i><dark_gray>Keine vorherigen Waffentypen" }
+  weapon-next: { enabled: "<!i><yellow>Nächste Waffentypen", disabled: "<!i><dark_gray>Keine nächsten Waffentypen" }
   previous: { enabled: "<!i><yellow>Vorherige Seite", disabled: "<!i><dark_gray>Keine vorherige Seite" }
   next: { enabled: "<!i><yellow>Nächste Seite", disabled: "<!i><dark_gray>Keine nächste Seite" }
   unequip: { enabled: "<!i><red>Aktuelle Kosmetik ablegen", disabled: "<!i><dark_gray>Nichts ausgerüstet" }
+  back: "<!i><yellow>Zurück zur Kosmetik"
   close: "<!i><red>Schließen"
 feedback:
   equipped: "<green>Kosmetik <white>{cosmetic}</white> wurde ausgewählt."

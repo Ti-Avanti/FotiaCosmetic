@@ -10,6 +10,8 @@ import gg.fotia.cosmetic.catalog.CosmeticTargets;
 import gg.fotia.cosmetic.gui.config.MenuConfig;
 import gg.fotia.cosmetic.gui.config.MenuConfigLoader;
 import gg.fotia.cosmetic.gui.config.MenuItemTemplate;
+import gg.fotia.cosmetic.gui.config.WeaponMenuConfig;
+import gg.fotia.cosmetic.gui.config.WeaponMenuConfigLoader;
 import gg.fotia.cosmetic.item.ItemFactory;
 import gg.fotia.cosmetic.item.ItemSourceRegistry;
 import gg.fotia.cosmetic.locale.LocaleManager;
@@ -21,6 +23,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class ContentLoader {
@@ -52,6 +55,11 @@ public final class ContentLoader {
         ).load();
         validateCategoryTargets(menu);
         validateMenuLanguageKeys(menu, locales);
+        WeaponMenuConfig weaponMenu = new WeaponMenuConfigLoader(
+                new File(plugin.getDataFolder(), "menus/weapons.yml"),
+                sources
+        ).load();
+        validateWeaponMenuLanguageKeys(weaponMenu, locales);
 
         return new ContentSnapshot(
                 settings,
@@ -60,7 +68,8 @@ public final class ContentLoader {
                 itemFactory,
                 catalog,
                 displayPolicy,
-                menu
+                menu,
+                weaponMenu
         );
     }
 
@@ -96,8 +105,7 @@ public final class ContentLoader {
             validateTemplateKeys(locales, category.selected(), "categories." + category.id() + ".selected");
             validateTemplateKeys(locales, category.unselected(), "categories." + category.id() + ".unselected");
         }
-        validateTemplateKeys(locales, menu.weaponTabs().selected(), "weapon-tabs.selected");
-        validateTemplateKeys(locales, menu.weaponTabs().unselected(), "weapon-tabs.unselected");
+        validateTemplateKeys(locales, menu.weaponMenu().item(), "weapon-menu.item");
         menu.cosmeticStates().forEach((state, template) ->
                 validateTemplateKeys(locales, template, "cosmetic-states." + state)
         );
@@ -106,6 +114,25 @@ public final class ContentLoader {
         validateTemplateKeys(locales, menu.controls().close().item(), "controls.close.item");
         validateControlKeys(locales, menu.controls().next(), "controls.next");
         validateTemplateKeys(locales, menu.filler().item(), "filler.item");
+    }
+
+    private void validateWeaponMenuLanguageKeys(WeaponMenuConfig menu, LocaleManager locales) {
+        requireLanguageKey(locales, menu.titleKey(), "menus/weapons.yml#title-key");
+        menu.weaponTabs().forEach((weaponType, tab) -> {
+            validateTemplateKeys(locales, tab.selected(), "weapon-types." + weaponType.name().toLowerCase(Locale.ROOT) + ".selected");
+            validateTemplateKeys(locales, tab.unselected(), "weapon-types." + weaponType.name().toLowerCase(Locale.ROOT) + ".unselected");
+        });
+        menu.cosmeticStates().forEach((state, template) ->
+                validateTemplateKeys(locales, template, "weapon-menu.cosmetic-states." + state)
+        );
+        validateControlKeys(locales, menu.controls().weaponPrevious(), "weapon-menu.controls.weapon-previous");
+        validateControlKeys(locales, menu.controls().weaponNext(), "weapon-menu.controls.weapon-next");
+        validateControlKeys(locales, menu.controls().previous(), "weapon-menu.controls.previous");
+        validateTemplateKeys(locales, menu.controls().back().item(), "weapon-menu.controls.back.item");
+        validateControlKeys(locales, menu.controls().unequip(), "weapon-menu.controls.unequip");
+        validateTemplateKeys(locales, menu.controls().close().item(), "weapon-menu.controls.close.item");
+        validateControlKeys(locales, menu.controls().next(), "weapon-menu.controls.next");
+        validateTemplateKeys(locales, menu.filler().item(), "weapon-menu.filler.item");
     }
 
     private void validateCategoryTargets(MenuConfig menu) {

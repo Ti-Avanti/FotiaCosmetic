@@ -11,6 +11,7 @@ public final class DefaultResourceInstaller {
             "display-rules.yml",
             "cosmetics/default.yml",
             "menus/main.yml",
+            "menus/weapons.yml",
             "languages/zh_cn.yml",
             "languages/zh_tw.yml",
             "languages/ja_jp.yml",

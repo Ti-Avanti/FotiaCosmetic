@@ -18,7 +18,8 @@ public record CosmeticDefinition(
         VisualTransform transform,
         Set<String> compatibleMaterials,
         boolean replaceWeaponMaterial,
-        boolean balloonLead
+        boolean balloonLead,
+        Vector3d balloonLeadOffset
 ) {
     public CosmeticDefinition {
         if (id == null || !id.matches("[a-z0-9_.-]+")) {
@@ -31,6 +32,7 @@ public record CosmeticDefinition(
         Objects.requireNonNull(icon, "icon");
         Objects.requireNonNull(visualItem, "visualItem");
         Objects.requireNonNull(transform, "transform");
+        Objects.requireNonNull(balloonLeadOffset, "balloonLeadOffset");
         compatibleMaterials = Set.copyOf(compatibleMaterials);
     }
 

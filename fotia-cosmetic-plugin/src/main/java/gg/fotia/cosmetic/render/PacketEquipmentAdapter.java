@@ -8,6 +8,8 @@ import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -232,16 +234,23 @@ public final class PacketEquipmentAdapter {
 
         @Override
         public void onPacketSend(PacketSendEvent event) {
-            if (event.getPacketType() != PacketType.Play.Server.ENTITY_EQUIPMENT) {
+            if (event.getPacketType() == PacketType.Play.Server.ENTITY_EQUIPMENT) {
+                rewriteEntityEquipment(event);
                 return;
             }
+            if (event.getPacketType() == PacketType.Play.Server.SET_SLOT) {
+                rewriteSelfSetSlot(event);
+                return;
+            }
+            if (event.getPacketType() == PacketType.Play.Server.WINDOW_ITEMS) {
+                rewriteSelfWindowItems(event);
+            }
+        }
+
+        private void rewriteEntityEquipment(PacketSendEvent event) {
             WrapperPlayServerEntityEquipment wrapper = new WrapperPlayServerEntityEquipment(event);
             EquipmentSnapshot snapshot = snapshots.get(wrapper.getEntityId());
-            if (snapshot == null) {
-                return;
-            }
-            UUID viewerId = event.getUser().getUUID();
-            if (viewerId == null || !snapshot.viewers().contains(viewerId)) {
+            if (!visibleTo(event, snapshot)) {
                 return;
             }
             List<Equipment> rewritten = new ArrayList<>(wrapper.getEquipment().size());
@@ -255,6 +264,53 @@ public final class PacketEquipmentAdapter {
             }
             wrapper.setEquipment(rewritten);
             event.markForReEncode(true);
+        }
+
+        private void rewriteSelfSetSlot(PacketSendEvent event) {
+            EquipmentSnapshot snapshot = selfSnapshot(event);
+            if (snapshot == null) {
+                return;
+            }
+            WrapperPlayServerSetSlot wrapper = new WrapperPlayServerSetSlot(event);
+            SelfInventoryProjection.projectedItem(
+                    wrapper.getWindowId(),
+                    wrapper.getSlot(),
+                    snapshot.overrides()
+            ).ifPresent(item -> {
+                wrapper.setItem(item.copy());
+                event.markForReEncode(true);
+            });
+        }
+
+        private void rewriteSelfWindowItems(PacketSendEvent event) {
+            EquipmentSnapshot snapshot = selfSnapshot(event);
+            if (snapshot == null) {
+                return;
+            }
+            WrapperPlayServerWindowItems wrapper = new WrapperPlayServerWindowItems(event);
+            List<com.github.retrooper.packetevents.protocol.item.ItemStack> current = wrapper.getItems();
+            List<com.github.retrooper.packetevents.protocol.item.ItemStack> projected =
+                    SelfInventoryProjection.projectedItems(
+                            wrapper.getWindowId(),
+                            current,
+                            snapshot.overrides(),
+                            item -> item.copy()
+                    );
+            if (projected == current) {
+                return;
+            }
+            wrapper.setItems(projected);
+            event.markForReEncode(true);
+        }
+
+        private EquipmentSnapshot selfSnapshot(PacketSendEvent event) {
+            EquipmentSnapshot snapshot = snapshots.get(event.getUser().getEntityId());
+            return visibleTo(event, snapshot) ? snapshot : null;
+        }
+
+        private boolean visibleTo(PacketSendEvent event, EquipmentSnapshot snapshot) {
+            UUID viewerId = event.getUser().getUUID();
+            return snapshot != null && viewerId != null && snapshot.viewers().contains(viewerId);
         }
     }
 
