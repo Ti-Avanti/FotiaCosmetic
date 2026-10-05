@@ -64,6 +64,8 @@ public final class CosmeticCommand implements TabExecutor {
             return true;
         }
         return switch (subcommand) {
+            case "layout" -> layout(sender,args);
+            case "legendary" -> legendary(sender, args);
             case "open" -> open(sender, args);
             case "grant" -> ownership(sender, args, true);
             case "revoke" -> ownership(sender, args, false);
@@ -87,6 +89,22 @@ public final class CosmeticCommand implements TabExecutor {
             return true;
         }
         menus.open(player);
+        return true;
+    }
+
+    private boolean layout(CommandSender sender,String[] args) {
+        if(!(sender instanceof Player player)){locales().send(sender,"general.player-only");return true;}
+        if(!player.hasPermission("fotiacosmetic.use")){locales().send(sender,"general.no-permission");return true;}
+        if(args.length!=2||!Set.of("standard","compact").contains(args[1].toLowerCase(Locale.ROOT))){locales().send(sender,"gui.layout-usage");return true;}
+        if(!menus.changeLayout(player,args[1].equalsIgnoreCase("compact")))locales().send(sender,"gui.layout-unavailable");
+        return true;
+    }
+
+    private boolean legendary(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) { locales().send(sender, "general.player-only"); return true; }
+        if (!sender.hasPermission("fotiacosmetic.use")) { locales().send(sender, "general.no-permission"); return true; }
+        if (args.length > 2) { locales().send(sender, "gui.legendary-usage"); return true; }
+        menus.openLegendary(player, args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "");
         return true;
     }
 
@@ -284,9 +302,9 @@ public final class CosmeticCommand implements TabExecutor {
 
         CompletableFuture<CosmeticOperationResult> future = switch (input.target().target()) {
             case SlotTarget slotTarget -> plugin.mutations().unequip(target.get().playerId(), slotTarget.slot());
-            case WeaponTarget weaponTarget -> plugin.mutations().clearWeaponSkin(
+            case WeaponTarget weaponTarget -> plugin.mutations().clearWeaponSelection(
                     target.get().playerId(),
-                    weaponTarget.weaponType()
+                    weaponTarget
             );
         };
         completeMutation(
@@ -356,7 +374,7 @@ public final class CosmeticCommand implements TabExecutor {
                 "owned", Integer.toString(snapshot.ownedCosmetics().size()),
                 "limited", Integer.toString(snapshot.cosmeticExpirations().size()),
                 "equipped", Integer.toString(snapshot.equippedCosmetics().size()),
-                "weapons", Integer.toString(snapshot.selectedWeaponSkins().size())
+                "weapons", Integer.toString(snapshot.selectedWeaponSkins().size() + snapshot.selectedItemWeaponSkins().size())
         ));
     }
 
@@ -440,6 +458,8 @@ public final class CosmeticCommand implements TabExecutor {
     ) {
         if (args.length == 1) {
             List<String> commands = new ArrayList<>(List.of("help", "open"));
+            addIfPermitted(commands,sender,"fotiacosmetic.use","layout");
+            addIfPermitted(commands,sender,"fotiacosmetic.use","legendary");
             addIfPermitted(commands, sender, "fotiacosmetic.command.grant", "grant");
             addIfPermitted(commands, sender, "fotiacosmetic.command.revoke", "revoke");
             addIfPermitted(commands, sender, "fotiacosmetic.command.equip", "equip");
@@ -448,6 +468,8 @@ public final class CosmeticCommand implements TabExecutor {
             addIfPermitted(commands, sender, "fotiacosmetic.command.reload", "reload");
             return filter(commands, args[0]);
         }
+        if(args.length==2&&args[0].equalsIgnoreCase("layout")&&sender.hasPermission("fotiacosmetic.use"))return filter(List.of("standard","compact"),args[1]);
+        if(args.length==2&&args[0].equalsIgnoreCase("legendary")&&sender.hasPermission("fotiacosmetic.use"))return filter(List.copyOf(plugin.content().legendaryMenu().weapons().keySet()),args[1]);
         if (args.length == 2 && List.of("open", "grant", "revoke", "equip", "unequip", "info")
                 .contains(args[0].toLowerCase(Locale.ROOT))) {
             List<String> players = new ArrayList<>(
@@ -491,7 +513,7 @@ public final class CosmeticCommand implements TabExecutor {
     private List<String> cosmeticIds(String category, String type) {
         try {
             CommandCosmeticTarget target = CommandCosmeticTarget.parse(category, type);
-            return plugin.content().catalog().forTarget(target.target()).stream()
+            return plugin.content().catalog().definitions().stream().filter(definition -> target.matches(definition.target()))
                     .map(CosmeticDefinition::id)
                     .toList();
         } catch (IllegalArgumentException exception) {

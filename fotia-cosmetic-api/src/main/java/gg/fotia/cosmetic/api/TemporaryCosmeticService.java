@@ -14,6 +14,8 @@ public interface TemporaryCosmeticService {
     /** 使用直接提供的外观创建真实头盔，实现必须复制两个物品。 */
     default boolean showActualHeadItem(Plugin owner, UUID player, org.bukkit.inventory.ItemStack visual,
             org.bukkit.inventory.ItemStack base, int priority) { return false; }
+    /** 由调用方管理可移动的真实头盔；空装备槽不补发，抑制通常的固定头部时装覆盖。base 仅用于迁移旧锁槽载体。 */
+    default boolean allowMovableHead(Plugin owner, UUID player, org.bukkit.inventory.ItemStack base, int priority) { return false; }
     void clear(Plugin owner, UUID player);
     void clear(Plugin owner);
 }

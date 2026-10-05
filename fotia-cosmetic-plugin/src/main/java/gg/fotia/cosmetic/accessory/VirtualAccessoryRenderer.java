@@ -20,6 +20,7 @@ import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.render.ViewerResolver;
+import gg.fotia.cosmetic.render.CosmeticSelectionResolver;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -58,8 +59,7 @@ public final class VirtualAccessoryRenderer {
                     player.getWorld().getName(),
                     slot
             );
-            String cosmeticId = profile.equippedCosmetics().get(slot);
-            Optional<CosmeticDefinition> definition = content.catalog().find(cosmeticId);
+            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, content);
             if (mode != RenderMode.VIRTUAL || definition.isEmpty()) {
                 remove(player.getUniqueId(), slot);
                 continue;

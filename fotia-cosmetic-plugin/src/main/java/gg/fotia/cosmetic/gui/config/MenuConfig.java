@@ -10,15 +10,29 @@ public record MenuConfig(
         int rows,
         List<Integer> contentSlots,
         Map<String, Category> categories,
-        SingleControl weaponMenu,
+        Tab weaponMenu,
         Map<String, MenuItemTemplate> cosmeticStates,
         Controls controls,
-        Filler filler
+        Filler filler,
+        MenuUiOptions ui,
+        MenuNavigation navigation,
+        boolean showUnowned
 ) {
     public MenuConfig {
         contentSlots = List.copyOf(contentSlots);
         categories = Collections.unmodifiableMap(new LinkedHashMap<>(categories));
         cosmeticStates = Collections.unmodifiableMap(new LinkedHashMap<>(cosmeticStates));
+    }
+
+    public MenuConfig(String titleKey, int rows, List<Integer> contentSlots, Map<String, Category> categories,
+                      Tab weaponMenu, Map<String, MenuItemTemplate> cosmeticStates, Controls controls, Filler filler) {
+        this(titleKey, rows, contentSlots, categories, weaponMenu, cosmeticStates, controls, filler, MenuUiOptions.inventory(), null, false);
+    }
+
+    public MenuConfig(String titleKey, int rows, List<Integer> contentSlots, Map<String, Category> categories,
+                      Tab weaponMenu, Map<String, MenuItemTemplate> cosmeticStates, Controls controls,
+                      Filler filler, MenuUiOptions ui) {
+        this(titleKey, rows, contentSlots, categories, weaponMenu, cosmeticStates, controls, filler, ui, null, false);
     }
 
     public int size() {
@@ -34,13 +48,20 @@ public record MenuConfig(
     ) {
     }
 
-    public record Controls(Control previous, Control unequip, SingleControl close, Control next) {
+    public record Controls(Control previous, Control unequip, Button close, Control next) {
     }
 
-    public record Control(int slot, MenuItemTemplate enabled, MenuItemTemplate disabled) {
+    public record Control(List<Integer> slots, MenuItemTemplate enabled, MenuItemTemplate disabled, boolean hideWhenDisabled) {
+        public Control { slots = List.copyOf(slots); }
+        public boolean visible(boolean active) { return active || !hideWhenDisabled; }
     }
 
-    public record SingleControl(int slot, MenuItemTemplate item) {
+    public record Tab(List<Integer> slots, MenuItemTemplate selected, MenuItemTemplate unselected) {
+        public Tab { slots = List.copyOf(slots); }
+    }
+
+    public record Button(List<Integer> slots, MenuItemTemplate item) {
+        public Button { slots = List.copyOf(slots); }
     }
 
     public record Filler(List<Integer> slots, MenuItemTemplate item) {

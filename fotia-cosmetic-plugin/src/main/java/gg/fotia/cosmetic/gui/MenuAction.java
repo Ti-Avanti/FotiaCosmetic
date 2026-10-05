@@ -3,6 +3,8 @@ package gg.fotia.cosmetic.gui;
 import gg.fotia.cosmetic.api.model.WeaponType;
 
 public sealed interface MenuAction permits
+        MenuAction.SelectSection,
+        MenuAction.SelectLegendary,
         MenuAction.SelectCategory,
         MenuAction.SelectWeapon,
         MenuAction.OpenWeapons,
@@ -13,7 +15,11 @@ public sealed interface MenuAction permits
         MenuAction.PreviousPage,
         MenuAction.NextPage,
         MenuAction.Unequip,
+        MenuAction.Back,
         MenuAction.Close {
+
+    record SelectSection(MenuView view) implements MenuAction {}
+    record SelectLegendary(String itemId) implements MenuAction {}
 
     record SelectCategory(String categoryId) implements MenuAction {
     }
@@ -46,5 +52,8 @@ public sealed interface MenuAction permits
     }
 
     record Close() implements MenuAction {
+    }
+
+    record Back() implements MenuAction {
     }
 }

@@ -16,8 +16,13 @@ public record ProfileData(
         UUID playerId,
         Map<String, Long> ownershipExpirations,
         Map<CosmeticSlot, String> equippedCosmetics,
-        Map<WeaponType, String> selectedWeaponSkins
+        Map<WeaponType, String> selectedWeaponSkins,
+        Map<String, String> selectedItemWeaponSkins
 ) {
+    public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
+            Map<WeaponType, String> selectedWeaponSkins) {
+        this(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, Map.of());
+    }
     public ProfileData {
         Objects.requireNonNull(playerId, "playerId");
         long now = System.currentTimeMillis();
@@ -46,6 +51,15 @@ public record ProfileData(
             }
         });
         selectedWeaponSkins = Map.copyOf(weaponCopy);
+        Map<String, String> itemWeapons = new HashMap<>();
+        selectedItemWeaponSkins.forEach((target, cosmeticId) -> {
+            if (activeOwnership.containsKey(cosmeticId)) {
+                var parsed = gg.fotia.cosmetic.api.model.WeaponTarget.fromKey(target);
+                if (!parsed.itemScoped()) throw new IllegalArgumentException("自定义武器选择缺少物品 id：" + target);
+                itemWeapons.put(parsed.key(), cosmeticId);
+            }
+        });
+        selectedItemWeaponSkins = Map.copyOf(itemWeapons);
     }
 
     public static ProfileData empty(UUID playerId) {
@@ -68,7 +82,8 @@ public record ProfileData(
                 ownedCosmetics(),
                 expirations,
                 equippedCosmetics,
-                selectedWeaponSkins
+                selectedWeaponSkins,
+                selectedItemWeaponSkins
         );
     }
 }

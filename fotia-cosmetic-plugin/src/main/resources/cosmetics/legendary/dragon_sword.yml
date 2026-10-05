@@ -1,0 +1,29 @@
+# 传奇武器专属皮肤；第三段为 FotiaCustomItems 的物品 id。
+# 使用玩家已解锁的时装权限；选择结果按此武器单独持久化。
+cosmetics:
+  legendary_dragon_sword_advanced:
+    enabled: true
+    target: 'weapon:sword:dragon_sword'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_sword:enddragonsword_advanced'
+      name:
+        de_de: "<!i><gold>Enderdrachenschwert <gray>· Erweitertes Aussehen"
+        en_us: "<!i><gold>Ender Dragon Sword <gray>· Advanced appearance"
+        es_es: "<!i><gold>Espada del dragón del End <gray>· Aspecto avanzado"
+        fr_fr: "<!i><gold>Épée de l'Ender Dragon <gray>· Apparence avancée"
+        it_it: "<!i><gold>Spada del drago dell'End <gray>· Aspetto avanzato"
+        ja_jp: "<!i><gold>エンダードラゴンの剣 <gray>· 上位の見た目"
+        ko_kr: "<!i><gold>엔더 드래곤 검 <gray>· 고급 외형"
+        pt_br: "<!i><gold>Espada do dragão do End <gray>· Aparência avançada"
+        pt_pt: "<!i><gold>Espada do dragão do End <gray>· Aspeto avançado"
+        zh_cn: "<!i><gold>末影龙剑 <gray>· 高级外观"
+        zh_tw: "<!i><gold>終界龍劍 <gray>· 進階外觀"
+    visual-item:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_sword:enddragonsword_advanced'
+    weapon:
+      replace-material: false

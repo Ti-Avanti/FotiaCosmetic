@@ -58,6 +58,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
     private CosmeticMenuService menus;
     private ActualEquipmentManager actualEquipment;
     private RenderCoordinator renders;
+    private AutoCloseable nickChanges;
     private TemporaryHeadCosmetics temporaryHeads;
     private WeaponManager weapons;
     private TridentSkinManager tridents;
@@ -115,6 +116,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     viewerResolver
             );
             renders.start();
+            nickChanges = gg.fotia.basictool.bridge.PaperNickBridge.onChange(this, id ->
+                    getServer().getScheduler().runTaskLater(this, () -> renders.refresh(id), 2L));
             VirtualProjectileCodec projectileCodec = new VirtualProjectileCodec(keys);
             weapons = new WeaponManager(
                     new WeaponItemCodec(keys),
@@ -124,6 +127,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     projectileCodec
             );
             renders.registerContributor(weapons);
+            api.setWeaponApplicator((player, item) -> profiles.onlineSnapshot(player.getUniqueId())
+                    .map(profile -> weapons.applyActualSkin(player, profile, content, item)).orElseGet(item::clone));
             temporaryHeads = new TemporaryHeadCosmetics(() -> content, renders);
             renders.temporaryHeads(temporaryHeads);
             renders.registerContributor(temporaryHeads);
@@ -144,6 +149,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
             profiles.setChangeListener(fullRefresh);
             api.setRefresher(fullRefresh);
             menus = new CosmeticMenuService(this, () -> content, profiles, mutations);
+            api.setMenus(menus);
             getServer().getPluginManager().registerEvents(new ProfileListener(profiles), this);
             getServer().getPluginManager().registerEvents(
                     new CosmeticMenuListener(menus, () -> content.settings().gui().clickCooldownMillis()),
@@ -193,6 +199,11 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (menus != null) menus.close();
+        if (nickChanges != null) {
+            try { nickChanges.close(); } catch (Exception error) { getLogger().warning("取消昵称外观监听失败: " + error.getMessage()); }
+            nickChanges = null;
+        }
         runtimeState.stopping();
         Bukkit.getServicesManager().unregisterAll(this);
         if (accessories != null) {
@@ -262,6 +273,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
         ContentSnapshot reloadedContent = new ContentLoader(this).load(reloadedSettings);
         settings = reloadedSettings;
         content = reloadedContent;
+        if (menus != null) menus.close();
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder()
                     instanceof gg.fotia.cosmetic.gui.CosmeticMenuHolder) {

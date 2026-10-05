@@ -25,6 +25,14 @@ final class MenuTemplateParser {
                 section.getCurrentPath() + ".source"
         );
         String id = optionalString(section, "id");
+        String material = optionalString(section, "material");
+        if (material != null) {
+            if (sourceType != ItemSourceType.VANILLA)
+                throw new IllegalArgumentException(section.getCurrentPath() + ".material 只适用于 VANILLA 图标");
+            if (id != null && !id.equalsIgnoreCase(material))
+                throw new IllegalArgumentException(section.getCurrentPath() + ".id 与 material 不能指定不同材质");
+            id = material;
+        }
         if ((iconRequired || replaceIcon) && id == null) {
             throw new IllegalArgumentException(section.getCurrentPath() + ".id 不能为空");
         }
@@ -32,6 +40,13 @@ final class MenuTemplateParser {
             ItemSource source = sources.source(sourceType).orElseThrow(() ->
                     new IllegalArgumentException(section.getCurrentPath() + ".source 所需插件未启用：" + sourceType)
             );
+            String fallback = optionalString(section, "fallback-material");
+            if (fallback != null && (sourceType != ItemSourceType.VANILLA || !source.valid(fallback))) {
+                throw new IllegalArgumentException(section.getCurrentPath() + ".fallback-material 必须是有效的原版物品材质");
+            }
+            if (!source.valid(id) && fallback != null) {
+                id = fallback;
+            }
             if (!source.valid(id)) {
                 throw new IllegalArgumentException(section.getCurrentPath() + ".id 无法构建：" + id);
             }
@@ -61,6 +76,35 @@ final class MenuTemplateParser {
                 section.contains("glow") ? section.getBoolean("glow") : null,
                 flags
         );
+    }
+
+    /** 状态只需覆盖不同字段；旧 item/icon 仍可作为公共配置。 */
+    MenuItemTemplate variant(ConfigurationSection parent, String state, String fallbackKey) {
+        ConfigurationSection fallback = parent.getConfigurationSection(fallbackKey);
+        ConfigurationSection override = parent.getConfigurationSection(state);
+        if (fallback == null && override == null)
+            throw new IllegalArgumentException(parent.getCurrentPath() + "." + state + " 缺失");
+        var merged = new org.bukkit.configuration.file.YamlConfiguration()
+                .createSection(parent.getCurrentPath() + "." + state);
+        copy(fallback, merged);
+        copy(override, merged);
+        if (override != null) {
+            if (override.contains("material") && !override.contains("id")) merged.set("id", null);
+            if (override.contains("id") && !override.contains("material")) merged.set("material", null);
+            if (override.contains("name") && !override.contains("name-key")) merged.set("name-key", null);
+            // 明确配置材质或来源时默认替换提供器图标，避免状态材质被真实武器图标覆盖。
+            if (!override.contains("replace-icon")
+                    && (override.contains("id") || override.contains("material") || override.contains("source")))
+                merged.set("replace-icon", true);
+        }
+        if (!merged.contains("glow")) merged.set("glow", state.equals("selected"));
+        return parse(merged, true);
+    }
+
+    private void copy(ConfigurationSection from, ConfigurationSection to) {
+        if (from == null) return;
+        for (String key : from.getKeys(true))
+            if (!from.isConfigurationSection(key)) to.set(key, from.get(key));
     }
 
     private void validateKey(String value, String path) {

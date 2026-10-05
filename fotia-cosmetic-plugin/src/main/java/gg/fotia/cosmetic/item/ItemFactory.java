@@ -33,7 +33,7 @@ public final class ItemFactory {
             if (!source.cacheable()) {
                 return source.build(spec.id(), player).map(stack -> applyOverrides(stack, spec, player));
             }
-            String locale = player == null ? defaultLocale : player.getLocale();
+            String locale = gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, defaultLocale);
             // 使用解析后的配置文本作为键，未知客户端语言不会产生无限种缓存条目。
             TemplateKey key = new TemplateKey(spec,
                     spec.text().name(locale, defaultLocale).orElse(null),
@@ -71,7 +71,7 @@ public final class ItemFactory {
             meta.addItemFlags(spec.flags().toArray(ItemFlag[]::new));
         }
 
-        String locale = player == null ? defaultLocale : player.getLocale();
+        String locale = gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, defaultLocale);
         spec.text().name(locale, defaultLocale)
                 .ifPresent(name -> meta.displayName(parseText(name)));
         List<String> lore = spec.text().lore(locale, defaultLocale);

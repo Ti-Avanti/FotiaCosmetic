@@ -18,6 +18,13 @@ class WeaponItemCodecRuntimeStateTest {
         ItemStack original = mock(ItemStack.class);
         Damageable visibleMeta = mock(Damageable.class);
         Damageable originalMeta = mock(Damageable.class);
+        var sourceData = mock(org.bukkit.persistence.PersistentDataContainer.class);
+        var restoredData = mock(org.bukkit.persistence.PersistentDataContainer.class);
+        when(visibleMeta.clone()).thenReturn(visibleMeta);
+        when(visibleMeta.getPersistentDataContainer()).thenReturn(sourceData);
+        when(originalMeta.getPersistentDataContainer()).thenReturn(restoredData);
+        when(sourceData.getKeys()).thenReturn(java.util.Set.of());
+        when(restoredData.getKeys()).thenReturn(java.util.Set.of());
         when(visible.getItemMeta()).thenReturn(visibleMeta);
         when(original.getItemMeta()).thenReturn(originalMeta);
         when(visible.getAmount()).thenReturn(1);

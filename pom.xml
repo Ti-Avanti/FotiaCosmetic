@@ -6,7 +6,7 @@
 
     <groupId>gg.fotia</groupId>
     <artifactId>fotia-cosmetic-parent</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
     <packaging>pom</packaging>
 
     <name>FotiaCosmetic</name>
@@ -31,7 +31,7 @@
         <project.build.outputTimestamp>2026-08-25T00:00:00Z</project.build.outputTimestamp>
         <maven.compiler.release>21</maven.compiler.release>
         <paper.version>1.21.4-R0.1-SNAPSHOT</paper.version>
-        <packetevents.version>2.13.0</packetevents.version>
+        <packetevents.version>2.14.0</packetevents.version>
         <craftengine.version>26.8</craftengine.version>
         <hikaricp.version>6.3.3</hikaricp.version>
     </properties>

@@ -14,9 +14,24 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public interface FotiaCosmeticApi {
+    /** 主线程打开统一菜单的传奇分类；itemId 为空时使用首个分类。 */
+    void openLegendaryMenu(org.bukkit.entity.Player player, String itemId);
+
+    /** 主线程注册可选增强，不影响未安装提供器时的分类和皮肤预选。 */
+    AutoCloseable registerLegendaryWeaponProvider(org.bukkit.plugin.Plugin owner, LegendaryWeaponProvider provider);
+    /** 创建可自由移动的真实头部装备，仅复制物品，不修改玩家选择或背包；必须在主线程调用。 */
+    java.util.Optional<org.bukkit.inventory.ItemStack> createHeadItem(org.bukkit.entity.Player owner, org.bukkit.inventory.ItemStack base, String cosmeticId, boolean followSelection);
+    /** 向可移动头盔应用调用方提供的完整外观，保留原始装备，供临时皇冠等外观回退。 */
+    org.bukkit.inventory.ItemStack applyHeadAppearance(org.bukkit.inventory.ItemStack base, org.bukkit.inventory.ItemStack appearance, String appearanceKey);
     Collection<CosmeticView> cosmetics();
 
     Optional<CosmeticView> cosmetic(String cosmeticId);
+
+    /** 在主线程按玩家语言生成菜单图标，不授予或装备时装。 */
+    Optional<org.bukkit.inventory.ItemStack> createIcon(String cosmeticId, org.bukkit.entity.Player viewer);
+
+    /** 主线程：为新获得的武器应用预选的实际皮肤，已有实际皮肤保持绑定。 */
+    org.bukkit.inventory.ItemStack applyWeaponSkin(org.bukkit.entity.Player owner, org.bukkit.inventory.ItemStack original);
 
     Optional<PlayerCosmeticSnapshot> onlineSnapshot(UUID playerId);
 
@@ -43,6 +58,8 @@ public interface FotiaCosmeticApi {
     );
 
     CompletableFuture<CosmeticOperationResult> clearWeaponSkin(UUID playerId, WeaponType weaponType);
+
+    CompletableFuture<CosmeticOperationResult> clearWeaponSelection(UUID playerId, gg.fotia.cosmetic.api.model.WeaponTarget target);
 
     RenderMode renderMode(String serverId, String worldName, CosmeticSlot slot);
 

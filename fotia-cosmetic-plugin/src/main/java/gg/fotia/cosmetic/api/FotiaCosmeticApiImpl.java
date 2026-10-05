@@ -23,7 +23,10 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
     private final Supplier<ContentSnapshot> content;
     private final ProfileManager profiles;
     private final ProfileMutationService mutations;
+    private gg.fotia.cosmetic.gui.CosmeticMenuService menus;
+    private final gg.fotia.cosmetic.render.MovableHeadItems headItems;
     private final AtomicReference<Consumer<UUID>> refresher = new AtomicReference<>(ignored -> { });
+    private java.util.function.BiFunction<org.bukkit.entity.Player, org.bukkit.inventory.ItemStack, org.bukkit.inventory.ItemStack> weaponApplicator = (player, item) -> item.clone();
 
     public FotiaCosmeticApiImpl(
             Supplier<ContentSnapshot> content,
@@ -33,10 +36,37 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
         this.content = content;
         this.profiles = profiles;
         this.mutations = mutations;
+        this.headItems = new gg.fotia.cosmetic.render.MovableHeadItems(content);
     }
 
     public void setRefresher(Consumer<UUID> refresher) {
         this.refresher.set(refresher == null ? ignored -> { } : refresher);
+    }
+    public void setMenus(gg.fotia.cosmetic.gui.CosmeticMenuService menus) { this.menus = menus; }
+    @Override public void openLegendaryMenu(org.bukkit.entity.Player player, String itemId) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("菜单必须在主线程打开");
+        menus.openLegendary(player, itemId);
+    }
+    @Override public AutoCloseable registerLegendaryWeaponProvider(org.bukkit.plugin.Plugin owner, LegendaryWeaponProvider provider) {
+        return menus.legendary().register(owner, provider);
+    }
+    @Override public Optional<org.bukkit.inventory.ItemStack> createHeadItem(org.bukkit.entity.Player owner, org.bukkit.inventory.ItemStack base, String cosmeticId, boolean followSelection) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("头部装备必须在主线程生成");
+        return profiles.onlineSnapshot(owner.getUniqueId()).flatMap(profile -> headItems.create(owner, profile, base, cosmeticId, followSelection));
+    }
+    @Override public org.bukkit.inventory.ItemStack applyHeadAppearance(org.bukkit.inventory.ItemStack base, org.bukkit.inventory.ItemStack appearance, String appearanceKey) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("头部装备必须在主线程生成");
+        return headItems.visual(base, appearance, appearanceKey);
+    }
+
+    public void setWeaponApplicator(java.util.function.BiFunction<org.bukkit.entity.Player, org.bukkit.inventory.ItemStack, org.bukkit.inventory.ItemStack> applicator) {
+        this.weaponApplicator = java.util.Objects.requireNonNull(applicator);
+    }
+
+    @Override
+    public org.bukkit.inventory.ItemStack applyWeaponSkin(org.bukkit.entity.Player owner, org.bukkit.inventory.ItemStack original) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("武器外观必须在主线程应用");
+        return weaponApplicator.apply(owner, original);
     }
 
     @Override
@@ -47,6 +77,24 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
     @Override
     public Optional<CosmeticView> cosmetic(String cosmeticId) {
         return content.get().catalog().find(cosmeticId).map(definition -> definition.view());
+    }
+
+    @Override
+    public Optional<org.bukkit.inventory.ItemStack> createIcon(String cosmeticId, org.bukkit.entity.Player viewer) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("菜单物品必须在主线程生成");
+        var snapshot = content.get();
+        return snapshot.catalog().find(cosmeticId).flatMap(definition -> {
+            var icon = snapshot.itemFactory().build(definition.icon(), viewer);
+            if (icon.isPresent()) return icon;
+            if (!(definition.target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget target) || !target.itemScoped()) return Optional.empty();
+            var entry = snapshot.legendaryMenu().weapons().get(target.itemId());
+            if (entry == null) return Optional.empty();
+            var fallback = new gg.fotia.cosmetic.gui.MenuItemFactory(content).build(viewer, entry.icon(), null, java.util.Map.of(), java.util.Map.of());
+            String locale = gg.fotia.translator.bridge.PaperTranslatorBridge.locale(viewer, snapshot.settings().defaultLocale());
+            fallback.ifPresent(item -> definition.icon().text().name(locale, snapshot.settings().defaultLocale())
+                    .ifPresent(name -> item.editMeta(meta -> meta.displayName(snapshot.locales().parse(name)))));
+            return fallback;
+        });
     }
 
     @Override
@@ -100,6 +148,11 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
     @Override
     public CompletableFuture<CosmeticOperationResult> clearWeaponSkin(UUID playerId, WeaponType weaponType) {
         return mutations.clearWeaponSkin(playerId, weaponType);
+    }
+
+    @Override
+    public CompletableFuture<CosmeticOperationResult> clearWeaponSelection(UUID playerId, gg.fotia.cosmetic.api.model.WeaponTarget target) {
+        return mutations.clearWeaponSelection(playerId, target);
     }
 
     @Override

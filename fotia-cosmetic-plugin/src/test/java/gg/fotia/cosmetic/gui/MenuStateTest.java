@@ -7,6 +7,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MenuStateTest {
     @Test
+    void legendarySelectionAndCategoryPagingSurviveSkinPagination() {
+        var state = MenuState.main("head").withLegendary("lava_sword").withCategoryPage(1).withPage(3);
+        assertEquals(MenuView.LEGENDARY, state.view());
+        assertEquals("lava_sword", state.selectedCategory());
+        assertEquals(3, state.page());
+        assertEquals(1, state.weaponTypePage());
+        assertEquals("lava_sword", state.withPage(2).legendaryId());
+        assertEquals(3, state.withCategoryPage(0).page());
+    }
+    @Test
     void opensWeaponsAsADedicatedViewAndResetsItsPage() {
         MenuState state = MenuState.main("head").withPage(3).openWeapons();
 

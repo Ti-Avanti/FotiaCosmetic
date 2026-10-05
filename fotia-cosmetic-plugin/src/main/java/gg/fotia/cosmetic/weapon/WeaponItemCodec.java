@@ -95,6 +95,7 @@ public final class WeaponItemCodec {
         original.setAmount(visible.getAmount());
         ItemMeta visibleMeta = visible.getItemMeta();
         ItemMeta originalMeta = original.getItemMeta();
+        CustomWeaponData.preserve(visibleMeta, originalMeta);
         if (visibleMeta instanceof Damageable visibleDamage
                 && originalMeta instanceof Damageable originalDamage) {
             originalDamage.setDamage(visibleDamage.getDamage());

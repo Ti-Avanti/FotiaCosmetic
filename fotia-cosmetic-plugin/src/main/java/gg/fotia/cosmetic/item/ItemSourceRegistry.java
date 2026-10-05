@@ -24,7 +24,7 @@ public final class ItemSourceRegistry {
             sources.put(ItemSourceType.CRAFTENGINE, new CraftEngineItemSource());
             plugin.getLogger().info("已启用 CraftEngine 26.x 物品来源适配器");
         } else {
-            plugin.getLogger().info("未检测到 CraftEngine，CraftEngine 来源的时装定义将被隔离");
+            plugin.getLogger().info("未检测到 CraftEngine，普通模型时装将被隔离；传奇武器皮肤保留目录以供跨服预选");
         }
         return new ItemSourceRegistry(sources);
     }

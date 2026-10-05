@@ -22,7 +22,11 @@ import org.bukkit.plugin.Plugin;
 
 public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, EquipmentOverrideContributor, Listener {
     private record Overlay(Plugin owner, String cosmetic, ItemStack item, ItemStack base,
-                           boolean followSelection, int priority, long sequence) {}
+                           boolean followSelection, int priority, long sequence, boolean movable) {
+        Overlay(Plugin owner, String cosmetic, ItemStack item, ItemStack base, boolean followSelection, int priority, long sequence) {
+            this(owner, cosmetic, item, base, followSelection, priority, sequence, false);
+        }
+    }
     private final Supplier<ContentSnapshot> content;
     private final RenderCoordinator renders;
     private final Map<UUID, Map<Plugin, Overlay>> overlays = new HashMap<>();
@@ -76,10 +80,22 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
         return overlays.getOrDefault(player, Map.of()).values().stream().filter(value -> value.owner.isEnabled())
                 .max(Comparator.comparingInt(Overlay::priority).thenComparingLong(Overlay::sequence)).orElse(null);
     }
+    @Override public boolean allowMovableHead(Plugin owner, UUID player, ItemStack base, int priority) {
+        mainThread();
+        if (!owner.isEnabled() || base == null || base.getType().isAir()) return false;
+        var values = overlays.computeIfAbsent(player, ignored -> new HashMap<>()); Overlay old = values.get(owner);
+        if (old == null || !old.movable || old.priority != priority || !base.equals(old.base))
+            values.put(owner, new Overlay(owner, "", null, base.clone(), false, priority, ++sequence, true));
+        renders.movableHead(player, base); renders.refresh(player); return true;
+    }
     Map<CosmeticSlot, ActualEquipmentOverride> actual(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot current) {
         Overlay overlay = selected(player.getUniqueId());
         if (overlay == null || overlay.base == null) return Map.of();
-        String selected = overlay.followSelection ? profile.equippedCosmetics().getOrDefault(CosmeticSlot.HEAD, overlay.cosmetic) : overlay.cosmetic;
+        if (overlay.movable) return Map.of(CosmeticSlot.HEAD, new ActualEquipmentOverride("movable/" + overlay.owner.getName(), overlay.base, true));
+        String selected = overlay.followSelection
+                ? CosmeticSelectionResolver.followingSelection(profile, CosmeticSlot.HEAD, current,
+                        player.getWorld().getName(), overlay.cosmetic)
+                : overlay.cosmetic;
         ItemStack appearance = overlay.item;
         if (appearance == null && !selected.isEmpty()) {
             var definition = current.catalog().find(selected).orElse(null);

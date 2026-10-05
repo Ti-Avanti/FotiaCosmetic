@@ -16,6 +16,28 @@ public record ContentSnapshot(
         CosmeticCatalog catalog,
         DisplayPolicy displayPolicy,
         MenuConfig menu,
-        WeaponMenuConfig weaponMenu
+        WeaponMenuConfig weaponMenu,
+        DefaultCosmetics defaultCosmetics,
+        gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu
 ) {
+    public ContentSnapshot {
+        java.util.Objects.requireNonNull(defaultCosmetics, "defaultCosmetics");
+        java.util.Objects.requireNonNull(legendaryMenu, "legendaryMenu");
+    }
+
+    public ContentSnapshot(
+            PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
+            ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
+            MenuConfig menu, WeaponMenuConfig weaponMenu
+    ) {
+        this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu,
+                DefaultCosmetics.empty(), gg.fotia.cosmetic.gui.config.LegendaryMenuConfig.empty());
+    }
+
+    public ContentSnapshot(PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
+                           ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
+                           MenuConfig menu, WeaponMenuConfig weaponMenu, DefaultCosmetics defaults) {
+        this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu, defaults,
+                gg.fotia.cosmetic.gui.config.LegendaryMenuConfig.empty());
+    }
 }

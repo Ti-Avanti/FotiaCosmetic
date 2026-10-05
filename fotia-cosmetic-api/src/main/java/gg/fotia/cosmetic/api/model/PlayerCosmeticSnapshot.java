@@ -13,8 +13,13 @@ public record PlayerCosmeticSnapshot(
         Set<String> ownedCosmetics,
         Map<String, Instant> cosmeticExpirations,
         Map<CosmeticSlot, String> equippedCosmetics,
-        Map<WeaponType, String> selectedWeaponSkins
+        Map<WeaponType, String> selectedWeaponSkins,
+        Map<String, String> selectedItemWeaponSkins
 ) {
+    public PlayerCosmeticSnapshot(UUID playerId, Set<String> ownedCosmetics, Map<String, Instant> cosmeticExpirations,
+            Map<CosmeticSlot, String> equippedCosmetics, Map<WeaponType, String> selectedWeaponSkins) {
+        this(playerId, ownedCosmetics, cosmeticExpirations, equippedCosmetics, selectedWeaponSkins, Map.of());
+    }
     public PlayerCosmeticSnapshot {
         Objects.requireNonNull(playerId, "playerId");
         ownedCosmetics = Set.copyOf(ownedCosmetics);
@@ -28,9 +33,15 @@ public record PlayerCosmeticSnapshot(
         EnumMap<WeaponType, String> weaponCopy = new EnumMap<>(WeaponType.class);
         weaponCopy.putAll(selectedWeaponSkins);
         selectedWeaponSkins = Map.copyOf(weaponCopy);
+        // 键为完整 target，例如 weapon:sword:emerald_sword，各传奇武器可分别选择。
+        selectedItemWeaponSkins = Map.copyOf(selectedItemWeaponSkins);
     }
 
     public Optional<Instant> expiresAt(String cosmeticId) {
         return Optional.ofNullable(cosmeticExpirations.get(cosmeticId));
+    }
+
+    public String weaponSkin(WeaponTarget target) {
+        return target.itemScoped() ? selectedItemWeaponSkins.get(target.key()) : selectedWeaponSkins.get(target.weaponType());
     }
 }

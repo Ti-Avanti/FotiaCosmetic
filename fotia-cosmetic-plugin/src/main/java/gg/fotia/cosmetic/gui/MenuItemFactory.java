@@ -48,7 +48,7 @@ public final class MenuItemFactory {
         ItemMeta meta = item.getItemMeta();
         if (template.nameKey() != null) {
             meta.displayName(snapshot.locales().component(
-                    player.getLocale(),
+                    gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, snapshot.settings().defaultLocale()),
                     template.nameKey(),
                     textPlaceholders,
                     componentPlaceholders
@@ -66,7 +66,7 @@ public final class MenuItemFactory {
                 : new ArrayList<>(Objects.requireNonNull(meta.lore()));
         for (String key : template.loreKeys()) {
             lore.add(snapshot.locales().component(
-                    player.getLocale(),
+                    gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, snapshot.settings().defaultLocale()),
                     key,
                     textPlaceholders,
                     componentPlaceholders

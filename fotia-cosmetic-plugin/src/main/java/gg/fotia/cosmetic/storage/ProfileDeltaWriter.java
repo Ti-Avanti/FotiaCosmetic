@@ -20,6 +20,7 @@ final class ProfileDeltaWriter {
                 selections.put("slot:" + slot.name().toLowerCase(Locale.ROOT), id));
         profile.selectedWeaponSkins().forEach((type, id) ->
                 selections.put("weapon:" + type.name().toLowerCase(Locale.ROOT), id));
+        selections.putAll(profile.selectedItemWeaponSkins());
         writeSelections(connection, uuid, selections);
     }
 

@@ -127,7 +127,7 @@ class TridentSkinManagerEventOrderTest {
         when(plugin.getName()).thenReturn("FotiaCosmetic");
         when(plugin.getDescription()).thenReturn(new PluginDescriptionFile(
                 "FotiaCosmetic",
-                "1.0.1",
+                "1.0.2",
                 "gg.fotia.cosmetic.FotiaCosmeticPlugin"
         ));
         when(plugin.getLogger()).thenReturn(Logger.getLogger("FotiaCosmeticTest"));

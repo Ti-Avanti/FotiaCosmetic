@@ -19,13 +19,15 @@ public record CommandCosmeticTarget(CosmeticTarget target) {
         }
         CosmeticTarget target = switch (category.toLowerCase(Locale.ROOT)) {
             case "slot" -> new SlotTarget(CosmeticTargets.parseSlot(type));
-            case "weapon" -> new WeaponTarget(CosmeticTargets.parseWeapon(type));
+            case "weapon" -> WeaponTarget.fromKey("weapon:" + type);
             default -> throw new IllegalArgumentException("指令分类必须是 slot 或 weapon");
         };
         return new CommandCosmeticTarget(target);
     }
 
     public boolean matches(CosmeticTarget actualTarget) {
+        if (target instanceof WeaponTarget requested && !requested.itemScoped() && actualTarget instanceof WeaponTarget actual)
+            return requested.weaponType() == actual.weaponType();
         return target.equals(actualTarget);
     }
 
@@ -34,6 +36,6 @@ public record CommandCosmeticTarget(CosmeticTarget target) {
             return "slot:" + slotTarget.slot().name().toLowerCase(Locale.ROOT);
         }
         WeaponTarget weaponTarget = (WeaponTarget) target;
-        return "weapon:" + weaponTarget.weaponType().name().toLowerCase(Locale.ROOT);
+        return weaponTarget.key();
     }
 }

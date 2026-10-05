@@ -64,7 +64,8 @@ public final class ActualEquipmentProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getWhoClicked() instanceof Player player && equipment.hasActualEquipment(player)) {
+        if (event.getWhoClicked() instanceof Player player && (equipment.tagged(event.getOldCursor())
+                || event.getRawSlots().stream().anyMatch(slot -> equipment.tagged(event.getView().getItem(slot))))) {
             event.setCancelled(true);
             inventorySynchronizer.refresh(player);
         }

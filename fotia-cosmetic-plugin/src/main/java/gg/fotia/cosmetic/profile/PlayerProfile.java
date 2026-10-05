@@ -18,6 +18,7 @@ public final class PlayerProfile {
     private final Map<String, Long> ownershipExpirations = new HashMap<>();
     private final EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
     private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
+    private final Map<String, String> itemWeaponSkins = new HashMap<>();
     private ProfileData savedData;
 
     public PlayerProfile(ProfileData data) {
@@ -63,6 +64,7 @@ public final class PlayerProfile {
         boolean changed = ownershipExpirations.remove(cosmeticId) != null;
         equipped.values().removeIf(cosmeticId::equals);
         weaponSkins.values().removeIf(cosmeticId::equals);
+        itemWeaponSkins.values().removeIf(cosmeticId::equals);
         return changed;
     }
 
@@ -112,8 +114,22 @@ public final class PlayerProfile {
         return Map.copyOf(weaponSkins);
     }
 
+    public String weaponSkin(gg.fotia.cosmetic.api.model.WeaponTarget target) {
+        return target.itemScoped() ? itemWeaponSkins.get(target.key()) : weaponSkin(target.weaponType());
+    }
+
+    public void selectWeaponSkin(gg.fotia.cosmetic.api.model.WeaponTarget target, String cosmeticId) {
+        if (target.itemScoped()) itemWeaponSkins.put(target.key(), cosmeticId); else selectWeaponSkin(target.weaponType(), cosmeticId);
+    }
+
+    public String clearWeaponSkin(gg.fotia.cosmetic.api.model.WeaponTarget target) {
+        return target.itemScoped() ? itemWeaponSkins.remove(target.key()) : clearWeaponSkin(target.weaponType());
+    }
+
+    public Map<String, String> selectedItemWeaponSkins() { return Map.copyOf(itemWeaponSkins); }
+
     public ProfileData data() {
-        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins);
     }
 
     public boolean dirty() {
@@ -131,7 +147,8 @@ public final class PlayerProfile {
         return playerId.equals(data.playerId())
                 && ownershipExpirations.equals(data.ownershipExpirations())
                 && equipped.equals(data.equippedCosmetics())
-                && weaponSkins.equals(data.selectedWeaponSkins());
+                && weaponSkins.equals(data.selectedWeaponSkins())
+                && itemWeaponSkins.equals(data.selectedItemWeaponSkins());
     }
 
     public PlayerCosmeticSnapshot snapshot() {
@@ -148,5 +165,7 @@ public final class PlayerProfile {
         equipped.putAll(data.equippedCosmetics());
         weaponSkins.clear();
         weaponSkins.putAll(data.selectedWeaponSkins());
+        itemWeaponSkins.clear();
+        itemWeaponSkins.putAll(data.selectedItemWeaponSkins());
     }
 }

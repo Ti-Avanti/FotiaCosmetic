@@ -37,6 +37,7 @@ public final class ActualEquipmentManager {
             }
             ActualEquipmentOverride override = overrides.get(slot);
             if (override != null) {
+                if (override.movable()) { releaseMovable(player, slot, override.item()); continue; }
                 ensure(player, slot, override.id(), () -> override.item().clone());
                 continue;
             }
@@ -45,8 +46,7 @@ public final class ActualEquipmentManager {
                     player.getWorld().getName(),
                     slot
             );
-            String cosmeticId = profile.equippedCosmetics().get(slot);
-            Optional<CosmeticDefinition> definition = content.catalog().find(cosmeticId);
+            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, content);
             if (mode != RenderMode.ACTUAL || definition.isEmpty() || definition.get().actualItem() == null) {
                 restore(player, slot);
                 continue;
@@ -100,6 +100,17 @@ public final class ActualEquipmentManager {
 
     public boolean tagged(ItemStack item) {
         return codec.tagged(item);
+    }
+    /** 将旧的锁槽载体交还为真实装备；之后槽位为空也不会再创建装备或恢复托管副本。 */
+    void releaseMovable(Player player, CosmeticSlot slot, ItemStack fallback) {
+        EquipmentSlot equipmentSlot = EquipmentSlots.bukkit(slot);
+        ItemStack current = player.getInventory().getItem(equipmentSlot);
+        if (codec.tagged(current)) {
+            ItemStack original = safeOriginal(current, player, slot);
+            player.getInventory().setItem(equipmentSlot, original.getType().isAir() ? fallback.clone() : original);
+        }
+        var stored = escrow.get(player.getUniqueId());
+        if (stored != null) { stored.remove(slot); if (stored.isEmpty()) escrow.remove(player.getUniqueId()); }
     }
 
     public boolean hasActualEquipment(Player player) {

@@ -11,7 +11,8 @@ public record MenuState(
         String categoryId,
         WeaponType weaponType,
         int page,
-        int weaponTypePage
+        int weaponTypePage,
+        String legendaryId
 ) {
     public MenuState {
         if (view == null) {
@@ -26,6 +27,11 @@ public record MenuState(
         if (weaponType == null) {
             weaponType = WeaponType.SWORD;
         }
+        legendaryId = legendaryId == null ? "" : legendaryId;
+    }
+
+    public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page, int categoryPage) {
+        this(view, categoryId, weaponType, page, categoryPage, "");
     }
 
     public MenuState(String categoryId, WeaponType weaponType, int page) {
@@ -50,6 +56,42 @@ public record MenuState(
         return CosmeticTargets.parse(category.target());
     }
 
+    public CosmeticTarget target(gg.fotia.cosmetic.config.ContentSnapshot content) {
+        if (view == MenuView.LEGENDARY) {
+            var entry = content.legendaryMenu().weapons().get(legendaryId);
+            return entry == null ? null : entry.target();
+        }
+        return target(content.menu());
+    }
+
+    public String selectedCategory() {
+        return switch (view) {
+            case MAIN -> categoryId;
+            case WEAPONS -> weaponType.name().toLowerCase(java.util.Locale.ROOT);
+            case LEGENDARY -> legendaryId;
+        };
+    }
+
+    public MenuState withLegendary(String id) {
+        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, weaponTypePage, id);
+    }
+
+    public boolean legendaryOverview() {
+        return view == MenuView.LEGENDARY && legendaryId.isEmpty();
+    }
+
+    public MenuState legendaryOverviewState() {
+        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, 0, "");
+    }
+
+    public MenuState withSection(MenuView section) {
+        return new MenuState(section, categoryId, weaponType, 0, 0, legendaryId);
+    }
+
+    public MenuState withCategoryPage(int value) {
+        return new MenuState(view, categoryId, weaponType, page, value, legendaryId);
+    }
+
     public boolean weapons(MenuConfig config) {
         if (view == MenuView.WEAPONS) {
             return true;
@@ -59,26 +101,26 @@ public record MenuState(
     }
 
     public MenuState withCategory(String categoryId) {
-        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, 0);
+        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, weaponTypePage, legendaryId);
     }
 
     public MenuState withWeapon(WeaponType weaponType) {
-        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage);
+        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId);
     }
 
     public MenuState withPage(int page) {
-        return new MenuState(view, categoryId, weaponType, page, weaponTypePage);
+        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId);
     }
 
     public MenuState withWeaponTypePage(int weaponTypePage, WeaponType weaponType) {
-        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage);
+        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId);
     }
 
     public MenuState openWeapons() {
-        return new MenuState(MenuView.WEAPONS, categoryId, WeaponType.SWORD, 0, 0);
+        return new MenuState(MenuView.WEAPONS, categoryId, WeaponType.SWORD, 0, 0, legendaryId);
     }
 
     public MenuState backToMain() {
-        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, 0);
+        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, 0, legendaryId);
     }
 }

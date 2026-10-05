@@ -1,0 +1,16 @@
+# 每个部位独立生效：玩家没有选择该部位的有效时装时，显示这里配置的默认时装。
+# 值必须是 cosmetics/ 中已启用、且 target 与该部位匹配的时装 ID；空字符串表示关闭。
+# 默认时装无需玩家拥有，也不会授予所有权或写入玩家的时装选择。
+# 玩家主动选择的时装、其他插件提供的临时外观优先。
+# 显示模式沿用 display-rules.yml：VIRTUAL 为虚拟显示，ACTUAL 为实际装备或实体配饰，HIDDEN 不显示。
+# ACTUAL 的头部、胸部、腿部、脚部和副手时装仍需配置 actual-item。
+# 支持 /fc reload 重载；玩家穿戴其他时装或卸下选择后会自动切换显示。
+# 示例：先在 cosmetics/default.yml 启用 example_hat，再填写 head: "example_hat"。
+slots:
+  head: ""
+  chest: ""
+  legs: ""
+  feet: ""
+  back: ""
+  off_hand: ""
+  balloon: ""

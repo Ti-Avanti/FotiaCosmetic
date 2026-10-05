@@ -57,6 +57,7 @@ public final class CosmeticMenuListener implements Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         lastClicks.remove(event.getPlayer().getUniqueId());
+        menus.quit(event.getPlayer().getUniqueId());
     }
 
     private boolean coolingDown(UUID playerId) {

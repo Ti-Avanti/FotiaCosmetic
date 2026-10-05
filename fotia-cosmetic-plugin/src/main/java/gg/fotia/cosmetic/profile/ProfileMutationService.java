@@ -243,13 +243,17 @@ public final class ProfileMutationService {
         if (weaponType == null) {
             return result(OperationStatus.INVALID_REQUEST, null);
         }
+        return clearWeaponSelection(playerId, new WeaponTarget(weaponType));
+    }
+
+    public CompletableFuture<CosmeticOperationResult> clearWeaponSelection(UUID playerId, WeaponTarget target) {
+        if (target == null) return result(OperationStatus.INVALID_REQUEST, null);
         return mutate(playerId, handle -> {
-            String previousId = handle.profile().weaponSkin(weaponType);
+            String previousId = handle.profile().weaponSkin(target);
             if (previousId == null) {
                 return MutationDecision.unchanged(OperationStatus.NOT_SELECTED, null);
             }
             CosmeticView previous = catalogs.get().find(previousId).map(CosmeticDefinition::view).orElse(null);
-            WeaponTarget target = new WeaponTarget(weaponType);
             CosmeticSelectionChangeEvent event = new CosmeticSelectionChangeEvent(
                     playerId,
                     handle.player(),
@@ -263,7 +267,7 @@ public final class ProfileMutationService {
                 return MutationDecision.unchanged(OperationStatus.CANCELLED, previousId);
             }
             ProfileData before = handle.profile().data();
-            handle.profile().clearWeaponSkin(weaponType);
+            handle.profile().clearWeaponSkin(target);
             return MutationDecision.changed(previousId, before, () ->
                     Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
                             playerId,
@@ -299,7 +303,7 @@ public final class ProfileMutationService {
             if (requiredWeaponType != null && weaponTarget.weaponType() != requiredWeaponType) {
                 return MutationDecision.unchanged(OperationStatus.TARGET_MISMATCH, cosmeticId);
             }
-            previousId = handle.profile().weaponSkin(weaponTarget.weaponType());
+            previousId = handle.profile().weaponSkin(weaponTarget);
             action = SelectionAction.SELECT_WEAPON;
         } else {
             return MutationDecision.unchanged(OperationStatus.TARGET_MISMATCH, cosmeticId);
@@ -326,7 +330,7 @@ public final class ProfileMutationService {
         if (target instanceof SlotTarget slotTarget) {
             handle.profile().equip(slotTarget.slot(), cosmeticId);
         } else {
-            handle.profile().selectWeaponSkin(((WeaponTarget) target).weaponType(), cosmeticId);
+            handle.profile().selectWeaponSkin((WeaponTarget) target, cosmeticId);
         }
         return MutationDecision.changed(cosmeticId, before, () ->
                 Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
@@ -369,6 +373,10 @@ public final class ProfileMutationService {
                         SelectionAction.CLEAR_WEAPON
                 )));
             }
+        });
+        handle.profile().selectedItemWeaponSkins().forEach((target, selected) -> {
+            if (cosmeticId.equals(selected)) events.add(() -> Bukkit.getPluginManager().callEvent(new CosmeticSelectionChangedEvent(
+                    handle.profile().playerId(), handle.player(), WeaponTarget.fromKey(target), previous, null, SelectionAction.CLEAR_WEAPON)));
         });
         return events;
     }

@@ -1,0 +1,29 @@
+# 传奇武器专属皮肤；第三段为 FotiaCustomItems 的物品 id。
+# 使用玩家已解锁的时装权限；选择结果按此武器单独持久化。
+cosmetics:
+  legendary_emerald_sword_advanced:
+    enabled: true
+    target: 'weapon:sword:emerald_sword'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_sword:emeraldsword_advanced'
+      name:
+        de_de: "<!i><gold>Smaragdgroßschwert <gray>· Erweitertes Aussehen"
+        en_us: "<!i><gold>Emerald Sword <gray>· Advanced appearance"
+        es_es: "<!i><gold>Mandoble de esmeralda <gray>· Aspecto avanzado"
+        fr_fr: "<!i><gold>Grande épée d'émeraude <gray>· Apparence avancée"
+        it_it: "<!i><gold>Spadone di smeraldo <gray>· Aspetto avanzato"
+        ja_jp: "<!i><gold>エメラルドの大剣 <gray>· 上位の見た目"
+        ko_kr: "<!i><gold>에메랄드 대검 <gray>· 고급 외형"
+        pt_br: "<!i><gold>Espada grande de esmeralda <gray>· Aparência avançada"
+        pt_pt: "<!i><gold>Espada grande de esmeralda <gray>· Aspeto avançado"
+        zh_cn: "<!i><gold>绿宝石大剑 <gray>· 高级外观"
+        zh_tw: "<!i><gold>綠寶石大劍 <gray>· 進階外觀"
+    visual-item:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_sword:emeraldsword_advanced'
+    weapon:
+      replace-material: false

@@ -6,6 +6,7 @@ import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.render.ViewerResolver;
+import gg.fotia.cosmetic.render.CosmeticSelectionResolver;
 import gg.fotia.cosmetic.util.PluginKeys;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -58,8 +59,7 @@ public final class ActualAccessoryRenderer {
                     player.getWorld().getName(),
                     slot
             );
-            String cosmeticId = profile.equippedCosmetics().get(slot);
-            Optional<CosmeticDefinition> definition = content.catalog().find(cosmeticId);
+            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, content);
             if (mode != RenderMode.ACTUAL || definition.isEmpty()) {
                 remove(player.getUniqueId(), slot);
                 continue;

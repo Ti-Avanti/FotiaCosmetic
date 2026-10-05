@@ -1,0 +1,29 @@
+# 传奇武器专属皮肤；第三段为 FotiaCustomItems 的物品 id。
+# 使用玩家已解锁的时装权限；选择结果按此武器单独持久化。
+cosmetics:
+  legendary_guardian_cannon_advanced:
+    enabled: true
+    target: 'weapon:crossbow:guardian_cannon'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['CROSSBOW']
+    icon:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_crossbow:shouweizhepao_advanced'
+      name:
+        de_de: "<!i><gold>Wächterkanone <gray>· Erweitertes Aussehen"
+        en_us: "<!i><gold>Guardian Cannon <gray>· Advanced appearance"
+        es_es: "<!i><gold>Cañón del guardián <gray>· Aspecto avanzado"
+        fr_fr: "<!i><gold>Canon du gardien <gray>· Apparence avancée"
+        it_it: "<!i><gold>Cannone del guardiano <gray>· Aspetto avanzato"
+        ja_jp: "<!i><gold>ガーディアン砲 <gray>· 上位の見た目"
+        ko_kr: "<!i><gold>가디언 대포 <gray>· 고급 외형"
+        pt_br: "<!i><gold>Canhão do guardião <gray>· Aparência avançada"
+        pt_pt: "<!i><gold>Canhão do guardião <gray>· Aspeto avançado"
+        zh_cn: "<!i><gold>守卫者大炮 <gray>· 高级外观"
+        zh_tw: "<!i><gold>守衛者大炮 <gray>· 進階外觀"
+    visual-item:
+      source: 'CRAFTENGINE'
+      id: 'lengdary_weapon_crossbow:shouweizhepao_advanced'
+    weapon:
+      replace-material: false

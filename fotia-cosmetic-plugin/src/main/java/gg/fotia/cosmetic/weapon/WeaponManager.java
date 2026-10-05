@@ -81,6 +81,12 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         );
     }
 
+    public ItemStack applyActualSkin(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content, ItemStack original) {
+        if (codec.currentCarrier(original)) return original.clone();
+        return selection(player, profile, content, original).filter(selected -> selected.mode() == RenderMode.ACTUAL)
+                .map(selected -> activateActual(content, selected)).orElseGet(original::clone);
+    }
+
     ItemStack activateActual(ContentSnapshot content, WeaponSelection selection) {
         ItemStack carrier = projectileAppearance(content, selection);
         return codec.active(
@@ -118,7 +124,9 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             return codec.original(candidate);
         }
         PlayerCosmeticSnapshot snapshot = profile.get();
-        String selectedSkin = snapshot.selectedWeaponSkins().get(weaponType.get());
+        String selectedSkin = content.catalog().find(skinId.get())
+                .filter(definition -> definition.target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget)
+                .map(definition -> snapshot.weaponSkin((gg.fotia.cosmetic.api.model.WeaponTarget) definition.target())).orElse(null);
         if (!skinId.get().equals(selectedSkin) || !snapshot.ownedCosmetics().contains(skinId.get())) {
             return codec.original(candidate);
         }
@@ -238,7 +246,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         if (mode == RenderMode.ACTUAL && codec.currentCarrier(item)) {
             return item;
         }
-        String selectedSkin = profile.selectedWeaponSkins().get(type.get());
+        String selectedSkin = storedDefinition.get().target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget target ? profile.weaponSkin(target) : null;
         if (!storedSkin.get().equals(selectedSkin)) {
             return codec.original(item);
         }

@@ -113,6 +113,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
         Map<String, Long> ownershipExpirations = new HashMap<>();
         EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
         EnumMap<WeaponType, String> weapons = new EnumMap<>(WeaponType.class);
+        Map<String, String> itemWeapons = new HashMap<>();
         String uuid = playerId.toString();
 
         try (Connection connection = requireDataSource().getConnection()) {
@@ -141,7 +142,8 @@ public final class JdbcProfileRepository implements ProfileRepository {
                                 result.getString("target_key"),
                                 result.getString("cosmetic_id"),
                                 equipped,
-                                weapons
+                                weapons,
+                                itemWeapons
                         );
                     }
                 }
@@ -149,7 +151,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
         } catch (SQLException exception) {
             throw databaseFailure("读取玩家资料", exception);
         }
-        return new ProfileData(playerId, ownershipExpirations, equipped, weapons);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons);
     }
 
     private void saveBlocking(ProfileData profile) {
@@ -225,7 +227,8 @@ public final class JdbcProfileRepository implements ProfileRepository {
             String target,
             String cosmeticId,
             EnumMap<CosmeticSlot, String> equipped,
-            EnumMap<WeaponType, String> weapons
+            EnumMap<WeaponType, String> weapons,
+            Map<String, String> itemWeapons
     ) {
         String[] parts = target.split(":", 2);
         if (parts.length != 2) {
@@ -236,7 +239,9 @@ public final class JdbcProfileRepository implements ProfileRepository {
             if (parts[0].equals("slot")) {
                 equipped.put(CosmeticSlot.valueOf(parts[1].toUpperCase(Locale.ROOT)), cosmeticId);
             } else if (parts[0].equals("weapon")) {
-                weapons.put(WeaponType.valueOf(parts[1].toUpperCase(Locale.ROOT)), cosmeticId);
+                var parsed = gg.fotia.cosmetic.api.model.WeaponTarget.fromKey(target);
+                if (parsed.itemScoped()) itemWeapons.put(parsed.key(), cosmeticId);
+                else weapons.put(parsed.weaponType(), cosmeticId);
             } else {
                 plugin.getLogger().warning("忽略数据库中的未知 target_key：" + target);
             }

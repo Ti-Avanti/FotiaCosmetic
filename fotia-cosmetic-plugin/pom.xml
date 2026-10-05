@@ -1,19 +1,18 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
         <groupId>gg.fotia</groupId>
         <artifactId>fotia-cosmetic-parent</artifactId>
-        <version>1.0.1</version>
+        <version>1.0.2</version>
     </parent>
 
     <artifactId>fotia-cosmetic-plugin</artifactId>
     <name>FotiaCosmetic Plugin</name>
 
     <dependencies>
+        <dependency><groupId>gg.fotia</groupId><artifactId>FutureUI</artifactId><version>beta</version><scope>provided</scope></dependency>
         <dependency>
             <groupId>gg.fotia</groupId>
             <artifactId>fotia-cosmetic-api</artifactId>
@@ -51,6 +50,7 @@
             <version>5.19.0</version>
             <scope>test</scope>
         </dependency>
+    <dependency><groupId>gg.fotia</groupId><artifactId>translator-bridge</artifactId><version>1.0.0</version><scope>provided</scope></dependency><dependency><groupId>gg.fotia</groupId><artifactId>basictool-bridge</artifactId><version>1.0.0-SNAPSHOT</version><scope>provided</scope></dependency>
     </dependencies>
 
     <build>
@@ -88,6 +88,6 @@
                     </execution>
                 </executions>
             </plugin>
-        </plugins>
+        <plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version><executions><execution><id>basictool-optional-nick-bridge</id><phase>process-resources</phase><goals><goal>unpack</goal></goals><configuration><artifactItems><artifactItem><groupId>gg.fotia</groupId><artifactId>basictool-bridge</artifactId><version>1.0.0-SNAPSHOT</version><outputDirectory>${project.build.outputDirectory}</outputDirectory><includes>gg/fotia/basictool/bridge/**</includes><overWrite>true</overWrite></artifactItem></artifactItems></configuration></execution><execution><id>fotia-translator-optional-bridge</id><phase>process-classes</phase><goals><goal>unpack</goal></goals><configuration><artifactItems><artifactItem><groupId>gg.fotia</groupId><artifactId>translator-bridge</artifactId><version>1.0.0</version><outputDirectory>${project.build.outputDirectory}</outputDirectory><includes>gg/fotia/translator/bridge/**</includes></artifactItem></artifactItems></configuration></execution></executions></plugin></plugins>
     </build>
 </project>

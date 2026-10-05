@@ -84,6 +84,7 @@ class WeaponManagerActualItemTest {
         when(codec.tagged(shield)).thenReturn(true);
         when(codec.weaponType(shield)).thenReturn(Optional.of(WeaponType.SHIELD));
         when(codec.skinId(shield)).thenReturn(Optional.of("shield_skin"));
+        when(codec.currentCarrier(shield)).thenReturn(true);
 
         assertSame(shield, manager.normalizePickup(player, Optional.of(profile), content, shield));
         verify(codec, never()).original(shield);
@@ -228,6 +229,7 @@ class WeaponManagerActualItemTest {
         ContentSnapshot content = mock(ContentSnapshot.class);
         when(content.settings()).thenReturn(settings);
         when(content.displayPolicy()).thenReturn(policy);
+        when(content.catalog()).thenReturn(mock(CosmeticCatalog.class));
         return content;
     }
 }

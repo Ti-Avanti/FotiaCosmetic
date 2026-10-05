@@ -1,378 +1,114 @@
 package gg.fotia.cosmetic.gui;
 
-import gg.fotia.cosmetic.api.model.CosmeticTarget;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
-import gg.fotia.cosmetic.api.model.RenderMode;
-import gg.fotia.cosmetic.api.model.SlotTarget;
-import gg.fotia.cosmetic.api.model.WeaponTarget;
-import gg.fotia.cosmetic.api.model.WeaponType;
-import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.gui.config.MenuConfig;
-import gg.fotia.cosmetic.gui.config.MenuItemTemplate;
-import gg.fotia.cosmetic.gui.config.WeaponMenuConfig;
-import net.kyori.adventure.text.Component;
+import java.util.Map;
+import java.util.function.Supplier;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.function.Supplier;
-
+/** 三个一级分类使用同一布局，第二行和内容区独立翻页。 */
 final class CosmeticMenuRenderer {
     private final MenuItemFactory items;
-
-    CosmeticMenuRenderer(Supplier<ContentSnapshot> content) {
-        this.items = new MenuItemFactory(content);
+    private final MenuAppearance appearance;
+    CosmeticMenuRenderer(Supplier<ContentSnapshot> content, LegendaryWeaponIntegration integration) {
+        items = new MenuItemFactory(content);
+        appearance = new MenuAppearance(content, integration);
     }
 
-    Inventory render(
-            Player player,
-            ContentSnapshot snapshot,
-            MenuState state,
-            PlayerCosmeticSnapshot profile
-    ) {
-        return state.view() == MenuView.WEAPONS
-                ? renderWeapons(player, snapshot, state, profile)
-                : renderMain(player, snapshot, state, profile);
-    }
-
-    private Inventory renderMain(
-            Player player,
-            ContentSnapshot snapshot,
-            MenuState requestedState,
-            PlayerCosmeticSnapshot profile
-    ) {
-        MenuConfig menu = snapshot.menu();
-        CosmeticTarget target = requestedState.target(menu);
-        List<CosmeticDefinition> definitions = ownedDefinitions(snapshot, profile, target);
-        Page page = Page.resolve(definitions.size(), menu.contentSlots().size(), requestedState.page());
-        MenuState state = requestedState.withPage(page.index());
-        CosmeticMenuHolder holder = holder(player, state);
-        Inventory inventory = inventory(player, snapshot, holder, menu.size(), menu.titleKey(), page);
-
-        fill(inventory, player, menu.filler());
-        renderCategories(inventory, holder, player, menu, state);
-        renderSingleControl(inventory, holder, player, menu.weaponMenu(), new MenuAction.OpenWeapons());
-        renderCosmetics(
-                inventory,
-                holder,
-                player,
-                snapshot,
-                definitions,
-                profile,
-                page,
-                menu.contentSlots(),
-                menu.cosmeticStates(),
-                target
-        );
-        renderControls(inventory, holder, player, menu.controls(), target, profile, page);
-        return inventory;
-    }
-
-    private Inventory renderWeapons(
-            Player player,
-            ContentSnapshot snapshot,
-            MenuState requestedState,
-            PlayerCosmeticSnapshot profile
-    ) {
-        WeaponMenuConfig menu = snapshot.weaponMenu();
-        WeaponTypePage weaponTypePage = WeaponTypePage.resolve(
-                List.copyOf(menu.weaponTabs().keySet()),
-                menu.weaponTypeSlots().size(),
-                requestedState.weaponTypePage(),
-                requestedState.weaponType()
-        );
-        MenuState resolvedState = new MenuState(
-                requestedState.view(),
-                requestedState.categoryId(),
-                weaponTypePage.selectedType(),
-                requestedState.page(),
-                weaponTypePage.index()
-        );
-        CosmeticTarget target = new WeaponTarget(resolvedState.weaponType());
-        List<CosmeticDefinition> definitions = ownedDefinitions(snapshot, profile, target);
-        Page page = Page.resolve(definitions.size(), menu.contentSlots().size(), resolvedState.page());
-        MenuState state = resolvedState.withPage(page.index());
-        CosmeticMenuHolder holder = holder(player, state);
-        Inventory inventory = inventory(player, snapshot, holder, menu.size(), menu.titleKey(), page);
-
-        fill(inventory, player, menu.filler());
-        renderWeaponTabs(inventory, holder, player, snapshot, menu, state, weaponTypePage);
-        renderCosmetics(
-                inventory,
-                holder,
-                player,
-                snapshot,
-                definitions,
-                profile,
-                page,
-                menu.contentSlots(),
-                menu.cosmeticStates(),
-                target
-        );
-        renderWeaponControls(inventory, holder, player, menu.controls(), target, profile, page, weaponTypePage);
-        return inventory;
-    }
-
-    private List<CosmeticDefinition> ownedDefinitions(
-            ContentSnapshot snapshot,
-            PlayerCosmeticSnapshot profile,
-            CosmeticTarget target
-    ) {
-        return snapshot.catalog().forTarget(target).stream()
-                .filter(definition -> profile.ownedCosmetics().contains(definition.id()))
-                .toList();
-    }
-
-    private CosmeticMenuHolder holder(Player player, MenuState state) {
-        return new CosmeticMenuHolder(player.getUniqueId(), state);
-    }
-
-    private Inventory inventory(
-            Player player,
-            ContentSnapshot snapshot,
-            CosmeticMenuHolder holder,
-            int size,
-            String titleKey,
-            Page page
-    ) {
-        Component title = snapshot.locales().component(
-                player.getLocale(),
-                titleKey,
-                Map.of(
-                        "page", Integer.toString(page.index() + 1),
-                        "pages", Integer.toString(page.count())
-                ),
-                Map.of()
-        );
-        Inventory inventory = Bukkit.createInventory(holder, size, title);
+    Inventory render(Player player, ContentSnapshot c, MenuState requested, PlayerCosmeticSnapshot profile) {
+        var menu = c.menu();
+        var nav = menu.navigation();
+        var categories = CosmeticMenuData.categories(c, requested.view());
+        var entries = CosmeticMenuData.entries(c, profile, requested);
+        int count = requested.legendaryOverview() ? categories.size() : entries.size();
+        int categoryPage = CosmeticMenuData.page(requested.weaponTypePage(), categories.size(), nav.categorySlots().size());
+        int page = CosmeticMenuData.page(requested.page(), count, menu.contentSlots().size());
+        MenuState state = requested.withPage(page).withCategoryPage(categoryPage);
+        var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
+        var title = c.locales().component(appearance.locale(player), menu.titleKey(),
+                Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, menu.contentSlots().size()))), Map.of());
+        var inventory = Bukkit.createInventory(holder, menu.size(), title);
         holder.inventory(inventory);
-        return inventory;
-    }
-
-    private void fill(Inventory inventory, Player player, MenuConfig.Filler fillerConfig) {
-        ItemStack filler = items.build(player, fillerConfig.item(), null, Map.of(), Map.of()).orElse(null);
-        if (filler == null) {
-            return;
+        ItemStack filler = items.build(player, menu.filler().item(), null, Map.of(), Map.of()).orElse(null);
+        for (int slot : menu.filler().slots()) inventory.setItem(slot, filler);
+        section(inventory, holder, player, nav.main(), MenuView.MAIN);
+        section(inventory, holder, player, menu.weaponMenu(), MenuView.WEAPONS);
+        section(inventory, holder, player, nav.legendary(), MenuView.LEGENDARY);
+        int categoryStart = categoryPage * nav.categorySlots().size();
+        for (int index = 0; index < nav.categorySlots().size() && categoryStart + index < categories.size(); index++) {
+            var category = categories.get(categoryStart + index);
+            int slot = nav.categorySlots().get(index);
+            inventory.setItem(slot, appearance.category(player, category, category.id().equals(state.selectedCategory())));
+            MenuAction action = switch (state.view()) {
+                case MAIN -> new MenuAction.SelectCategory(category.id());
+                case WEAPONS -> new MenuAction.SelectWeapon(((gg.fotia.cosmetic.api.model.WeaponTarget) category.target()).weaponType());
+                case LEGENDARY -> new MenuAction.SelectLegendary(category.id());
+            };
+            holder.action(slot, action);
         }
-        for (int slot : fillerConfig.slots()) {
-            inventory.setItem(slot, filler);
-        }
-    }
-
-    private void renderCategories(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            MenuConfig menu,
-            MenuState state
-    ) {
-        for (MenuConfig.Category category : menu.categories().values()) {
-            MenuItemTemplate template = category.id().equals(state.categoryId())
-                    ? category.selected()
-                    : category.unselected();
-            items.build(player, template, null, Map.of(), Map.of())
-                    .ifPresent(item -> inventory.setItem(category.slot(), item));
-            holder.action(category.slot(), new MenuAction.SelectCategory(category.id()));
-        }
-    }
-
-    private void renderWeaponTabs(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            ContentSnapshot snapshot,
-            WeaponMenuConfig menu,
-            MenuState state,
-            WeaponTypePage page
-    ) {
-        for (int index = 0; index < page.visibleTypes().size(); index++) {
-            WeaponType weaponType = page.visibleTypes().get(index);
-            WeaponMenuConfig.WeaponTab tab = menu.weaponTabs().get(weaponType);
-            int slot = menu.weaponTypeSlots().get(index);
-            MenuItemTemplate template = weaponType == state.weaponType() ? tab.selected() : tab.unselected();
-            String weaponName = snapshot.locales().raw(
-                    player.getLocale(),
-                    "weapon." + weaponType.name().toLowerCase(Locale.ROOT)
-            );
-            items.build(player, template, null, Map.of("weapon", weaponName), Map.of())
-                    .ifPresent(item -> inventory.setItem(slot, item));
-            holder.action(slot, new MenuAction.SelectWeapon(weaponType));
-        }
-    }
-
-    private void renderCosmetics(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            ContentSnapshot snapshot,
-            List<CosmeticDefinition> definitions,
-            PlayerCosmeticSnapshot profile,
-            Page page,
-            List<Integer> contentSlots,
-            Map<String, MenuItemTemplate> cosmeticStates,
-            CosmeticTarget target
-    ) {
-        int from = page.index() * page.size();
-        int to = Math.min(definitions.size(), from + page.size());
-        if (from >= to) {
-            return;
-        }
-        String selected = selected(profile, target);
-        List<CosmeticDefinition> pageDefinitions = definitions.subList(from, to);
-        for (int index = 0; index < pageDefinitions.size(); index++) {
-            CosmeticDefinition definition = pageDefinitions.get(index);
-            int slot = contentSlots.get(index);
+        control(inventory, holder, player, nav.previous(), categoryPage > 0, new MenuAction.PreviousWeaponTypePage());
+        control(inventory, holder, player, nav.next(), categoryStart + nav.categorySlots().size() < categories.size(), new MenuAction.NextWeaponTypePage());
+        var target = state.target(c);
+        String selected = CosmeticMenuData.selected(profile, target);
+        var templates = state.view() == MenuView.MAIN ? menu.cosmeticStates() : c.weaponMenu().cosmeticStates();
+        int start = page * menu.contentSlots().size();
+        for (int index = 0; index < menu.contentSlots().size() && start + index < count; index++) {
+            int slot = menu.contentSlots().get(index);
+            if (state.legendaryOverview()) {
+                var weapon = categories.get(start + index);
+                inventory.setItem(slot, appearance.legendaryWeapon(player, weapon, profile));
+                holder.action(slot, new MenuAction.SelectLegendary(weapon.id()));
+                continue;
+            }
+            var definition = entries.get(start + index);
+            boolean owned = profile.ownedCosmetics().contains(definition.id());
             boolean equipped = definition.id().equals(selected);
-            boolean hidden = mode(snapshot, player, definition.target()) == RenderMode.HIDDEN;
-            String stateKey = hidden ? "hidden" : equipped ? "equipped" : "available";
-            ItemStack base = snapshot.itemFactory().build(definition.icon(), player).orElse(null);
-            Component name = cosmeticName(snapshot, player, definition);
-            items.build(
-                    player,
-                    cosmeticStates.get(stateKey),
-                    base,
-                    Map.of("cosmetic", definition.id()),
-                    Map.of("name", name)
-            ).ifPresent(item -> inventory.setItem(slot, item));
+            boolean hidden = CosmeticMenuData.hidden(c, player, target);
+            String status = hidden ? "hidden" : equipped ? "equipped" : owned ? "available" : "locked";
+            ItemStack item = state.view() == MenuView.LEGENDARY
+                    ? appearance.legendarySkin(player, definition, owned, equipped)
+                    : items.build(player, templates.get(status), appearance.cosmetic(player, definition),
+                    Map.of("cosmetic", definition.id()), Map.of("name", appearance.name(player, definition))).orElse(null);
+            inventory.setItem(slot, item);
             holder.action(slot, new MenuAction.SelectCosmetic(definition.id()));
         }
+        control(inventory, holder, player, menu.controls().previous(), page > 0, new MenuAction.PreviousPage());
+        control(inventory, holder, player, menu.controls().next(), start + menu.contentSlots().size() < count, new MenuAction.NextPage());
+        control(inventory, holder, player, state.view() == MenuView.MAIN ? menu.controls().unequip() : nav.reset(),
+                selected != null, new MenuAction.Unequip());
+        button(inventory, holder, player, nav.back(), new MenuAction.Back());
+        button(inventory, holder, player, menu.controls().close(), new MenuAction.Close());
+        return inventory;
     }
 
-    private void renderControls(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            MenuConfig.Controls controls,
-            CosmeticTarget target,
-            PlayerCosmeticSnapshot profile,
-            Page page
-    ) {
-        renderPageControls(inventory, holder, player, controls.previous(), controls.next(), page);
-        boolean hasSelection = selected(profile, target) != null;
-        placeControl(inventory, holder, player, controls.unequip(), hasSelection,
-                hasSelection ? new MenuAction.Unequip() : null);
-        renderSingleControl(inventory, holder, player, controls.close(), new MenuAction.Close());
-    }
-
-    private void renderWeaponTypePageControls(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            WeaponMenuConfig.Controls controls,
-            WeaponTypePage page
-    ) {
-        boolean hasPrevious = page.index() > 0;
-        boolean hasNext = page.index() + 1 < page.count();
-        placeControl(inventory, holder, player, controls.weaponPrevious(), hasPrevious,
-                hasPrevious ? new MenuAction.PreviousWeaponTypePage() : null);
-        placeControl(inventory, holder, player, controls.weaponNext(), hasNext,
-                hasNext ? new MenuAction.NextWeaponTypePage() : null);
-    }
-
-    private void renderWeaponControls(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            WeaponMenuConfig.Controls controls,
-            CosmeticTarget target,
-            PlayerCosmeticSnapshot profile,
-            Page page,
-            WeaponTypePage weaponTypePage
-    ) {
-        renderWeaponTypePageControls(inventory, holder, player, controls, weaponTypePage);
-        renderPageControls(inventory, holder, player, controls.previous(), controls.next(), page);
-        boolean hasSelection = selected(profile, target) != null;
-        placeControl(inventory, holder, player, controls.unequip(), hasSelection,
-                hasSelection ? new MenuAction.Unequip() : null);
-        renderSingleControl(inventory, holder, player, controls.back(), new MenuAction.BackToMain());
-        renderSingleControl(inventory, holder, player, controls.close(), new MenuAction.Close());
-    }
-
-    private void renderPageControls(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            MenuConfig.Control previous,
-            MenuConfig.Control next,
-            Page page
-    ) {
-        boolean hasPrevious = page.index() > 0;
-        boolean hasNext = page.index() + 1 < page.count();
-        placeControl(inventory, holder, player, previous, hasPrevious,
-                hasPrevious ? new MenuAction.PreviousPage() : null);
-        placeControl(inventory, holder, player, next, hasNext,
-                hasNext ? new MenuAction.NextPage() : null);
-    }
-
-    private void renderSingleControl(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            MenuConfig.SingleControl control,
-            MenuAction action
-    ) {
-        items.build(player, control.item(), null, Map.of(), Map.of())
-                .ifPresent(item -> inventory.setItem(control.slot(), item));
-        holder.action(control.slot(), action);
-    }
-
-    private void placeControl(
-            Inventory inventory,
-            CosmeticMenuHolder holder,
-            Player player,
-            MenuConfig.Control control,
-            boolean enabled,
-            MenuAction action
-    ) {
-        MenuItemTemplate template = enabled ? control.enabled() : control.disabled();
-        items.build(player, template, null, Map.of(), Map.of())
-                .ifPresent(item -> inventory.setItem(control.slot(), item));
-        if (action != null) {
-            holder.action(control.slot(), action);
+    private void section(Inventory inventory, CosmeticMenuHolder holder, Player player, MenuConfig.Tab control, MenuView view) {
+        var template = holder.state().view() == view ? control.selected() : control.unselected();
+        ItemStack item = items.build(player, template, null, Map.of(), Map.of()).orElse(null);
+        for (int slot : control.slots()) {
+            inventory.setItem(slot, item);
+            holder.action(slot, new MenuAction.SelectSection(view));
         }
     }
-
-    private String selected(PlayerCosmeticSnapshot profile, CosmeticTarget target) {
-        if (target instanceof SlotTarget slotTarget) {
-            return profile.equippedCosmetics().get(slotTarget.slot());
+    private void button(Inventory inventory, CosmeticMenuHolder holder, Player player, MenuConfig.Button control, MenuAction action) {
+        ItemStack item = items.build(player, control.item(), null, Map.of(), Map.of()).orElse(null);
+        for (int slot : control.slots()) {
+            inventory.setItem(slot, item);
+            holder.action(slot, action);
         }
-        return profile.selectedWeaponSkins().get(((WeaponTarget) target).weaponType());
     }
-
-    private RenderMode mode(ContentSnapshot snapshot, Player player, CosmeticTarget target) {
-        if (target instanceof SlotTarget slotTarget) {
-            return snapshot.displayPolicy().mode(
-                    snapshot.settings().serverId(),
-                    player.getWorld().getName(),
-                    slotTarget.slot()
-            );
+    private void control(Inventory inventory, CosmeticMenuHolder holder, Player player, MenuConfig.Control control, boolean enabled, MenuAction action) {
+        if (!control.visible(enabled)) {
+            for (int slot : control.slots()) inventory.setItem(slot, null);
+            return;
         }
-        return snapshot.displayPolicy().weaponMode(
-                snapshot.settings().serverId(),
-                player.getWorld().getName(),
-                ((WeaponTarget) target).weaponType()
-        );
-    }
-
-    private Component cosmeticName(
-            ContentSnapshot snapshot,
-            Player player,
-            CosmeticDefinition definition
-    ) {
-        return definition.icon().text().name(player.getLocale(), snapshot.settings().defaultLocale())
-                .map(snapshot.locales()::parse)
-                .orElse(Component.text(definition.id()));
-    }
-
-    private record Page(int index, int count, int size) {
-        private static Page resolve(int itemCount, int pageSize, int requestedPage) {
-            int pages = Math.max(1, (itemCount + pageSize - 1) / pageSize);
-            return new Page(Math.min(Math.max(0, requestedPage), pages - 1), pages, pageSize);
+        ItemStack item = items.build(player, enabled ? control.enabled() : control.disabled(), null, Map.of(), Map.of()).orElse(null);
+        for (int slot : control.slots()) {
+            inventory.setItem(slot, item);
+            if (enabled) holder.action(slot, action);
         }
     }
 }

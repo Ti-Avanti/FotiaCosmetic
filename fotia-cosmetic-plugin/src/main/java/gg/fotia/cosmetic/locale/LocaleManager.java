@@ -92,13 +92,13 @@ public final class LocaleManager {
     }
 
     public String localeOf(CommandSender sender) {
-        if (sender instanceof Player player) {
-            return player.getLocale();
-        }
-        return defaultLocale;
+        return gg.fotia.translator.bridge.PaperTranslatorBridge.locale(sender instanceof Player p ? p : null, defaultLocale);
     }
 
     public String raw(String requestedLocale, String key) {
+        var translated = gg.fotia.translator.bridge.PaperTranslatorBridge.find("fotiacosmetic", requestedLocale, key);
+        if (translated.isPresent() && !(translated.get() instanceof java.util.List<?>)) return String.valueOf(translated.get());
+
         Map<String, Map<String, String>> current = translations;
         for (String candidate : LocaleMatcher.candidates(requestedLocale, defaultLocale)) {
             Map<String, String> bundle = current.get(candidate);

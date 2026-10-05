@@ -16,6 +16,7 @@ import java.util.Optional;
 public final class CosmeticCatalog {
     private final Map<String, CosmeticDefinition> definitions;
     private final List<CosmeticView> views;
+    private final java.util.Set<String> weaponItemIds;
 
     public CosmeticCatalog(Collection<CosmeticDefinition> definitions) {
         LinkedHashMap<String, CosmeticDefinition> byId = new LinkedHashMap<>();
@@ -29,6 +30,11 @@ public final class CosmeticCatalog {
                 });
         this.definitions = Collections.unmodifiableMap(new LinkedHashMap<>(byId));
         this.views = byId.values().stream().map(CosmeticDefinition::view).toList();
+        this.weaponItemIds = byId.values().stream().map(CosmeticDefinition::target)
+                .filter(gg.fotia.cosmetic.api.model.WeaponTarget.class::isInstance)
+                .map(gg.fotia.cosmetic.api.model.WeaponTarget.class::cast)
+                .filter(gg.fotia.cosmetic.api.model.WeaponTarget::itemScoped)
+                .map(gg.fotia.cosmetic.api.model.WeaponTarget::itemId).collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
     public Optional<CosmeticDefinition> find(String id) {
@@ -41,6 +47,8 @@ public final class CosmeticCatalog {
     public Collection<CosmeticDefinition> definitions() {
         return definitions.values();
     }
+
+    public boolean hasWeaponItem(String itemId) { return itemId != null && weaponItemIds.contains(itemId); }
 
     public List<CosmeticView> views() {
         return views;

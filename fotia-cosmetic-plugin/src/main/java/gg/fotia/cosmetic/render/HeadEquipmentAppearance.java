@@ -1,5 +1,6 @@
 package gg.fotia.cosmetic.render;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 
@@ -28,6 +29,9 @@ final class HeadEquipmentAppearance {
         original.getPersistentDataContainer().copyTo(meta.getPersistentDataContainer(), true);
         if (meta instanceof Damageable damage && original instanceof Damageable source) damage.setDamage(source.getDamage());
         result.setItemMeta(meta);
+        // 物品的默认模型可能不在差异数据中，切换真实材质后重新写入完整模型。
+        var model = appearance.getData(DataComponentTypes.ITEM_MODEL);
+        if (model != null) result.setData(DataComponentTypes.ITEM_MODEL, model);
         return result;
     }
 }

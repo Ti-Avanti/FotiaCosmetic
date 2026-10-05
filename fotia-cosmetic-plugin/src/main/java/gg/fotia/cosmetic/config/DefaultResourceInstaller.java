@@ -9,9 +9,12 @@ import java.util.Objects;
 public final class DefaultResourceInstaller {
     private static final List<String> RESOURCES = List.of(
             "display-rules.yml",
+            "futureui-preview.yml",
+            "default-cosmetics.yml",
             "cosmetics/default.yml",
             "menus/main.yml",
             "menus/weapons.yml",
+            "menus/legendary.yml",
             "languages/zh_cn.yml",
             "languages/zh_tw.yml",
             "languages/ja_jp.yml",
@@ -37,5 +40,23 @@ public final class DefaultResourceInstaller {
                 plugin.saveResource(resource, false);
             }
         }
+        // 同时安装自定义物品与 CraftEngine 时补齐传奇皮肤示例，使用现有传奇武器资源包。
+        if (plugin.getServer().getPluginManager().getPlugin("FotiaProfessions") != null
+                && !new File(plugin.getDataFolder(), "cosmetics/professions.yml").isFile()) {
+            plugin.saveResource("cosmetics/professions.yml", false);
+        }
+        // 默认目录和皮肤元数据必须能在没有实际物品插件的大厅服安装。
+        {
+            for (String id : List.of("lava_sword", "chainsaw", "emerald_sword", "dragon_sword", "armadillo_cannon",
+                    "toxic_crossbow", "puffer_cannon", "sonic_crossbow", "guardian_cannon", "bee_gun", "poseidon_trident")) {
+                String resource = "cosmetics/legendary/" + id + ".yml";
+                if (!new File(plugin.getDataFolder(), resource).isFile()) plugin.saveResource(resource, false);
+            }
+        }
+        gg.fotia.cosmetic.gui.config.UnifiedMenuMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.MenuLayoutMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.MenuVisibilityMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.MenuButtonMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.MenuMaterialMigration.migrate(plugin);
     }
 }

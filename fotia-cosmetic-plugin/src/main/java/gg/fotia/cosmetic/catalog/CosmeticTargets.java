@@ -22,7 +22,7 @@ public final class CosmeticTargets {
         }
         return switch (parts[0]) {
             case "slot" -> new SlotTarget(parseSlot(parts[1]));
-            case "weapon" -> new WeaponTarget(parseWeapon(parts[1]));
+            case "weapon" -> WeaponTarget.fromKey(raw);
             default -> throw new IllegalArgumentException("未知 target 类型：" + parts[0]);
         };
     }

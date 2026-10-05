@@ -1,0 +1,177 @@
+# 职业 V 级永久解锁的默认外观；可替换材质和模型，保持 cosmetic ID 与职业配置一致。
+# 实际游戏头盔由 FotiaBattleRoyale 提供，显式模型避免恢复钻石头盔材质时丢失羊毛外观。
+cosmetics:
+  profession_miner:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 100
+    icon:
+      source: VANILLA
+      id: YELLOW_WOOL
+      amount: 1
+      item-model: 'minecraft:yellow_wool'
+      name:
+        zh_cn: "<!i><gold>矿工"
+        zh_tw: "<!i><gold>礦工"
+        ja_jp: "<!i><gold>採掘師"
+        ko_kr: "<!i><gold>광부"
+        de_de: "<!i><gold>Bergmann"
+        it_it: "<!i><gold>Minatore"
+        fr_fr: "<!i><gold>Mineur"
+        en_us: "<!i><gold>Miner"
+        pt_pt: "<!i><gold>Mineiro"
+        es_es: "<!i><gold>Minero"
+    visual-item:
+      source: VANILLA
+      id: YELLOW_WOOL
+      item-model: 'minecraft:yellow_wool'
+    actual-item:
+      source: VANILLA
+      id: YELLOW_WOOL
+      item-model: 'minecraft:yellow_wool'
+  profession_warrior:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 101
+    icon:
+      source: VANILLA
+      id: RED_WOOL
+      amount: 1
+      item-model: 'minecraft:red_wool'
+      name:
+        zh_cn: "<!i><gold>战士"
+        zh_tw: "<!i><gold>戰士"
+        ja_jp: "<!i><gold>戦士"
+        ko_kr: "<!i><gold>전사"
+        de_de: "<!i><gold>Krieger"
+        it_it: "<!i><gold>Guerriero"
+        fr_fr: "<!i><gold>Guerrier"
+        en_us: "<!i><gold>Warrior"
+        pt_pt: "<!i><gold>Guerreiro"
+        es_es: "<!i><gold>Guerrero"
+    visual-item:
+      source: VANILLA
+      id: RED_WOOL
+      item-model: 'minecraft:red_wool'
+    actual-item:
+      source: VANILLA
+      id: RED_WOOL
+      item-model: 'minecraft:red_wool'
+  profession_archer:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 102
+    icon:
+      source: VANILLA
+      id: LIME_WOOL
+      amount: 1
+      item-model: 'minecraft:lime_wool'
+      name:
+        zh_cn: "<!i><gold>弓箭手"
+        zh_tw: "<!i><gold>弓箭手"
+        ja_jp: "<!i><gold>弓使い"
+        ko_kr: "<!i><gold>궁수"
+        de_de: "<!i><gold>Bogenschütze"
+        it_it: "<!i><gold>Arciere"
+        fr_fr: "<!i><gold>Archer"
+        en_us: "<!i><gold>Archer"
+        pt_pt: "<!i><gold>Arqueiro"
+        es_es: "<!i><gold>Arquero"
+    visual-item:
+      source: VANILLA
+      id: LIME_WOOL
+      item-model: 'minecraft:lime_wool'
+    actual-item:
+      source: VANILLA
+      id: LIME_WOOL
+      item-model: 'minecraft:lime_wool'
+  profession_looter:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 103
+    icon:
+      source: VANILLA
+      id: PURPLE_WOOL
+      amount: 1
+      item-model: 'minecraft:purple_wool'
+      name:
+        zh_cn: "<!i><gold>掠夺者"
+        zh_tw: "<!i><gold>掠奪者"
+        ja_jp: "<!i><gold>略奪者"
+        ko_kr: "<!i><gold>약탈자"
+        de_de: "<!i><gold>Plünderer"
+        it_it: "<!i><gold>Saccheggiatore"
+        fr_fr: "<!i><gold>Pillard"
+        en_us: "<!i><gold>Looter"
+        pt_pt: "<!i><gold>Saqueador"
+        es_es: "<!i><gold>Saqueador"
+    visual-item:
+      source: VANILLA
+      id: PURPLE_WOOL
+      item-model: 'minecraft:purple_wool'
+    actual-item:
+      source: VANILLA
+      id: PURPLE_WOOL
+      item-model: 'minecraft:purple_wool'
+  profession_trapper:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 104
+    icon:
+      source: VANILLA
+      id: ORANGE_WOOL
+      amount: 1
+      item-model: 'minecraft:orange_wool'
+      name:
+        zh_cn: "<!i><gold>陷阱师"
+        zh_tw: "<!i><gold>陷阱師"
+        ja_jp: "<!i><gold>罠師"
+        ko_kr: "<!i><gold>함정술사"
+        de_de: "<!i><gold>Fallensteller"
+        it_it: "<!i><gold>Trappolatore"
+        fr_fr: "<!i><gold>Trappeur"
+        en_us: "<!i><gold>Trapper"
+        pt_pt: "<!i><gold>Armadilheiro"
+        es_es: "<!i><gold>Trampero"
+    visual-item:
+      source: VANILLA
+      id: ORANGE_WOOL
+      item-model: 'minecraft:orange_wool'
+    actual-item:
+      source: VANILLA
+      id: ORANGE_WOOL
+      item-model: 'minecraft:orange_wool'
+  profession_fisherman:
+    enabled: true
+    target: 'slot:head'
+    category: head
+    sort-order: 105
+    icon:
+      source: VANILLA
+      id: LIGHT_BLUE_WOOL
+      amount: 1
+      item-model: 'minecraft:light_blue_wool'
+      name:
+        zh_cn: "<!i><gold>渔夫"
+        zh_tw: "<!i><gold>漁夫"
+        ja_jp: "<!i><gold>釣り人"
+        ko_kr: "<!i><gold>어부"
+        de_de: "<!i><gold>Fischer"
+        it_it: "<!i><gold>Pescatore"
+        fr_fr: "<!i><gold>Pêcheur"
+        en_us: "<!i><gold>Fisherman"
+        pt_pt: "<!i><gold>Pescador"
+        es_es: "<!i><gold>Pescador"
+    visual-item:
+      source: VANILLA
+      id: LIGHT_BLUE_WOOL
+      item-model: 'minecraft:light_blue_wool'
+    actual-item:
+      source: VANILLA
+      id: LIGHT_BLUE_WOOL
+      item-model: 'minecraft:light_blue_wool'

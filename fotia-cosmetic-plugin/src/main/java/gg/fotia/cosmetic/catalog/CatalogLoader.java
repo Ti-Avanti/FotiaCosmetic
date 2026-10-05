@@ -42,11 +42,13 @@ public final class CatalogLoader {
 
     public CatalogLoadResult load() {
         File directory = new File(plugin.getDataFolder(), "cosmetics");
-        File[] files = directory.listFiles((ignored, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
-        if (files == null) {
-            throw new IllegalStateException("无法读取 cosmetics 目录：" + directory.getAbsolutePath());
+        List<File> files;
+        try (var walk = java.nio.file.Files.walk(directory.toPath())) {
+            files = walk.filter(java.nio.file.Files::isRegularFile).filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".yml"))
+                    .sorted().map(java.nio.file.Path::toFile).toList();
+        } catch (IOException error) {
+            throw new IllegalStateException("无法读取 cosmetics 目录：" + directory.getAbsolutePath(), error);
         }
-        Arrays.sort(files, Comparator.comparing(File::getName));
 
         List<CosmeticDefinition> definitions = new ArrayList<>();
         List<String> errors = new ArrayList<>();
@@ -104,10 +106,11 @@ public final class CatalogLoader {
         String category = requiredString(section, "category").toLowerCase(Locale.ROOT);
         int sortOrder = section.getInt("sort-order", 0);
 
-        ItemSpec icon = parseItem(requiredSection(section, "icon"), path + ".icon");
-        ItemSpec visual = parseItem(requiredSection(section, "visual-item"), path + ".visual-item");
+        boolean previewOnlyAllowed = target instanceof WeaponTarget weapon && weapon.itemScoped();
+        ItemSpec icon = parseItem(requiredSection(section, "icon"), path + ".icon", previewOnlyAllowed);
+        ItemSpec visual = parseItem(requiredSection(section, "visual-item"), path + ".visual-item", previewOnlyAllowed);
         ConfigurationSection actualSection = section.getConfigurationSection("actual-item");
-        ItemSpec actual = actualSection == null ? null : parseItem(actualSection, path + ".actual-item");
+        ItemSpec actual = actualSection == null ? null : parseItem(actualSection, path + ".actual-item", previewOnlyAllowed);
 
         VisualTransform transform = parseTransform(section.getConfigurationSection("transform"));
         Set<String> compatibleMaterials = parseCompatibleMaterials(section, target);
@@ -136,7 +139,7 @@ public final class CatalogLoader {
         );
     }
 
-    private ItemSpec parseItem(ConfigurationSection section, String path) {
+    private ItemSpec parseItem(ConfigurationSection section, String path, boolean previewOnlyAllowed) {
         ItemSourceType sourceType = parseEnum(
                 ItemSourceType.class,
                 section.getString("source", "VANILLA"),
@@ -170,7 +173,8 @@ public final class CatalogLoader {
                 flags,
                 text
         );
-        validateSource(spec, path);
+        // 传奇预选允许大厅服缺少模型来源；VANILLA 和配置格式仍严格校验。
+        if (!previewOnlyAllowed || sourceType == ItemSourceType.VANILLA) validateSource(spec, path);
         validateNamespacedKey(itemModel, path + ".item-model");
         validateNamespacedKey(tooltipStyle, path + ".tooltip-style");
         return spec;

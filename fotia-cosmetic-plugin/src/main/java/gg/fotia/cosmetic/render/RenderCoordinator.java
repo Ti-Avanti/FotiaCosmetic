@@ -168,6 +168,10 @@ public final class RenderCoordinator {
         }
         packetEquipment.publish(player, overrides, viewers);
     }
+    void movableHead(UUID playerId, org.bukkit.inventory.ItemStack fallback) {
+        Player player = Bukkit.getPlayer(playerId);
+        if (player != null) actualEquipment.releaseMovable(player, gg.fotia.cosmetic.api.model.CosmeticSlot.HEAD, fallback);
+    }
 
     private void addVirtualCosmetics(
             Player player,
@@ -188,8 +192,7 @@ public final class RenderCoordinator {
             if (mode != RenderMode.VIRTUAL) {
                 continue;
             }
-            String cosmeticId = profile.equippedCosmetics().get(slot);
-            Optional<CosmeticDefinition> definition = current.catalog().find(cosmeticId);
+            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, current);
             if (definition.isEmpty()) {
                 continue;
             }

@@ -25,11 +25,25 @@ public final class WeaponResolver {
         if (originalItem == null || originalItem.getType().isAir()) {
             return Optional.empty();
         }
+        String itemId = CustomWeaponData.id(originalItem);
+        // 实体武器交付后连普通皮肤也固定下来，拾取者的预选不能重涂别人的武器。
+        if (CustomWeaponData.appearanceLocked(originalItem)) return Optional.empty();
+        if (catalog.hasWeaponItem(itemId)) {
+            for (WeaponType type : WeaponType.values()) {
+                WeaponTarget target = new WeaponTarget(type, itemId);
+                var definition = catalog.find(profile.weaponSkin(target));
+                if (definition.isPresent() && definition.get().target().equals(target) && matches(definition.get(), originalItem.getType()))
+                    return Optional.of(new ResolvedWeapon(type, definition.get()));
+            }
+            // 已配置专属皮肤的传奇武器不使用普通材质分类的皮肤选择。
+            return Optional.empty();
+        }
         for (WeaponType weaponType : WeaponType.values()) {
             String cosmeticId = profile.selectedWeaponSkins().get(weaponType);
             Optional<CosmeticDefinition> definition = catalog.find(cosmeticId);
             if (definition.isEmpty()
                     || !(definition.get().target() instanceof WeaponTarget target)
+                    || target.itemScoped()
                     || target.weaponType() != weaponType
                     || !matches(definition.get(), originalItem.getType())) {
                 continue;

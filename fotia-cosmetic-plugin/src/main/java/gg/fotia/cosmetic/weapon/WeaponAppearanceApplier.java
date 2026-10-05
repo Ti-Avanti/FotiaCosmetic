@@ -2,6 +2,7 @@ package gg.fotia.cosmetic.weapon;
 
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.catalog.ItemSourceType;
+import gg.fotia.cosmetic.item.ItemTooltipAppearance;
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.inventory.ItemStack;
@@ -48,16 +49,15 @@ public final class WeaponAppearanceApplier {
                 || definition.visualItem().source() == ItemSourceType.CRAFTENGINE) {
             copiedTypes.add(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
         }
-        if (!definition.visualItem().flags().isEmpty()) {
-            copiedTypes.add(DataComponentTypes.HIDE_ADDITIONAL_TOOLTIP);
-            copiedTypes.add(DataComponentTypes.HIDE_TOOLTIP);
-        }
         for (DataComponentType type : copiedTypes) {
             if (!appearanceTemplate.hasData(type)) {
                 result.unsetData(type);
             }
         }
         result.copyDataFrom(appearanceTemplate, copiedTypes::contains);
+        if (!definition.visualItem().flags().isEmpty()) {
+            ItemTooltipAppearance.apply(result, appearanceTemplate, definition.visualItem().flags());
+        }
         result.setAmount(original.getAmount());
         return result;
     }
