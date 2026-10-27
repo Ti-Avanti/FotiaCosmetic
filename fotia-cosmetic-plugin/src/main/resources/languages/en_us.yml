@@ -132,3 +132,23 @@ skin-ownership:
   selected: "<!i><gold>Owned · Selected"
   open: "<!i><yellow>View skins"
   collection: "<!i><gray>Owned skins: {owned}/{total}"
+
+external-menu:
+  title: "<!i>Effects"
+  kill: "<!i>Kill effects"
+  teleport: "<!i>Teleport effects"
+  join: "<!i>Join effects"
+  respawn: "<!i>Respawn effects"
+  all: "<!i>All"
+  owned: "<!i>Owned"
+  all-qualities: "<!i>All qualities"
+  filter: "<!i>Show: {filter}"
+  quality-filter: "<!i>Quality: {quality}"
+  unavailable: "<!i>The effects menu is unavailable."
+  empty: "<!i>No effects match these filters"
+  no-quality: "<!i>Unrated"
+  unequip: "<!i>Unequip this effect type"
+  unequip-empty: "<!i>No effect equipped"
+
+fotiamodel:
+  error: '<!i><red>FotiaModel cosmetics: {reason}'

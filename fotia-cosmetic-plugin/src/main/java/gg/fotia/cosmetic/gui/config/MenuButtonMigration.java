@@ -19,6 +19,15 @@ public final class MenuButtonMigration {
                 yaml.load(path.toFile());
                 boolean changed = false;
                 if (file.equals("main.yml")) {
+                    if (!yaml.contains("buttons")) {
+                        yaml.createSection("buttons");
+                        yaml.setComments("buttons", List.of(
+                                "独立按钮：用一个未被 roles 使用的字符作为键，再放入 layout；不同字符可绑定同一 action。",
+                                "item 为共用外观；分类使用 selected/unselected，操作使用 enabled/disabled。",
+                                "外观继承顺序：原功能状态 → item → 当前状态。翻页等按钮可设置 hide-when-disabled。",
+                                "例如 a: {action: main-menu, item: {material: PAPER}}；将 layout 中一个 M 改为 a 即可。"));
+                        changed = true;
+                    }
                     for (String control : List.of("previous", "next", "category-previous", "category-next")) {
                         String key = "controls." + control + ".hide-when-disabled";
                         if (!yaml.contains(key)) {

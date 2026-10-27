@@ -40,6 +40,7 @@ class MenuButtonMigrationTest {
         assertEquals("DIAMOND", result.getString("main-menu.selected.material"));
         assertFalse(result.getBoolean("main-menu.selected.glow"));
         assertTrue(result.contains("main-menu.unselected"));
+        assertTrue(result.isConfigurationSection("buttons"));
         var legendaryResult = YamlConfiguration.loadConfiguration(menus.resolve("legendary.yml").toFile());
         assertFalse(legendaryResult.getBoolean("weapons.lava_sword.selected.glow"));
         assertFalse(legendaryResult.getBoolean("weapons.lava_sword.unselected.glow"));

@@ -15,6 +15,8 @@ final class CosmeticMenuData {
 
     static List<Category> categories(ContentSnapshot c, MenuView view) {
         return switch (view) {
+            case EFFECTS -> c.menu().external().categories().values().stream()
+                    .map(v -> new Category(v.id(), null, v.selected(), v.unselected())).toList();
             case MAIN -> c.menu().categories().values().stream()
                     .map(v -> new Category(v.id(), CosmeticTargets.parse(v.target()), v.selected(), v.unselected())).toList();
             case WEAPONS -> c.weaponMenu().weaponTabs().values().stream()
@@ -40,6 +42,7 @@ final class CosmeticMenuData {
 
     static MenuState select(MenuState state, String category) {
         return switch (state.view()) {
+            case EFFECTS -> state.withExternal(new ExternalMenuState(category, state.external().ownedOnly(), "")).withPage(0);
             case MAIN -> state.withCategory(category);
             case WEAPONS -> state.withWeapon(WeaponType.valueOf(category.toUpperCase(java.util.Locale.ROOT)));
             case LEGENDARY -> state.withLegendary(category);
@@ -50,6 +53,7 @@ final class CosmeticMenuData {
         CosmeticTarget target = state.target(c);
         if (target == null) return List.of();
         boolean showUnowned = switch (state.view()) {
+            case EFFECTS -> false;
             case MAIN -> c.menu().showUnowned();
             case WEAPONS -> c.weaponMenu().showUnowned();
             case LEGENDARY -> true;

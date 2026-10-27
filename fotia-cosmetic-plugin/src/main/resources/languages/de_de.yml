@@ -132,3 +132,23 @@ skin-ownership:
   selected: "<!i><gold>Im Besitz · Ausgewählt"
   open: "<!i><yellow>Skins ansehen"
   collection: "<!i><gray>Skins im Besitz: {owned}/{total}"
+
+external-menu:
+  title: "<!i>Effekte"
+  kill: "<!i>Abschuss"
+  teleport: "<!i>Teleportation"
+  join: "<!i>Beitritt"
+  respawn: "<!i>Wiederbelebung"
+  all: "<!i>Alle"
+  owned: "<!i>Im Besitz"
+  all-qualities: "<!i>Alle Qualitäten"
+  filter: "<!i>Anzeigen: {filter}"
+  quality-filter: "<!i>Qualität: {quality}"
+  unavailable: "<!i>Das Effektmenü ist nicht verfügbar."
+  empty: "<!i>Keine passenden Effekte"
+  no-quality: "<!i>Ohne Qualität"
+  unequip: "<!i>Effekt dieser Kategorie ablegen"
+  unequip-empty: "<!i>Kein Effekt ausgerüstet"
+
+fotiamodel:
+  error: '<!i><red>FotiaModel-Kosmetik: {reason}'

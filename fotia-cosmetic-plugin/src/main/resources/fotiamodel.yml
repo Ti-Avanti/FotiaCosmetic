@@ -1,0 +1,26 @@
+# 可选的 FotiaModel 原生模型显示；未安装 FotiaModel 时不影响原有物品时装。
+# 将 display-rules.yml 中对应身体部位设为 FOTIAMODEL 后使用此映射。
+# ACTUAL/VIRTUAL/HIDDEN 规则保持原行为，武器仍使用原有物品皮肤系统。
+enabled: true
+# 只同步选中时装与观察者；骨骼和动作由客户端逐帧渲染。
+update-ticks: 10
+# 相对 FotiaCosmetic 数据目录；自动创建并注册到 FotiaModel/BC 资源分发。
+models-directory: models
+cosmetics: {}
+
+# 映射键必须是已有 cosmetics/*.yml 的时装 ID；允许一个时装由多个模型部件组成。
+# 同一锚点可装多个部件，例如胸甲和背部挂件不会相互覆盖。
+# cosmetics:
+#   your_back_cosmetic:
+#     parts:
+#       wings:
+#         model: your_wings_model
+#         anchor: BODY
+#         offset: [0, 0, 0.2]
+#         rotation: [0, 0, 0]
+#         scale: 1
+#         animation: idle
+#         loop: true
+#         speed: 1
+# 锚点：HEAD、BODY、LEFT_ARM、RIGHT_ARM、LEFT_LEG、RIGHT_LEG。
+# offset 单位为方块，rotation 为 XYZ 角度；真实物品栏和时装拥有记录保持不变。

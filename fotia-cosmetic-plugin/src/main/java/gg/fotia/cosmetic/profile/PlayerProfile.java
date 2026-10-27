@@ -20,6 +20,7 @@ public final class PlayerProfile {
     private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
     private final Map<String, String> itemWeaponSkins = new HashMap<>();
     private ProfileData savedData;
+    private final Map<String, Long> externalOwnership = new HashMap<>();
 
     public PlayerProfile(ProfileData data) {
         this.playerId = data.playerId();
@@ -32,7 +33,8 @@ public final class PlayerProfile {
 
     public boolean owns(String cosmeticId) {
         Long expiresAt = ownershipExpirations.get(cosmeticId);
-        return expiresAt != null && (expiresAt == 0L || expiresAt > System.currentTimeMillis());
+        return expiresAt != null && (expiresAt == 0L || expiresAt > System.currentTimeMillis())
+                || externalOwnership.containsKey(cosmeticId) && (externalOwnership.get(cosmeticId) == 0L || externalOwnership.get(cosmeticId) > System.currentTimeMillis());
     }
 
     public boolean grant(String cosmeticId, long expiresAt) {
@@ -62,6 +64,7 @@ public final class PlayerProfile {
 
     public boolean revoke(String cosmeticId) {
         boolean changed = ownershipExpirations.remove(cosmeticId) != null;
+        if (owns(cosmeticId)) return changed;
         equipped.values().removeIf(cosmeticId::equals);
         weaponSkins.values().removeIf(cosmeticId::equals);
         itemWeaponSkins.values().removeIf(cosmeticId::equals);
@@ -71,15 +74,16 @@ public final class PlayerProfile {
     public List<String> expiredCosmetics(long now) {
         List<String> expired = new ArrayList<>();
         ownershipExpirations.forEach((cosmeticId, expiresAt) -> {
-            if (expiresAt > 0L && expiresAt <= now) {
+            if (expiresAt > 0L && expiresAt <= now && !owns(cosmeticId)) {
                 expired.add(cosmeticId);
             }
         });
+        externalOwnership.forEach((id, expiry) -> { if (expiry > 0 && expiry <= now && !owns(id) && !expired.contains(id)) expired.add(id); });
         return List.copyOf(expired);
     }
 
     public long expirationEpochMillis(String cosmeticId) {
-        return ownershipExpirations.getOrDefault(cosmeticId, 0L);
+        return data().effectiveOwnership().getOrDefault(cosmeticId, 0L);
     }
 
     public String equipped(CosmeticSlot slot) {
@@ -128,8 +132,15 @@ public final class PlayerProfile {
 
     public Map<String, String> selectedItemWeaponSkins() { return Map.copyOf(itemWeaponSkins); }
 
+    public void externalOwnership(Map<String, Long> values) {
+        externalOwnership.clear(); externalOwnership.putAll(values);
+        equipped.values().removeIf(id -> !owns(id));
+        weaponSkins.values().removeIf(id -> !owns(id));
+        itemWeaponSkins.values().removeIf(id -> !owns(id));
+    }
+
     public ProfileData data() {
-        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership);
     }
 
     public boolean dirty() {
@@ -148,7 +159,8 @@ public final class PlayerProfile {
                 && ownershipExpirations.equals(data.ownershipExpirations())
                 && equipped.equals(data.equippedCosmetics())
                 && weaponSkins.equals(data.selectedWeaponSkins())
-                && itemWeaponSkins.equals(data.selectedItemWeaponSkins());
+                && itemWeaponSkins.equals(data.selectedItemWeaponSkins())
+                && externalOwnership.equals(data.externalOwnership());
     }
 
     public PlayerCosmeticSnapshot snapshot() {
@@ -159,6 +171,8 @@ public final class PlayerProfile {
         if (!playerId.equals(data.playerId())) {
             throw new IllegalArgumentException("不能用其他玩家的资料替换当前资料");
         }
+        externalOwnership.clear();
+        externalOwnership.putAll(data.externalOwnership());
         ownershipExpirations.clear();
         ownershipExpirations.putAll(data.ownershipExpirations());
         equipped.clear();

@@ -19,3 +19,21 @@ replay_pid*
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# 本地构建产物、开发缓存与环境配置
+/.codegraph/
+/.omx/
+/.codex/
+/.gradle/
+/runtime/
+/runtime-*/
+/dist/
+**/build/
+**/node_modules/
+*.class
+.env
+.env.*
+!.env.example
+!.env.template
+/nul
+/_nul

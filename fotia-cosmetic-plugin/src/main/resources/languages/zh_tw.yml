@@ -131,3 +131,23 @@ skin-ownership:
   selected: "<!i><gold>已擁有 · 使用中"
   open: "<!i><yellow>點擊查看皮膚"
   collection: "<!i><gray>已擁有 {owned}/{total} 款皮膚"
+
+external-menu:
+  title: "<!i>特效"
+  kill: "<!i>擊殺特效"
+  teleport: "<!i>傳送特效"
+  join: "<!i>進服特效"
+  respawn: "<!i>復活特效"
+  all: "<!i>全部"
+  owned: "<!i>已擁有"
+  all-qualities: "<!i>全部品質"
+  filter: "<!i>顯示：{filter}"
+  quality-filter: "<!i>品質：{quality}"
+  unavailable: "<!i>特效選單暫時無法使用。"
+  empty: "<!i>目前篩選條件下沒有特效"
+  no-quality: "<!i>無品質"
+  unequip: "<!i>卸下此分類特效"
+  unequip-empty: "<!i>此分類未裝備特效"
+
+fotiamodel:
+  error: '<!i><red>FotiaModel 時裝顯示異常：{reason}'

@@ -90,7 +90,9 @@ public final class DisplayPolicyLoader {
         if (weaponSection != null) {
             for (String key : weaponSection.getKeys(false)) {
                 WeaponType weaponType = parseEnum(WeaponType.class, key, path + ".weapons." + key);
-                weapons.put(weaponType, parseMode(weaponSection.getString(key), path + ".weapons." + key));
+                RenderMode mode = parseMode(weaponSection.getString(key), path + ".weapons." + key);
+                if (mode == RenderMode.FOTIAMODEL) throw new IllegalArgumentException(path + ".weapons." + key + "：FOTIAMODEL 仅用于身体时装部位，武器继续使用物品皮肤");
+                weapons.put(weaponType, mode);
             }
         }
         return new PolicyLayer(slots, weapons);
@@ -98,7 +100,7 @@ public final class DisplayPolicyLoader {
 
     private RenderMode parseMode(String raw, String path) {
         if (raw == null) {
-            throw new IllegalArgumentException(path + " 必须是 ACTUAL、VIRTUAL 或 HIDDEN");
+            throw new IllegalArgumentException(path + " 必须是 ACTUAL、VIRTUAL、FOTIAMODEL 或 HIDDEN");
         }
         return parseEnum(RenderMode.class, raw, path);
     }

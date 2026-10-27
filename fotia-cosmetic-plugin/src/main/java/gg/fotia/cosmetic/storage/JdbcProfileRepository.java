@@ -37,6 +37,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
     private final ExecutorService executor;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final SerialOperationQueue<UUID> playerOperations = new SerialOperationQueue<>();
+    private final gg.fotia.basictool.bridge.storage.SourceEntitlements levelRewards = new gg.fotia.basictool.bridge.storage.SourceEntitlements("fc_level_rewards");
     private final ProfileDeltaWriter deltaWriter = new ProfileDeltaWriter();
     private volatile HikariDataSource dataSource;
     private volatile CompletableFuture<Void> initialization;
@@ -59,6 +60,8 @@ public final class JdbcProfileRepository implements ProfileRepository {
             HikariDataSource created = new HikariDataSource(createHikariConfig());
             try {
                 migrate(created);
+                try (var connection = created.getConnection()) { levelRewards.initialize(connection); }
+                catch (SQLException error) { throw databaseFailure("初始化等级奖励", error); }
                 dataSource = created;
                 return null;
             } catch (RuntimeException | Error throwable) {
@@ -109,14 +112,36 @@ public final class JdbcProfileRepository implements ProfileRepository {
         return future.whenComplete((ignored, throwable) -> executor.shutdown());
     }
 
+    @Override
+    public CompletableFuture<Void> applyLevelReward(UUID player, String source, String resource, long expires, long version, boolean revoke) {
+        return playerOperations.submit(player, () -> afterInitialization(() -> {
+            try (var connection = requireDataSource().getConnection()) {
+                connection.setAutoCommit(false);
+                try { levelRewards.apply(connection, player, source, resource, expires, version, revoke); connection.commit(); }
+                catch (SQLException | RuntimeException error) { connection.rollback(); throw error; }
+            } catch (SQLException error) { throw databaseFailure("更新等级奖励", error); }
+            return null;
+        }));
+    }
+
+    @Override
+    public CompletableFuture<Map<String, Long>> levelRewards(UUID player) {
+        return afterInitialization(() -> {
+            try (var connection = requireDataSource().getConnection()) { return levelRewards.active(connection, player); }
+            catch (SQLException error) { throw databaseFailure("读取等级奖励", error); }
+        });
+    }
+
     private ProfileData loadBlocking(UUID playerId) {
         Map<String, Long> ownershipExpirations = new HashMap<>();
         EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
         EnumMap<WeaponType, String> weapons = new EnumMap<>(WeaponType.class);
         Map<String, String> itemWeapons = new HashMap<>();
         String uuid = playerId.toString();
+        Map<String, Long> external = new HashMap<>();
 
         try (Connection connection = requireDataSource().getConnection()) {
+            external.putAll(levelRewards.active(connection, playerId));
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT cosmetic_id, expires_at FROM fc_owned_cosmetics WHERE player_uuid = ?"
             )) {
@@ -151,7 +176,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
         } catch (SQLException exception) {
             throw databaseFailure("读取玩家资料", exception);
         }
-        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external);
     }
 
     private void saveBlocking(ProfileData profile) {

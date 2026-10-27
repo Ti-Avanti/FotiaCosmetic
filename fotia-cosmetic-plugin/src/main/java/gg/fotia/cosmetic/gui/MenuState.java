@@ -12,7 +12,8 @@ public record MenuState(
         WeaponType weaponType,
         int page,
         int weaponTypePage,
-        String legendaryId
+        String legendaryId,
+        ExternalMenuState external
 ) {
     public MenuState {
         if (view == null) {
@@ -28,6 +29,11 @@ public record MenuState(
             weaponType = WeaponType.SWORD;
         }
         legendaryId = legendaryId == null ? "" : legendaryId;
+        external = external == null ? ExternalMenuState.empty() : external;
+    }
+
+    public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page, int categoryPage, String legendaryId) {
+        this(view, categoryId, weaponType, page, categoryPage, legendaryId, ExternalMenuState.empty());
     }
 
     public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page, int categoryPage) {
@@ -43,6 +49,7 @@ public record MenuState(
     }
 
     public CosmeticTarget target(MenuConfig config) {
+        if (view == MenuView.EFFECTS) return null;
         if (view == MenuView.WEAPONS) {
             return new WeaponTarget(weaponType);
         }
@@ -69,6 +76,7 @@ public record MenuState(
             case MAIN -> categoryId;
             case WEAPONS -> weaponType.name().toLowerCase(java.util.Locale.ROOT);
             case LEGENDARY -> legendaryId;
+            case EFFECTS -> external.category();
         };
     }
 
@@ -85,11 +93,11 @@ public record MenuState(
     }
 
     public MenuState withSection(MenuView section) {
-        return new MenuState(section, categoryId, weaponType, 0, 0, legendaryId);
+        return new MenuState(section, categoryId, weaponType, 0, 0, legendaryId, external);
     }
 
     public MenuState withCategoryPage(int value) {
-        return new MenuState(view, categoryId, weaponType, page, value, legendaryId);
+        return new MenuState(view, categoryId, weaponType, page, value, legendaryId, external);
     }
 
     public boolean weapons(MenuConfig config) {
@@ -109,7 +117,11 @@ public record MenuState(
     }
 
     public MenuState withPage(int page) {
-        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId);
+        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external);
+    }
+
+    public MenuState withExternal(ExternalMenuState value) {
+        return new MenuState(MenuView.EFFECTS, categoryId, weaponType, page, weaponTypePage, legendaryId, value);
     }
 
     public MenuState withWeaponTypePage(int weaponTypePage, WeaponType weaponType) {

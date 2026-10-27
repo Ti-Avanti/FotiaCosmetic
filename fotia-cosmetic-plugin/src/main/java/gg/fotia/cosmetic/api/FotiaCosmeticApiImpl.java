@@ -43,6 +43,12 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
         this.refresher.set(refresher == null ? ignored -> { } : refresher);
     }
     public void setMenus(gg.fotia.cosmetic.gui.CosmeticMenuService menus) { this.menus = menus; }
+    @Override public AutoCloseable registerMenuProvider(org.bukkit.plugin.Plugin owner, gg.fotia.cosmetic.api.menu.ExternalMenuProvider provider) {
+        return menus.external().register(owner, provider);
+    }
+    @Override public boolean openExternalMenu(org.bukkit.entity.Player player, String provider, String category) {
+        return menus.openExternal(player, provider, category);
+    }
     @Override public void openLegendaryMenu(org.bukkit.entity.Player player, String itemId) {
         if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("菜单必须在主线程打开");
         menus.openLegendary(player, itemId);

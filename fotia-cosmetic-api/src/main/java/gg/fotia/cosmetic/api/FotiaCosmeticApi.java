@@ -14,6 +14,12 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public interface FotiaCosmeticApi {
+    /** 主线程注册菜单提供器；关闭句柄时撤销分类及其变更监听。 */
+    AutoCloseable registerMenuProvider(org.bukkit.plugin.Plugin owner, gg.fotia.cosmetic.api.menu.ExternalMenuProvider provider);
+
+    /** 主线程定位统一菜单的外部分类；未接入时返回 false，权限拒绝时不会回退绕过。 */
+    boolean openExternalMenu(org.bukkit.entity.Player player, String providerId, String category);
+
     /** 主线程打开统一菜单的传奇分类；itemId 为空时使用首个分类。 */
     void openLegendaryMenu(org.bukkit.entity.Player player, String itemId);
 

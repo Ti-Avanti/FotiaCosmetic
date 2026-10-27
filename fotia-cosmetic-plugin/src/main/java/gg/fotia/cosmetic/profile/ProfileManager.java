@@ -53,6 +53,7 @@ public final class ProfileManager {
     private BukkitTask autosaveTask;
     private BukkitTask autosaveBatchTask;
     private BukkitTask expirationTask;
+    private final java.util.Set<UUID> rewardLoads = new java.util.HashSet<>();
 
     public ProfileManager(
             Plugin plugin,
@@ -84,6 +85,25 @@ public final class ProfileManager {
             }
         }));
         return initialization;
+    }
+
+    public CompletableFuture<Void> applyLevelReward(UUID player, String source, String resource, long expires, long version, boolean revoke) {
+        return repository.applyLevelReward(player, source, resource, expires, version, revoke)
+                .thenCompose(v -> refreshLevelRewards(player));
+    }
+
+    private CompletableFuture<Void> refreshLevelRewards(UUID player) {
+        return repository.levelRewards(player).thenCompose(values -> mainThread.run(() -> {
+            PlayerProfile profile = onlineProfiles.get(player);
+            if (profile == null) return;
+            var before = profile.snapshot();
+            profile.externalOwnership(values);
+            var after = profile.snapshot();
+            if (!after.equals(before)) {
+                publishedSnapshots.put(player, after);
+                changeListener.accept(player);
+            }
+        }));
     }
 
     public boolean ready() {
@@ -126,6 +146,11 @@ public final class ProfileManager {
         if (online != null) {
             return CompletableFuture.completedFuture(online);
         }
+        return repository.load(playerId).thenApply(ProfileData::snapshot);
+    }
+
+    /** 发奖判重读取持久拥有记录，避免另一子服刚发放后本地展示缓存尚未更新。 */
+    public CompletableFuture<PlayerCosmeticSnapshot> loadOwnershipSnapshot(UUID playerId) {
         return repository.load(playerId).thenApply(ProfileData::snapshot);
     }
 
@@ -303,6 +328,8 @@ public final class ProfileManager {
         expirationTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             long now = System.currentTimeMillis();
             for (PlayerProfile profile : onlineProfiles.values()) {
+                UUID player = profile.playerId();
+                if (rewardLoads.add(player)) refreshLevelRewards(player).whenComplete((v, error) -> mainThread.run(() -> rewardLoads.remove(player)));
                 for (String cosmeticId : profile.expiredCosmetics(now)) {
                     expirationListener.accept(profile.playerId(), cosmeticId);
                 }

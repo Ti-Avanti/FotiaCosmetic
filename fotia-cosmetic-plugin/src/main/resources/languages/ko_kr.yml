@@ -133,3 +133,23 @@ skin-ownership:
   selected: "<!i><gold>보유 중 · 선택됨"
   open: "<!i><yellow>스킨 보기"
   collection: "<!i><gray>보유 스킨: {owned}/{total}"
+
+external-menu:
+  title: "<!i>효과"
+  kill: "<!i>처치 효과"
+  teleport: "<!i>순간이동 효과"
+  join: "<!i>접속 효과"
+  respawn: "<!i>부활 효과"
+  all: "<!i>전체"
+  owned: "<!i>보유"
+  all-qualities: "<!i>모든 품질"
+  filter: "<!i>표시: {filter}"
+  quality-filter: "<!i>품질: {quality}"
+  unavailable: "<!i>효과 메뉴를 사용할 수 없습니다."
+  empty: "<!i>조건에 맞는 효과가 없습니다"
+  no-quality: "<!i>품질 없음"
+  unequip: "<!i>현재 분류 효과 해제"
+  unequip-empty: "<!i>장착된 효과 없음"
+
+fotiamodel:
+  error: '<!i><red>FotiaModel 치장 오류: {reason}'

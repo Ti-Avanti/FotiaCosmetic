@@ -46,6 +46,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public final class FotiaCosmeticPlugin extends JavaPlugin {
+    private AutoCloseable levelRewards;
+
     private final RuntimeState runtimeState = new RuntimeState();
 
     private volatile PluginSettings settings;
@@ -63,6 +65,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
     private WeaponManager weapons;
     private TridentSkinManager tridents;
     private AccessoryManager accessories;
+    private gg.fotia.cosmetic.integration.model.ModelCosmetics modelCosmetics;
 
     @Override
     public void onEnable() {
@@ -105,6 +108,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     )
             );
             api = new FotiaCosmeticApiImpl(() -> content, profiles, mutations);
+            if (getServer().getPluginManager().isPluginEnabled("BasicTool")) levelRewards = gg.fotia.cosmetic.integration.LevelRewards.register(api, profiles);
             actualEquipment = new ActualEquipmentManager(new ActualItemCodec(keys));
             ViewerResolver viewerResolver = new ViewerResolver();
             renders = new RenderCoordinator(
@@ -142,9 +146,13 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     new VirtualAccessoryRenderer(viewerResolver)
             );
             accessories.start();
+            if (getServer().getPluginManager().isPluginEnabled("FotiaModel")) {
+                modelCosmetics = new gg.fotia.cosmetic.integration.model.FotiaModelCosmetics(this, () -> content, profiles, viewerResolver);
+            }
             java.util.function.Consumer<java.util.UUID> fullRefresh = playerId -> {
                 renders.refresh(playerId);
                 accessories.refresh(playerId);
+                if (modelCosmetics != null) modelCosmetics.refresh(playerId);
             };
             profiles.setChangeListener(fullRefresh);
             api.setRefresher(fullRefresh);
@@ -199,6 +207,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (modelCosmetics != null) modelCosmetics.close();
+        if (levelRewards != null) try { levelRewards.close(); } catch (Exception error) { getLogger().warning(error.getClass().getSimpleName()); }
         if (menus != null) menus.close();
         if (nickChanges != null) {
             try { nickChanges.close(); } catch (Exception error) { getLogger().warning("取消昵称外观监听失败: " + error.getMessage()); }
@@ -273,7 +283,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
         ContentSnapshot reloadedContent = new ContentLoader(this).load(reloadedSettings);
         settings = reloadedSettings;
         content = reloadedContent;
-        if (menus != null) menus.close();
+        if (modelCosmetics != null) modelCosmetics.reload();
+        if (menus != null) menus.resetViews();
         for (org.bukkit.entity.Player player : Bukkit.getOnlinePlayers()) {
             if (player.getOpenInventory().getTopInventory().getHolder()
                     instanceof gg.fotia.cosmetic.gui.CosmeticMenuHolder) {

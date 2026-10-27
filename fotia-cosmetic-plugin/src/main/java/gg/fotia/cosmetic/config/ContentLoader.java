@@ -118,6 +118,18 @@ public final class ContentLoader {
             validateTemplateKeys(locales, category.unselected(), "categories." + category.id() + ".unselected");
         }
         validateTabKeys(locales, menu.weaponMenu(), "weapon-menu");
+        menu.external().categories().forEach((id, category) -> {
+            validateTemplateKeys(locales, category.selected(), "external-menu.categories." + id + ".selected");
+            validateTemplateKeys(locales, category.unselected(), "external-menu.categories." + id + ".unselected");
+        });
+        if (menu.external().enabled()) {
+            validateTemplateKeys(locales, menu.external().unavailable(), "external-menu.unavailable");
+            validateTemplateKeys(locales, menu.external().empty(), "external-menu.empty");
+        }
+        for (var button : menu.buttons()) {
+            validateTemplateKeys(locales, button.main().active(), "buttons." + button.symbol());
+            validateTemplateKeys(locales, button.main().inactive(), "buttons." + button.symbol());
+        }
         menu.cosmeticStates().forEach((state, template) ->
                 validateTemplateKeys(locales, template, "cosmetic-states." + state)
         );

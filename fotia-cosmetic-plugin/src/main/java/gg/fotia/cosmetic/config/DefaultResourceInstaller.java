@@ -9,6 +9,7 @@ import java.util.Objects;
 public final class DefaultResourceInstaller {
     private static final List<String> RESOURCES = List.of(
             "display-rules.yml",
+            "fotiamodel.yml",
             "futureui-preview.yml",
             "default-cosmetics.yml",
             "cosmetics/default.yml",
@@ -57,6 +58,7 @@ public final class DefaultResourceInstaller {
         gg.fotia.cosmetic.gui.config.MenuLayoutMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuVisibilityMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuButtonMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.ExternalMenuMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuMaterialMigration.migrate(plugin);
     }
 }

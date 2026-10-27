@@ -29,8 +29,8 @@ class MenuLayoutMigrationTest {
         MenuLayoutMigration.migrate(plugin);
         var migrated = YamlConfiguration.loadConfiguration(file.toFile());
         assertEquals(3, migrated.getInt("menu-version"));
-        assertEquals("MMMWWWGGG", migrated.getStringList("layout").getFirst());
-        assertEquals("PB..U...N", migrated.getStringList("layout").getLast());
+        assertEquals("MMWW.GGEE", migrated.getStringList("layout").getFirst());
+        assertEquals("PBFQU...N", migrated.getStringList("layout").getLast());
         assertEquals("futureui", migrated.getString("ui-engine"));
         assertEquals("<!i>自定义武器入口", migrated.getString("weapon-menu.item.name"));
         assertEquals("recipe", migrated.getString("controls.back.action.command"));

@@ -132,3 +132,23 @@ skin-ownership:
   selected: "<!i><gold>所有済み · 選択中"
   open: "<!i><yellow>スキンを見る"
   collection: "<!i><gray>所有スキン：{owned}/{total}"
+
+external-menu:
+  title: "<!i>エフェクト"
+  kill: "<!i>キル"
+  teleport: "<!i>テレポート"
+  join: "<!i>ログイン"
+  respawn: "<!i>リスポーン"
+  all: "<!i>すべて"
+  owned: "<!i>所有済み"
+  all-qualities: "<!i>すべての品質"
+  filter: "<!i>表示: {filter}"
+  quality-filter: "<!i>品質: {quality}"
+  unavailable: "<!i>エフェクトメニューは利用できません。"
+  empty: "<!i>条件に一致するエフェクトはありません"
+  no-quality: "<!i>品質なし"
+  unequip: "<!i>この種類のエフェクトを解除"
+  unequip-empty: "<!i>エフェクト未装備"
+
+fotiamodel:
+  error: '<!i><red>FotiaModel コスメティック: {reason}'

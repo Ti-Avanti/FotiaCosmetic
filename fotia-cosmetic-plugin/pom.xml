@@ -12,6 +12,8 @@
     <name>FotiaCosmetic Plugin</name>
 
     <dependencies>
+        <dependency><groupId>gg.fotia.fotiamodel</groupId><artifactId>fotiamodel-api</artifactId><version>1.0.0-SNAPSHOT</version><scope>provided</scope></dependency>
+        <dependency><groupId>gg.fotia</groupId><artifactId>basictool-common</artifactId><version>1.0.0-SNAPSHOT</version><scope>provided</scope></dependency>
         <dependency><groupId>gg.fotia</groupId><artifactId>FutureUI</artifactId><version>beta</version><scope>provided</scope></dependency>
         <dependency>
             <groupId>gg.fotia</groupId>
@@ -56,6 +58,7 @@
     <build>
         <finalName>FotiaCosmetic-${project.version}</finalName>
         <plugins>
+<plugin><groupId>org.apache.maven.plugins</groupId><artifactId>maven-dependency-plugin</artifactId><version>3.8.1</version><executions><execution><id>level-reward-storage</id><phase>process-classes</phase><goals><goal>unpack</goal></goals><configuration><artifactItems><artifactItem><groupId>gg.fotia</groupId><artifactId>basictool-bridge</artifactId><version>1.0.0-SNAPSHOT</version><outputDirectory>${project.build.outputDirectory}</outputDirectory><includes>gg/fotia/basictool/bridge/storage/**</includes></artifactItem></artifactItems></configuration></execution></executions></plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

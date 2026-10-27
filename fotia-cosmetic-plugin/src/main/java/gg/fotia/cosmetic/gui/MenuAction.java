@@ -4,6 +4,10 @@ import gg.fotia.cosmetic.api.model.WeaponType;
 
 public sealed interface MenuAction permits
         MenuAction.SelectSection,
+        MenuAction.SelectExternalCategory,
+        MenuAction.SelectExternal,
+        MenuAction.OwnedFilter,
+        MenuAction.QualityFilter,
         MenuAction.SelectLegendary,
         MenuAction.SelectCategory,
         MenuAction.SelectWeapon,
@@ -19,6 +23,10 @@ public sealed interface MenuAction permits
         MenuAction.Close {
 
     record SelectSection(MenuView view) implements MenuAction {}
+    record SelectExternalCategory(String id) implements MenuAction {}
+    record SelectExternal(String id) implements MenuAction {}
+    record OwnedFilter() implements MenuAction {}
+    record QualityFilter() implements MenuAction {}
     record SelectLegendary(String itemId) implements MenuAction {}
 
     record SelectCategory(String categoryId) implements MenuAction {

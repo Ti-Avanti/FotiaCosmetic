@@ -133,3 +133,23 @@ skin-ownership:
   selected: "<!i><gold>Possédé · Sélectionné"
   open: "<!i><yellow>Voir les apparences"
   collection: "<!i><gray>Apparences possédées : {owned}/{total}"
+
+external-menu:
+  title: "<!i>Effets"
+  kill: "<!i>Élimination"
+  teleport: "<!i>Téléportation"
+  join: "<!i>Connexion"
+  respawn: "<!i>Réapparition"
+  all: "<!i>Tous"
+  owned: "<!i>Possédés"
+  all-qualities: "<!i>Toutes qualités"
+  filter: "<!i>Afficher : {filter}"
+  quality-filter: "<!i>Qualité : {quality}"
+  unavailable: "<!i>Le menu des effets est indisponible."
+  empty: "<!i>Aucun effet correspondant"
+  no-quality: "<!i>Sans qualité"
+  unequip: "<!i>Retirer cet effet"
+  unequip-empty: "<!i>Aucun effet équipé"
+
+fotiamodel:
+  error: '<!i><red>Cosmétiques FotiaModel : {reason}'

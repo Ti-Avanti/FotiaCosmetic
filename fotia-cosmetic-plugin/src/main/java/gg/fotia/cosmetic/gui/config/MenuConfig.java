@@ -16,12 +16,29 @@ public record MenuConfig(
         Filler filler,
         MenuUiOptions ui,
         MenuNavigation navigation,
-        boolean showUnowned
+        boolean showUnowned,
+        List<MenuButtonDefinition> buttons,
+        ExternalMenuConfig external
 ) {
     public MenuConfig {
         contentSlots = List.copyOf(contentSlots);
         categories = Collections.unmodifiableMap(new LinkedHashMap<>(categories));
         cosmeticStates = Collections.unmodifiableMap(new LinkedHashMap<>(cosmeticStates));
+        buttons = List.copyOf(buttons);
+        external = external == null ? ExternalMenuConfig.disabled() : external;
+    }
+
+    public MenuConfig(String titleKey, int rows, List<Integer> contentSlots, Map<String, Category> categories,
+                      Tab weaponMenu, Map<String, MenuItemTemplate> cosmeticStates, Controls controls,
+                      Filler filler, MenuUiOptions ui, MenuNavigation navigation, boolean showUnowned, List<MenuButtonDefinition> buttons) {
+        this(titleKey, rows, contentSlots, categories, weaponMenu, cosmeticStates, controls, filler, ui, navigation, showUnowned, buttons, ExternalMenuConfig.disabled());
+    }
+
+    public MenuConfig(String titleKey, int rows, List<Integer> contentSlots, Map<String, Category> categories,
+                      Tab weaponMenu, Map<String, MenuItemTemplate> cosmeticStates, Controls controls,
+                      Filler filler, MenuUiOptions ui, MenuNavigation navigation, boolean showUnowned) {
+        this(titleKey, rows, contentSlots, categories, weaponMenu, cosmeticStates, controls,
+                filler, ui, navigation, showUnowned, List.of());
     }
 
     public MenuConfig(String titleKey, int rows, List<Integer> contentSlots, Map<String, Category> categories,

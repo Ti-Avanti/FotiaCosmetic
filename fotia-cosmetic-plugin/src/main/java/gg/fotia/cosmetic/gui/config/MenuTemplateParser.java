@@ -101,6 +101,25 @@ final class MenuTemplateParser {
         return parse(merged, true);
     }
 
+    /** 原功能状态 → 实例公共外观 → 实例状态；每层的材质和文本别名一起覆盖。 */
+    MenuItemTemplate layered(String path, Boolean defaultGlow, ConfigurationSection... layers) {
+        var merged = new org.bukkit.configuration.file.YamlConfiguration().createSection(path);
+        for (ConfigurationSection layer : layers) {
+            if (layer == null) continue;
+            if (layer.contains("material") && !layer.contains("id")) merged.set("id", null);
+            if (layer.contains("id") && !layer.contains("material")) merged.set("material", null);
+            if ((layer.contains("id") || layer.contains("material") || layer.contains("source"))
+                    && !layer.contains("fallback-material")) merged.set("fallback-material", null);
+            if (layer.contains("name") && !layer.contains("name-key")) merged.set("name-key", null);
+            if (layer.contains("name-key") && !layer.contains("name")) merged.set("name", null);
+            if (layer.contains("lore") && !layer.contains("lore-keys")) merged.set("lore-keys", null);
+            if (layer.contains("lore-keys") && !layer.contains("lore")) merged.set("lore", null);
+            copy(layer, merged);
+        }
+        if (defaultGlow != null && !merged.contains("glow")) merged.set("glow", defaultGlow);
+        return parse(merged, true);
+    }
+
     private void copy(ConfigurationSection from, ConfigurationSection to) {
         if (from == null) return;
         for (String key : from.getKeys(true))

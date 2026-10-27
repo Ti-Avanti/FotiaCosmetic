@@ -40,7 +40,7 @@ public final class CosmeticMenuListener implements Listener {
         if (action == null || coolingDown(player.getUniqueId())) {
             return;
         }
-        menus.handle(player, holder, action);
+        menus.handle(player, holder, action, event.getClick());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

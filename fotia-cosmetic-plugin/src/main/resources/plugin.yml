@@ -7,6 +7,7 @@ description: 可配置、可跨服持久化的 Paper 时装与武器皮肤系统
 depend:
   - packetevents
 softdepend:
+  - FotiaModel
   - FutureUI
   - BasicTool
   - FotiaTranslator

@@ -81,9 +81,9 @@ class MenuConfigResourceTest {
 
         assertEquals(54, menu.size());
         assertEquals(7, menu.categories().size());
-        assertEquals(List.of(3, 4, 5), menu.weaponMenu().slots());
-        assertEquals(List.of(0, 1, 2), menu.navigation().main().slots());
-        assertEquals(List.of(6, 7, 8), menu.navigation().legendary().slots());
+        assertEquals(List.of(2, 3), menu.weaponMenu().slots());
+        assertEquals(List.of(0, 1), menu.navigation().main().slots());
+        assertEquals(List.of(5, 6), menu.navigation().legendary().slots());
         assertEquals(List.of(10, 11, 12, 13, 14, 15, 16), menu.navigation().categorySlots());
         assertEquals(java.util.stream.IntStream.rangeClosed(18, 44).boxed().toList(), menu.contentSlots());
         assertEquals(List.of(9), menu.navigation().previous().slots());

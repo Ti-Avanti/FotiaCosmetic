@@ -60,10 +60,7 @@ public final class MenuConfigLoader {
                 "filler",
                 "empty"
         );
-        for (String row : yaml.getStringList("layout"))
-            for (char character : row.toCharArray())
-                if (!roleCharacters.containsValue(character))
-                    throw new IllegalArgumentException("layout 使用了未定义的角色字符：" + character);
+        List<MenuButtonDefinition> buttons = new MenuButtonConfigLoader(templates).load(yaml, layout, roleCharacters);
         List<Integer> categorySlots = requiredRoleSlots(
                 layout,
                 roleCharacters.get("category"),
@@ -134,7 +131,9 @@ public final class MenuConfigLoader {
                         parseLayoutButton(layout, roleCharacters, controlsRoot, "back", false),
                         MenuReturnAction.parse(controlsRoot.getConfigurationSection("back.action"))
                 ),
-                yaml.getBoolean("show-unowned", false)
+                yaml.getBoolean("show-unowned", false),
+                buttons,
+                ExternalMenuConfig.parse(yaml.getConfigurationSection("external-menu"), templates, categorySlots)
         );
     }
 
@@ -161,7 +160,7 @@ public final class MenuConfigLoader {
     ) {
         ConfigurationSection section = requireSection(root, key, "controls." + key);
         return new MenuConfig.Control(
-                requiredRoleSlots(layout, roles.get(key), "roles." + key),
+                layout.slots(roles.get(key)),
                 parseTemplate(requireSection(section, "enabled", "controls." + key + ".enabled"), true),
                 parseTemplate(requireSection(section, "disabled", "controls." + key + ".disabled"), true),
                 section.getBoolean("hide-when-disabled", false)
@@ -170,7 +169,7 @@ public final class MenuConfigLoader {
 
     private MenuConfig.Tab parseTab(MenuLayout layout, Map<String, Character> roles, ConfigurationSection root, String key) {
         ConfigurationSection section = requireSection(root, key, key);
-        return new MenuConfig.Tab(requiredRoleSlots(layout, roles.get(key), "roles." + key),
+        return new MenuConfig.Tab(layout.slots(roles.get(key)),
                 templates.variant(section, "selected", "item"), templates.variant(section, "unselected", "item"));
     }
 
@@ -191,7 +190,10 @@ public final class MenuConfigLoader {
     private Map<String, Character> roles(ConfigurationSection section, String... keys) {
         LinkedHashMap<String, Character> result = new LinkedHashMap<>();
         HashSet<Character> seen = new HashSet<>();
-        for (String key : keys) {
+        var names = new java.util.ArrayList<>(java.util.List.of(keys));
+        for (String optional : java.util.List.of("effects-menu", "owned-filter", "quality-filter"))
+            if (section.contains(optional)) names.add(optional);
+        for (String key : names) {
             String value = requiredString(section, key, "roles." + key);
             if (value.length() != 1) {
                 throw new IllegalArgumentException("roles." + key + " 必须是单个字符");

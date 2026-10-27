@@ -1,21 +1,40 @@
-# 统一菜单：第一行每类连续占三格，第二行分类独立翻页，第三至五行共 27 个皮肤位置。
+# 统一菜单：第一行显示四个一级分类，第二行分类独立翻页，第三至五行共 27 个皮肤位置。
 # layout 每行 9 字符；同一按钮字符可重复出现，点击对应格子执行相同动作。
 # roles.empty 对应留空位置；roles.filler 对应装饰格。返回按钮默认位于第六行第二格。
-# ui-engine 默认 inventory；futureui 统一用于三个一级分类，尺寸偏好按玩家保存。
+# ui-engine 默认 inventory；特效分类使用箱子菜单，原有分类仍沿用其显示引擎设置。
 # 分类按钮的 selected/unselected 分别配置选中和未选中外观，支持 material（或 id）、item-model、custom-model-data、name、lore、glow。
 # material/id 为原版材质；item-model 必须为命名空间键，如 fotia:menu/selected，客户端需安装对应资源包。
+# 独立按钮：在 buttons 下用单个字符定义，再把该字符放入 layout；不能与 roles 的字符冲突。
+# 不同字符可绑定相同 action；重复同一字符表示重复同一个外观实例。
+# action 可用 main-menu、weapon-menu、legendary-menu、effects-menu、owned-filter、quality-filter、previous、next、category-previous、category-next、unequip、reset、back、close。
+# 外观按“原功能状态 → item → 当前状态”覆盖；分类使用 selected/unselected，操作使用 enabled/disabled。
+# 翻页、脱下和重置可单独设置 hide-when-disabled；back 仍沿用 controls.back.action。
+# 示例（取消注释后，把第一行改成 abMWWWGGG）：
+# buttons:
+#   a:
+#     action: main-menu
+#     item: {material: CHEST}
+#     selected: {material: ENDER_CHEST}
+#   b:
+#     action: main-menu
+#     item: {material: PAPER}
+#     selected: {glow: true}
+buttons: {}
 title-key: gui.title
 # 普通时装是否展示未拥有的皮肤；false 时没有已拥有皮肤就留空，不显示屏障。
 # 仅影响“时装”分类，传奇武器始终显示全部皮肤及拥有状态。
 show-unowned: false
 layout:
-- MMMWWWGGG
+- MMWW.GGEE
 - LCCCCCCCR
 - SSSSSSSSS
 - SSSSSSSSS
 - SSSSSSSSS
-- PB..U...N
+- PBFQU...N
 roles:
+  effects-menu: E
+  owned-filter: F
+  quality-filter: Q
   category: C
   weapon-menu: W
   cosmetic: S
@@ -126,6 +145,16 @@ cosmetic-states:
     lore-keys:
     - cosmetic.hidden.action
 controls:
+  # 特效分类沿用卸下按钮的位置，单独设置提示与外观。
+  effects-unequip:
+    enabled: {material: RED_DYE, name-key: external-menu.unequip}
+    disabled: {material: LIGHT_GRAY_DYE, name-key: external-menu.unequip-empty}
+  owned-filter:
+    enabled: {material: HOPPER, name-key: external-menu.filter, glow: true}
+    disabled: {material: HOPPER, name-key: external-menu.filter}
+  quality-filter:
+    enabled: {material: AMETHYST_SHARD, name-key: external-menu.quality-filter, glow: true}
+    disabled: {material: AMETHYST_SHARD, name-key: external-menu.quality-filter}
   previous:
     # 无可翻页内容时隐藏按钮；false 则显示 disabled 物品。
     hide-when-disabled: true
@@ -220,3 +249,45 @@ legendary-menu:
     material: NETHER_STAR
     glow: false
     name-key: navigation.legendary
+
+# 外部分类只负责显示，拥有记录、有效期和装备操作由提供器插件负责。
+external-menu:
+  enabled: true
+  provider: fotiakilleffect
+  # 特效页独立使用的二级分类格；必须属于 layout 中的 category，顺序即排列顺序。
+  # 空列表沿用所有分类格；间隔一格示例：[10, 12, 14, 16]。其他一级分类不受影响。
+  category-slots: []
+  # 条目点击动作：EQUIP 装备、PREVIEW 预览、UNEQUIP 卸下当前类别。
+  click-actions:
+    left: EQUIP
+    right: PREVIEW
+    shift_left: UNEQUIP
+  unavailable: {material: CLOCK, name-key: external-menu.unavailable}
+  empty: {material: PAPER, name-key: external-menu.empty}
+  show-unowned: true
+  default-owned-only: false
+  # 为已装备特效添加附魔光效；关闭时沿用图标自身设置。
+  equipped-glow: true
+  # 仅刷新正在浏览的特效菜单；最少 10 tick，最多 1200 tick。
+  refresh-ticks: 20
+  # 顺序即显示顺序；id 必须是提供器实际支持的分类。
+  categories:
+    kill:
+      item: {material: IRON_SWORD, name-key: external-menu.kill}
+      selected: {glow: true}
+      unselected: {glow: false}
+    teleport:
+      item: {material: ENDER_PEARL, name-key: external-menu.teleport}
+      selected: {glow: true}
+      unselected: {glow: false}
+    join:
+      item: {material: ENDER_EYE, name-key: external-menu.join}
+      selected: {glow: true}
+      unselected: {glow: false}
+    respawn:
+      item: {material: TOTEM_OF_UNDYING, name-key: external-menu.respawn}
+      selected: {glow: true}
+      unselected: {glow: false}
+effects-menu:
+  selected: {material: FIREWORK_STAR, name-key: external-menu.title, glow: true}
+  unselected: {material: FIREWORK_STAR, name-key: external-menu.title, glow: false}

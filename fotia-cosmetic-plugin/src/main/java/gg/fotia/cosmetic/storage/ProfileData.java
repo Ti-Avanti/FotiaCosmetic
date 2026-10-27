@@ -17,8 +17,13 @@ public record ProfileData(
         Map<String, Long> ownershipExpirations,
         Map<CosmeticSlot, String> equippedCosmetics,
         Map<WeaponType, String> selectedWeaponSkins,
-        Map<String, String> selectedItemWeaponSkins
+        Map<String, String> selectedItemWeaponSkins,
+        Map<String, Long> externalOwnership
 ) {
+    public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
+            Map<WeaponType, String> selectedWeaponSkins, Map<String, String> itemSkins) {
+        this(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, itemSkins, Map.of());
+    }
     public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
             Map<WeaponType, String> selectedWeaponSkins) {
         this(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, Map.of());
@@ -35,6 +40,8 @@ public record ProfileData(
             }
         });
         ownershipExpirations = Map.copyOf(activeOwnership);
+        externalOwnership = Map.copyOf(externalOwnership);
+        externalOwnership.forEach((id, expiry) -> { if (expiry == 0 || expiry > now) activeOwnership.merge(id, expiry, (a,b) -> a == 0 || b == 0 ? 0L : Math.max(a,b)); });
 
         EnumMap<CosmeticSlot, String> equippedCopy = new EnumMap<>(CosmeticSlot.class);
         equippedCosmetics.forEach((slot, cosmeticId) -> {
@@ -67,12 +74,20 @@ public record ProfileData(
     }
 
     public Set<String> ownedCosmetics() {
-        return ownershipExpirations.keySet();
+        return effectiveOwnership().keySet();
+    }
+
+    public Map<String, Long> effectiveOwnership() {
+        Map<String, Long> result = new HashMap<>();
+        long now = System.currentTimeMillis();
+        ownershipExpirations.forEach((id, expiry) -> { if (expiry == 0 || expiry > now) result.put(id, expiry); });
+        externalOwnership.forEach((id, expiry) -> { if (expiry == 0 || expiry > now) result.merge(id, expiry, (a,b) -> a == 0 || b == 0 ? 0L : Math.max(a,b)); });
+        return Map.copyOf(result);
     }
 
     public PlayerCosmeticSnapshot snapshot() {
         Map<String, Instant> expirations = new HashMap<>();
-        ownershipExpirations.forEach((cosmeticId, expiresAt) -> {
+        effectiveOwnership().forEach((cosmeticId, expiresAt) -> {
             if (expiresAt > 0L) {
                 expirations.put(cosmeticId, Instant.ofEpochMilli(expiresAt));
             }

@@ -1,5 +1,6 @@
 # 解析优先级：当前世界 > 当前服务器 > global。
-# 每个部位都可设置 ACTUAL、VIRTUAL 或 HIDDEN。
+# 身体部位可设置 ACTUAL、VIRTUAL、FOTIAMODEL 或 HIDDEN。
+# FOTIAMODEL 使用 fotiamodel.yml 中的多部件模型映射；武器不使用此模式。
 global:
   slots:
     head: VIRTUAL
