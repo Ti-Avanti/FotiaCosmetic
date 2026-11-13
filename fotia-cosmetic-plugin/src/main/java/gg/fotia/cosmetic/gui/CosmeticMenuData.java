@@ -13,12 +13,25 @@ final class CosmeticMenuData {
     private CosmeticMenuData() {}
     record Category(String id, CosmeticTarget target, MenuItemTemplate selected, MenuItemTemplate unselected) {}
 
+    static MenuState initial(ContentSnapshot c, MenuView view) {
+        return MenuState.main(c.menu().categories().keySet().iterator().next())
+                .withSection(view).withOwnership(defaultOwnership(c, view));
+    }
+
+    static OwnershipFilter defaultOwnership(ContentSnapshot c, MenuView view) {
+        boolean ownedOnly = switch (view) {
+            case MAIN -> c.menu().defaultOwnedOnly();
+            case WEAPONS -> c.weaponMenu().defaultOwnedOnly();
+            case LEGENDARY, EFFECTS -> false;
+        };
+        return ownedOnly ? OwnershipFilter.OWNED : OwnershipFilter.ALL;
+    }
+
     static List<Category> categories(ContentSnapshot c, MenuView view) {
         return switch (view) {
             case EFFECTS -> c.menu().external().categories().values().stream()
                     .map(v -> new Category(v.id(), null, v.selected(), v.unselected())).toList();
-            case MAIN -> c.menu().categories().values().stream()
-                    .map(v -> new Category(v.id(), CosmeticTargets.parse(v.target()), v.selected(), v.unselected())).toList();
+            case MAIN -> SetMenuData.categories(c);
             case WEAPONS -> c.weaponMenu().weaponTabs().values().stream()
                     .map(v -> new Category(v.weaponType().name().toLowerCase(java.util.Locale.ROOT),
                             new WeaponTarget(v.weaponType()), v.selected(), v.unselected())).toList();
@@ -28,7 +41,9 @@ final class CosmeticMenuData {
     }
 
     static MenuState normalize(ContentSnapshot c, MenuState requested) {
-        MenuState state = requested == null ? MenuState.main(c.menu().categories().keySet().iterator().next()) : requested;
+        MenuState state = requested == null ? initial(c, MenuView.MAIN) : requested;
+        if (state.setDetail() && (!SetMenuData.enabled(c) || c.sets().find(state.set().id()).isEmpty()))
+            state = state.setOverviewState();
         var categories = categories(c, state.view());
         String selected = state.selectedCategory();
         if (state.view() == MenuView.LEGENDARY) {
@@ -37,12 +52,14 @@ final class CosmeticMenuData {
         } else if (!categories.isEmpty() && categories.stream().noneMatch(v -> v.id().equals(selected))) {
             state = select(state, categories.getFirst().id());
         }
-        return state;
+        if (state.view() != MenuView.EFFECTS && !showUnowned(c, state) && state.ownership() != OwnershipFilter.OWNED)
+            state = state.withOwnership(OwnershipFilter.OWNED);
+        return MenuFilterController.normalize(c, state, 1);
     }
 
     static MenuState select(MenuState state, String category) {
         return switch (state.view()) {
-            case EFFECTS -> state.withExternal(new ExternalMenuState(category, state.external().ownedOnly(), "")).withPage(0);
+            case EFFECTS -> state.withExternal(new ExternalMenuState(category, state.external().filter(), "")).withPage(0);
             case MAIN -> state.withCategory(category);
             case WEAPONS -> state.withWeapon(WeaponType.valueOf(category.toUpperCase(java.util.Locale.ROOT)));
             case LEGENDARY -> state.withLegendary(category);
@@ -50,19 +67,27 @@ final class CosmeticMenuData {
     }
 
     static List<CosmeticDefinition> entries(ContentSnapshot c, PlayerCosmeticSnapshot profile, MenuState state) {
+        if (state.sets()) return state.setOverview() ? List.of() : SetMenuData.entries(c, profile, state);
         CosmeticTarget target = state.target(c);
         if (target == null) return List.of();
-        boolean showUnowned = switch (state.view()) {
+        OwnershipFilter filter = showUnowned(c, state) ? state.ownership() : OwnershipFilter.OWNED;
+        return c.catalog().forTarget(target).stream().filter(CosmeticDefinition::obtainable)
+                .filter(v -> filter.matches(SetMenuData.owned(profile, v.id())))
+                .filter(v -> MenuRarity.matches(state, v.rarity())).sorted(MenuRarity.order(c)).toList();
+    }
+
+    static boolean showUnowned(ContentSnapshot c, MenuState state) {
+        if (state.sets() && SetMenuData.enabled(c)) return SetMenuData.layout(c, state).showUnowned();
+        return switch (state.view()) {
             case EFFECTS -> false;
             case MAIN -> c.menu().showUnowned();
             case WEAPONS -> c.weaponMenu().showUnowned();
             case LEGENDARY -> true;
         };
-        return c.catalog().forTarget(target).stream()
-                .filter(v -> showUnowned || profile.ownedCosmetics().contains(v.id())).toList();
     }
 
     static int entryCount(ContentSnapshot c, PlayerCosmeticSnapshot profile, MenuState state) {
+        if (state.setOverview()) return SetMenuData.covers(c, profile, state).size();
         return state.legendaryOverview() ? c.legendaryMenu().weapons().size() : entries(c, profile, state).size();
     }
 

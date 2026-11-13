@@ -1,0 +1,19 @@
+# 原筛选按钮直接切换条件，不打开独立的箱子筛选页。
+# 所有 owned-filter 按钮共用此映射；未配置的点击类型不执行操作。
+# 可用点击：left、right、shift-left、shift-right、middle。
+# 可用动作：ownership（拥有状态）、rarity（稀有度）、reset（恢复菜单默认值）。
+click-actions:
+  left: ownership
+  right: rarity
+  shift-left: reset
+# 每个已配置点击动作自动生成一行提示，支持 <click> 和 <action>。
+hint-key: filter-controls.hint
+# 保留 main.yml/buttons 中每个按钮的材质、模型和外观；此处补充统一名称与筛选状态。
+entry:
+  replace-icon: false
+  name-key: filter-menu.open
+  lore-keys: [filter-menu.ownership-line, filter-menu.rarity-line]
+# 保留现有 FutureUI 接入设置；不影响上面的箱子菜单点击规则。
+futureui:
+  page-size: 6
+  install-template-updates: true

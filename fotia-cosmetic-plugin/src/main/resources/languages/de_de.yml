@@ -13,6 +13,7 @@ general:
   reload-success: <green>Konfiguration, Sprachen, Katalog und Menü wurden neu geladen.
   reload-failed: <red>Neuladen fehlgeschlagen. Prüfe den genauen Konfigurationspfad in der Konsole.
 command:
+  cosmetic-unavailable: Diese Kosmetik ist nicht erhältlich und kann nicht vergeben werden.
   management-help: '<yellow>/fc</yellow> öffnet das Menü; Vergabe: <yellow>/fc grant [Spieler|*] [slot|weapon] [Platz|Waffentyp]
     [ID] [permanent|1h|1d]</yellow>; revoke/equip nutzen dieselben Zielangaben, unequip lässt die ID weg.'
   grant-success: <green><white>{cosmetic}</white> wurde <white>{player}</white> gegeben.
@@ -98,6 +99,7 @@ control:
   back: <!i><yellow>Zurück zur Kosmetik
   close: <!i><red>Schließen
 feedback:
+  concurrent-update: "<!i><yellow>Ein anderer Server aktualisiert deine Kosmetik. Die Aktion wurde nicht abgeschlossen. Bitte versuche es gleich erneut."
   equipped: <green>Kosmetik <white>{cosmetic}</white> wurde ausgewählt.
   unequipped: <green>Die Kosmetik <white>{target}</white> wurde abgelegt.
   locked: <red>Du besitzt diese Kosmetik nicht.
@@ -152,3 +154,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>FotiaModel-Kosmetik: {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>Alle
+  owned: <!i>Im Besitz
+  unowned: <!i>Nicht im Besitz
+  cycle: '<!i>Klicken: Alle → Im Besitz → Nicht im Besitz'
+  locked: <!i>Der Administrator erlaubt nur die Anzeige eigener Inhalte.
+
+set-menu:
+  category: <!i>Sets
+  list-title: <!i>Sets · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: '<!i>Im Besitz: <owned>/<total>'
+  collection-short: <!i><owned>/<total> im Besitz
+  wearing: <!i><wearing> Teile angelegt
+  open: <!i>Teile ansehen
+  remaining: <!i>Noch <seconds> Sekunden
+
+rarity:
+  none: <!i><gray>Unbewertet
+  common: <!i><gray>Gewöhnlich
+  rare: <!i><aqua>Selten
+  epic: <!i><light_purple>Episch
+  legendary: <!i><gold>Legendär
+filter-menu:
+  title: <!i><white>Filtereinstellungen
+  open: <!i><white>Filter
+  hint: <!i><gray>Klicken, um Filter zu ändern
+  all-rarities: <!i><white>Alle Seltenheiten
+  ownership-title: <!i><white>Besitz
+  rarity-title: <!i><white>Seltenheit
+  ownership-line: '<!i><gray>Besitz: <filter>'
+  rarity-line: '<!i><gray>Seltenheit: <rarity>'
+  selected: <!i><green>Ausgewählt
+  choice: <!i><gray>Zum Auswählen klicken
+  apply: <!i><white>Anwenden
+  reset: <!i><white>Standard
+  back: <!i><white>Abbrechen
+  previous: <!i><white>Zurück
+  next: <!i><white>Weiter
+  locked: <!i><gray>Nur eigene Kosmetik ist sichtbar
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>Besitzfilter wechseln"
+  rarity: "<!i>Seltenheit wechseln"
+  reset: "<!i>Filter zurücksetzen"
+  click:
+    left: "<!i>Linksklick"
+    right: "<!i>Rechtsklick"
+    shift-left: "<!i>Umschalt + Linksklick"
+    shift-right: "<!i>Umschalt + Rechtsklick"
+    middle: "<!i>Mittelklick"

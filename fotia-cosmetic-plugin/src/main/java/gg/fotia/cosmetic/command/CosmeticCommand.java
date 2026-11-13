@@ -208,6 +208,10 @@ public final class CosmeticCommand implements TabExecutor {
             return true;
         }
 
+        if (!plugin.content().catalog().find(cosmeticId).orElseThrow().obtainable()) {
+            locales().send(sender, "command.cosmetic-unavailable"); return true;
+        }
+
         Set<UUID> players = new HashSet<>();
         for (OfflinePlayer offlinePlayer : Bukkit.getOfflinePlayers()) {
             players.add(offlinePlayer.getUniqueId());
@@ -410,12 +414,14 @@ public final class CosmeticCommand implements TabExecutor {
                 case NOT_OWNED -> locales().send(sender, "command.not-owned");
                 case NOT_SELECTED -> locales().send(sender, "command.not-selected");
                 case CANCELLED -> locales().send(sender, "command.cancelled");
+                case COSMETIC_UNAVAILABLE -> locales().send(sender, "command.cosmetic-unavailable");
                 case COSMETIC_NOT_FOUND -> locales().send(
                         sender,
                         "general.cosmetic-not-found",
                         Map.of("cosmetic", String.valueOf(result.cosmeticId()))
                 );
                 case NOT_READY -> locales().send(sender, "general.not-ready");
+                case CONCURRENT_UPDATE -> locales().send(sender, "feedback.concurrent-update");
                 case STORAGE_ERROR -> { }
                 default -> locales().send(
                         sender,
@@ -488,7 +494,9 @@ public final class CosmeticCommand implements TabExecutor {
             return filter(targetTypes(args[2]), args[3]);
         }
         if (args.length == 5 && List.of("grant", "revoke", "equip").contains(subcommand)) {
-            return filter(cosmeticIds(args[2], args[3]), args[4]);
+            return filter(cosmeticIds(args[2], args[3]).stream()
+                    .filter(id -> !subcommand.equals("grant") || plugin.content().catalog().find(id).map(CosmeticDefinition::obtainable).orElse(false))
+                    .toList(), args[4]);
         }
         if (args.length == 6 && subcommand.equals("grant")) {
             return filter(List.of("permanent", "1h", "1d", "7d", "30d"), args[5]);

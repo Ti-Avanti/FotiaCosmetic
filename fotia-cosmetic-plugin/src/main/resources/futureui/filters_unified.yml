@@ -1,0 +1,182 @@
+# 复用原筛选入口；拥有状态与稀有度分别编辑草稿，应用后返回目录。
+id: filter_content
+type: column
+gap: 0
+min-height: 216
+children:
+- id: filter_title
+  type: text
+  text: <!i>{item.filter-title}
+  height: 27
+  skin: header
+  padding: 9
+- id: ownership_heading
+  type: text
+  text: <!i>{item.filter-ownership-title}
+  height: 18
+  vertical-align: center
+- id: ownership_options
+  type: list
+  source: fotiacosmetic:menu
+  view: filter-ownership
+  cache: false
+  paginate: false
+  layout:
+    type: grid
+    columns: 3
+    gap: 0
+  item:
+    id: ownership_option
+    type: button
+    height: 27
+    text: <!i>{item.name}
+    tooltip:
+    - <!i>{item.hint}
+    enabled:
+      type: equals
+      input: '{item.enabled}'
+      output: 'true'
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-ownership
+      id: '{item.id}'
+    states:
+    - visible:
+        type: equals
+        input: '{item.selected}'
+        output: 'true'
+      skin: selected
+    - visible: true
+      skin: button
+- id: group_gap
+  type: spacer
+  height: 9
+- id: rarity_heading
+  type: text
+  text: <!i>{item.filter-rarity-title}
+  height: 18
+  vertical-align: center
+- id: rarity_rows
+  type: column
+  gap: 0
+  min-height: 54
+  children:
+  - id: rarity_options
+    type: list
+    source: fotiacosmetic:menu
+    view: filter-rarities
+    cache: false
+    paginate: false
+    layout:
+      type: grid
+      columns: 3
+      gap: 0
+    item:
+      id: rarity_option
+      type: button
+      height: 27
+      text: <!i>{item.name}
+      tooltip:
+      - <!i>{item.name}
+      actions:
+      - type: fotiacosmetic:menu
+        operation: filter-rarity
+        id: '{item.id}'
+      states:
+      - visible:
+          type: equals
+          input: '{item.selected}'
+          output: 'true'
+        skin: selected
+      - visible: true
+        skin: button
+- id: filter_paging
+  type: row
+  gap: 0
+  children:
+  - id: filter_previous
+    type: button
+    text: <!i>{item.filter-previous-label}
+    height: 27
+    tooltip:
+    - <!i>{item.filter-previous-label}
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-previous
+    enabled:
+      type: equals
+      input: '{item.filter-previous}'
+      output: 'true'
+    states:
+    - visible:
+        type: equals
+        input: '{item.filter-previous}'
+        output: 'false'
+      type: spacer
+      text: ''
+      actions: []
+    - visible: true
+  - id: filter_number
+    type: text
+    text: <!i>{item.filter-page} / {item.filter-pages}
+    height: 27
+    width: 72
+    text-align: center
+    vertical-align: center
+  - id: filter_next
+    type: button
+    text: <!i>{item.filter-next-label}
+    height: 27
+    tooltip:
+    - <!i>{item.filter-next-label}
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-next
+    enabled:
+      type: equals
+      input: '{item.filter-next}'
+      output: 'true'
+    states:
+    - visible:
+        type: equals
+        input: '{item.filter-next}'
+        output: 'false'
+      type: spacer
+      text: ''
+      actions: []
+    - visible: true
+- id: action_gap
+  type: spacer
+  height: 9
+- id: filter_actions
+  type: row
+  gap: 0
+  children:
+  - id: filter_cancel
+    type: button
+    text: <!i>{item.filter-back}
+    height: 27
+    tooltip:
+    - <!i>{item.filter-back}
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-cancel
+  - id: filter_reset
+    type: button
+    text: <!i>{item.filter-reset}
+    height: 27
+    tooltip:
+    - <!i>{item.filter-reset}
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-reset
+  - id: filter_apply
+    type: button
+    text: <!i>{item.filter-apply}
+    height: 27
+    tooltip:
+    - <!i>{item.filter-apply}
+    actions:
+    - type: fotiacosmetic:menu
+      operation: filter-apply
+    skin: selected

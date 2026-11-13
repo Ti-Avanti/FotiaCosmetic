@@ -18,8 +18,18 @@ public record ProfileData(
         Map<CosmeticSlot, String> equippedCosmetics,
         Map<WeaponType, String> selectedWeaponSkins,
         Map<String, String> selectedItemWeaponSkins,
-        Map<String, Long> externalOwnership
+        Map<String, Long> externalOwnership,
+        long revision
 ) {
+    public ProfileData(UUID playerId, Map<String, Long> owned, Map<CosmeticSlot, String> equipped,
+            Map<WeaponType, String> weapons, Map<String, String> items, Map<String, Long> external) {
+        this(playerId, owned, equipped, weapons, items, external, 0L);
+    }
+
+    public ProfileData withRevision(long value) {
+        return new ProfileData(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, selectedItemWeaponSkins, externalOwnership, value);
+    }
+
     public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
             Map<WeaponType, String> selectedWeaponSkins, Map<String, String> itemSkins) {
         this(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, itemSkins, Map.of());
@@ -30,6 +40,7 @@ public record ProfileData(
     }
     public ProfileData {
         Objects.requireNonNull(playerId, "playerId");
+        if (revision < 0) throw new IllegalArgumentException("revision 不能小于 0");
         long now = System.currentTimeMillis();
         Map<String, Long> activeOwnership = new HashMap<>();
         ownershipExpirations.forEach((cosmeticId, expiresAt) -> {
@@ -39,7 +50,8 @@ public record ProfileData(
                 activeOwnership.put(cosmeticId, expiresAt);
             }
         });
-        ownershipExpirations = Map.copyOf(activeOwnership);
+        // 保留原始到期记录供到期处理器撤销；公开快照仅包含有效拥有记录。
+        ownershipExpirations = Map.copyOf(ownershipExpirations);
         externalOwnership = Map.copyOf(externalOwnership);
         externalOwnership.forEach((id, expiry) -> { if (expiry == 0 || expiry > now) activeOwnership.merge(id, expiry, (a,b) -> a == 0 || b == 0 ? 0L : Math.max(a,b)); });
 

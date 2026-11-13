@@ -14,6 +14,7 @@ general:
   reload-success: <green>Configuration, langues, catalogue et menu rechargés.
   reload-failed: <red>Échec du rechargement. Consultez le chemin exact dans la console.
 command:
+  cosmetic-unavailable: Cet élément cosmétique est indisponible et ne peut pas être attribué.
   management-help: '<yellow>/fc</yellow> ouvre le menu ; attribution : <yellow>/fc grant [joueur|*] [slot|weapon]
     [emplacement|type-d''arme] [ID] [permanent|1h|1d]</yellow> ; revoke/equip utilisent la même cible et unequip
     omet l''ID.'
@@ -99,6 +100,7 @@ control:
   back: <!i><yellow>Retour aux cosmétiques
   close: <!i><red>Fermer
 feedback:
+  concurrent-update: "<!i><yellow>Un autre serveur met à jour vos cosmétiques. Cette action est inachevée ; veuillez réessayer dans un instant."
   equipped: <green>Cosmétique <white>{cosmetic}</white> sélectionné.
   unequipped: <green>Le cosmétique <white>{target}</white> a été retiré.
   locked: <red>Vous ne possédez pas ce cosmétique.
@@ -153,3 +155,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>Cosmétiques FotiaModel : {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>Tous
+  owned: <!i>Possédés
+  unowned: <!i>Non possédés
+  cycle: '<!i>Clic : Tous → Possédés → Non possédés'
+  locked: <!i>L’administrateur autorise uniquement l’affichage des éléments possédés.
+
+set-menu:
+  category: <!i>Ensembles
+  list-title: <!i>Ensembles · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: '<!i>Possédés : <owned>/<total>'
+  collection-short: <!i><owned>/<total> possédés
+  wearing: <!i><wearing> pièces équipées
+  open: <!i>Voir les pièces
+  remaining: <!i><seconds> secondes restantes
+
+rarity:
+  none: <!i><gray>Non classé
+  common: <!i><gray>Commun
+  rare: <!i><aqua>Rare
+  epic: <!i><light_purple>Épique
+  legendary: <!i><gold>Légendaire
+filter-menu:
+  title: <!i><white>Paramètres des filtres
+  open: <!i><white>Filtrer
+  hint: <!i><gray>Cliquer pour modifier les filtres
+  all-rarities: <!i><white>Toutes les raretés
+  ownership-title: <!i><white>Possession
+  rarity-title: <!i><white>Rareté
+  ownership-line: '<!i><gray>Possession : <filter>'
+  rarity-line: '<!i><gray>Rareté : <rarity>'
+  selected: <!i><green>Sélectionné
+  choice: <!i><gray>Cliquer pour sélectionner
+  apply: <!i><white>Appliquer
+  reset: <!i><white>Par défaut
+  back: <!i><white>Annuler
+  previous: <!i><white>Précédent
+  next: <!i><white>Suivant
+  locked: <!i><gray>Seules les apparences possédées sont visibles
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>Changer le filtre de possession"
+  rarity: "<!i>Changer la rareté"
+  reset: "<!i>Réinitialiser les filtres"
+  click:
+    left: "<!i>Clic gauche"
+    right: "<!i>Clic droit"
+    shift-left: "<!i>Maj + clic gauche"
+    shift-right: "<!i>Maj + clic droit"
+    middle: "<!i>Clic du milieu"

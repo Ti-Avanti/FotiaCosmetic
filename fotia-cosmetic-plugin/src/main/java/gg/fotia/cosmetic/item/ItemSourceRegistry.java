@@ -2,7 +2,10 @@ package gg.fotia.cosmetic.item;
 
 import gg.fotia.cosmetic.catalog.ItemSourceType;
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -35,5 +38,13 @@ public final class ItemSourceRegistry {
 
     public boolean available(ItemSourceType type) {
         return sources.containsKey(type);
+    }
+
+    public ItemStack forClient(@Nullable ItemStack item, Player viewer) {
+        if (item == null || item.getType().isAir()) {
+            return ItemStack.empty();
+        }
+        ItemSource source = sources.getOrDefault(ItemSourceType.CRAFTENGINE, sources.get(ItemSourceType.VANILLA));
+        return source.forClient(item, viewer);
     }
 }

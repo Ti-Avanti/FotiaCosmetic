@@ -21,7 +21,8 @@ public final class LevelRewards implements RewardProvider {
     }
     public boolean idempotent() { return true; }
     public CompletionStage<Result> deliver(RewardDelivery reward) {
-        if (!reward.revoke() && api.cosmetic(reward.action().value()).isEmpty()) return CompletableFuture.completedFuture(Result.INVALID);
+        if (!reward.revoke() && api.cosmetic(reward.action().value()).filter(gg.fotia.cosmetic.api.model.CosmeticView::obtainable).isEmpty())
+            return CompletableFuture.completedFuture(Result.INVALID);
         return profiles.applyLevelReward(reward.player(), "basictool:" + reward.source(), reward.action().value(), reward.expiresAt(), reward.version(), reward.revoke()).thenApply(v -> Result.SUCCESS);
     }
 }

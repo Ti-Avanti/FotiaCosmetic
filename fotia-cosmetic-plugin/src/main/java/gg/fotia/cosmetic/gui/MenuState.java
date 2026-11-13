@@ -13,9 +13,18 @@ public record MenuState(
         int page,
         int weaponTypePage,
         String legendaryId,
-        ExternalMenuState external
+        ExternalMenuState external,
+        OwnershipFilter ownership,
+        SetMenuState set,
+        MenuFilterState filters
 ) {
+    public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page, int categoryPage,
+                     String legendaryId, ExternalMenuState external, OwnershipFilter ownership, SetMenuState set) {
+        this(view, categoryId, weaponType, page, categoryPage, legendaryId, external, ownership, set, MenuFilterState.empty());
+    }
+
     public MenuState {
+        filters = filters == null ? MenuFilterState.empty() : filters;
         if (view == null) {
             view = MenuView.MAIN;
         }
@@ -30,6 +39,18 @@ public record MenuState(
         }
         legendaryId = legendaryId == null ? "" : legendaryId;
         external = external == null ? ExternalMenuState.empty() : external;
+        ownership = ownership == null ? OwnershipFilter.ALL : ownership;
+        set = set == null ? SetMenuState.empty() : set;
+    }
+
+    public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page,
+                     int categoryPage, String legendaryId, ExternalMenuState external, OwnershipFilter ownership) {
+        this(view, categoryId, weaponType, page, categoryPage, legendaryId, external, ownership, SetMenuState.empty(), MenuFilterState.empty());
+    }
+
+    public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page,
+                     int categoryPage, String legendaryId, ExternalMenuState external) {
+        this(view, categoryId, weaponType, page, categoryPage, legendaryId, external, OwnershipFilter.ALL);
     }
 
     public MenuState(MenuView view, String categoryId, WeaponType weaponType, int page, int categoryPage, String legendaryId) {
@@ -49,7 +70,7 @@ public record MenuState(
     }
 
     public CosmeticTarget target(MenuConfig config) {
-        if (view == MenuView.EFFECTS) return null;
+        if (view == MenuView.EFFECTS || sets()) return null;
         if (view == MenuView.WEAPONS) {
             return new WeaponTarget(weaponType);
         }
@@ -64,6 +85,8 @@ public record MenuState(
     }
 
     public CosmeticTarget target(gg.fotia.cosmetic.config.ContentSnapshot content) {
+        if (sets()) return setDetail() && SetMenuData.member(content, set.id(), set.focused()).isPresent()
+                ? content.catalog().find(set.focused()).map(gg.fotia.cosmetic.catalog.CosmeticDefinition::target).orElse(null) : null;
         if (view == MenuView.LEGENDARY) {
             var entry = content.legendaryMenu().weapons().get(legendaryId);
             return entry == null ? null : entry.target();
@@ -81,7 +104,7 @@ public record MenuState(
     }
 
     public MenuState withLegendary(String id) {
-        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, weaponTypePage, id);
+        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, weaponTypePage, id, external, ownership, set, filters);
     }
 
     public boolean legendaryOverview() {
@@ -89,15 +112,15 @@ public record MenuState(
     }
 
     public MenuState legendaryOverviewState() {
-        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, 0, "");
+        return new MenuState(MenuView.LEGENDARY, categoryId, weaponType, 0, 0, "", external, ownership, set, filters);
     }
 
     public MenuState withSection(MenuView section) {
-        return new MenuState(section, categoryId, weaponType, 0, 0, legendaryId, external);
+        return new MenuState(section, categoryId, weaponType, 0, 0, legendaryId, external, ownership, set, filters);
     }
 
     public MenuState withCategoryPage(int value) {
-        return new MenuState(view, categoryId, weaponType, page, value, legendaryId, external);
+        return new MenuState(view, categoryId, weaponType, page, value, legendaryId, external, ownership, set, filters);
     }
 
     public boolean weapons(MenuConfig config) {
@@ -109,30 +132,57 @@ public record MenuState(
     }
 
     public MenuState withCategory(String categoryId) {
-        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, weaponTypePage, legendaryId);
+        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, weaponTypePage, legendaryId, external, ownership, SetMenuState.empty(), filters);
     }
 
     public MenuState withWeapon(WeaponType weaponType) {
-        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId);
+        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId, external, ownership, set, filters);
     }
 
     public MenuState withPage(int page) {
-        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external);
+        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external, ownership, set, filters);
     }
 
     public MenuState withExternal(ExternalMenuState value) {
-        return new MenuState(MenuView.EFFECTS, categoryId, weaponType, page, weaponTypePage, legendaryId, value);
+        return new MenuState(MenuView.EFFECTS, categoryId, weaponType, page, weaponTypePage, legendaryId, value, ownership, set, filters);
     }
 
     public MenuState withWeaponTypePage(int weaponTypePage, WeaponType weaponType) {
-        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId);
+        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId, external, ownership, set, filters);
     }
 
     public MenuState openWeapons() {
-        return new MenuState(MenuView.WEAPONS, categoryId, WeaponType.SWORD, 0, 0, legendaryId);
+        return new MenuState(MenuView.WEAPONS, categoryId, WeaponType.SWORD, 0, 0, legendaryId, external, ownership, set, filters);
     }
 
     public MenuState backToMain() {
-        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, 0, legendaryId);
+        return new MenuState(MenuView.MAIN, categoryId, weaponType, 0, 0, legendaryId, external, ownership, set, filters);
     }
+    public MenuState withOwnership(OwnershipFilter filter) {
+        return new MenuState(view, categoryId, weaponType, 0, weaponTypePage, legendaryId, external, filter, set, filters);
+    }
+
+
+    public boolean sets() { return view == MenuView.MAIN && gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID.equals(categoryId); }
+    public boolean setOverview() { return sets() && set.id().isEmpty(); }
+    public boolean setDetail() { return sets() && !set.id().isEmpty(); }
+    public MenuState withSet(String id) {
+        return new MenuState(MenuView.MAIN, gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID, weaponType,
+                0, weaponTypePage, legendaryId, external, ownership, new SetMenuState(id, page, ownership, "", filters.rarity()), MenuFilterState.empty());
+    }
+    public MenuState withSetFocus(String id) {
+        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external, ownership,
+                new SetMenuState(set.id(), set.overviewPage(), set.overviewOwnership(), id, set.overviewRarity()), filters);
+    }
+    public MenuState setOverviewState() {
+        return new MenuState(MenuView.MAIN, gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID, weaponType,
+                set.overviewPage(), weaponTypePage, legendaryId, external, set.overviewOwnership(), SetMenuState.empty(), new MenuFilterState(set.overviewRarity(), null));
+    }
+    public boolean filtering() { return filters.draft() != null; }
+    public MenuState withFilters(MenuFilterState value) {
+        return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external, ownership, set, value);
+    }
+    public MenuState withRarity(String rarity) { return withFilters(new MenuFilterState(rarity, filters.draft())); }
+    public MenuState closeFilters() { return withFilters(new MenuFilterState(filters.rarity(), null)); }
+
 }

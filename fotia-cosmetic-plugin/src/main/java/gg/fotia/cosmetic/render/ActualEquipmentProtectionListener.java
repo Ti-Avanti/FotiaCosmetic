@@ -1,7 +1,6 @@
 package gg.fotia.cosmetic.render;
 
 import gg.fotia.cosmetic.config.ContentSnapshot;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -10,13 +9,13 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ItemSpawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ListIterator;
@@ -56,13 +55,15 @@ public final class ActualEquipmentProtectionListener implements Listener {
             return;
         }
         int hotbarButton = event.getHotbarButton();
-        if (hotbarButton >= 0 && equipment.tagged(player.getInventory().getItem(hotbarButton))) {
+        if ((hotbarButton >= 0 && equipment.tagged(player.getInventory().getItem(hotbarButton)))
+                || (event.getClick() == ClickType.SWAP_OFFHAND
+                && equipment.tagged(player.getInventory().getItemInOffHand()))) {
             event.setCancelled(true);
             inventorySynchronizer.refresh(player);
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryDrag(InventoryDragEvent event) {
         if (event.getWhoClicked() instanceof Player player && (equipment.tagged(event.getOldCursor())
                 || event.getRawSlots().stream().anyMatch(slot -> equipment.tagged(event.getView().getItem(slot))))) {
@@ -71,17 +72,19 @@ public final class ActualEquipmentProtectionListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onSwapHands(PlayerSwapHandItemsEvent event) {
         if (equipment.tagged(event.getOffHandItem()) || equipment.tagged(event.getMainHandItem())) {
             event.setCancelled(true);
+            inventorySynchronizer.refresh(event.getPlayer());
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onDrop(PlayerDropItemEvent event) {
         if (equipment.tagged(event.getItemDrop().getItemStack())) {
             event.setCancelled(true);
+            inventorySynchronizer.refresh(event.getPlayer());
         }
     }
 

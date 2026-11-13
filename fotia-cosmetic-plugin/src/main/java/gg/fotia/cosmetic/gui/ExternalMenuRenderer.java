@@ -46,20 +46,18 @@ final class ExternalMenuRenderer {
             inventory.setItem(slot, icon); holder.action(slot, new MenuAction.SelectExternal(entry.id()));
         }
         var allQuality = content.locales().component(appearance.locale(player), "external-menu.all-qualities", Map.of(), Map.of());
-        var filter = content.locales().component(appearance.locale(player),
-                state.external().ownedOnly() ? "external-menu.owned" : "external-menu.all", Map.of(), Map.of());
+        var variables = new java.util.HashMap<>(OwnershipFilterText.variables(content, player, state.external().filter(), model.ownershipLocked()));
+        variables.put("quality", model.qualities().getOrDefault(state.external().quality(), allQuality));
         if (count == 0) {
             var template = model.ready() ? menu.external().empty() : menu.external().unavailable();
             if (template != null) inventory.setItem(menu.contentSlots().getFirst(),
                     items.build(player, template, null, Map.of(), Map.of()).orElse(null));
         }
-        var controls = menu.buttons().stream().filter(button -> menu.external().showUnowned()
-                || button.action() != gg.fotia.cosmetic.gui.config.MenuButtonAction.OWNED_FILTER).toList();
-        buttons.render(inventory, holder, player, controls, new MenuButtonStateResolver.Context(
+        buttons.render(inventory, holder, player, menu.buttons(), new MenuButtonStateResolver.Context(
                 MenuView.EFFECTS, page > 0, (page + 1) * size < count, categoryPage > 0,
                 (categoryPage + 1) * categorySize < model.categories().size(), !model.selected().isEmpty(),
-                external.available(), state.external().ownedOnly(), !state.external().quality().isEmpty()),
-                Map.of("filter", filter, "quality", model.qualities().getOrDefault(state.external().quality(), allQuality)));
+                external.available(), state.external().filter() != OwnershipFilter.ALL, !state.external().quality().isEmpty(),
+                true, model.ownershipLocked()), variables);
         external.remember(player, state);
         return inventory;
     }

@@ -1,9 +1,18 @@
 # 默认示例均为关闭状态。复制节点、改为 enabled: true 后即可使用。
+# visual-item / actual-item 未配置 name 时，穿戴槽位沿用 icon.name 的本地化名称。
+# 单独填写 visual-item.name / actual-item.name 可覆盖穿戴名称，同样支持旧颜色码与 MiniMessage。
+# 文件级上架默认值；单件 obtainable 优先。未上架条目仍加载校验，但不会出现在菜单中，也不能被新发放。
+# 修改上架状态不会删除已有拥有记录或强制卸下已有穿戴；完整停用继续使用 enabled: false。
+defaults:
+  obtainable: true
 cosmetics:
   example_hat:
     enabled: false
+    obtainable: true
     target: "slot:head"
     category: "head"
+    # 可选，引用 rarities.yml；未填写时为 none。
+    rarity: epic
     sort-order: 10
     icon:
       source: "VANILLA"

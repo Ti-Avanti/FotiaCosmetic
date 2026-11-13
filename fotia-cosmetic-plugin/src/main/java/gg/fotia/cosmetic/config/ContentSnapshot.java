@@ -18,11 +18,35 @@ public record ContentSnapshot(
         MenuConfig menu,
         WeaponMenuConfig weaponMenu,
         DefaultCosmetics defaultCosmetics,
-        gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu
+        gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu,
+        gg.fotia.cosmetic.sets.CosmeticSetCatalog sets,
+        gg.fotia.cosmetic.gui.config.SetMenuConfig setMenu,
+        gg.fotia.cosmetic.rarity.RarityCatalog rarities,
+        gg.fotia.cosmetic.gui.config.FilterMenuConfig filterMenu
 ) {
+    public ContentSnapshot(PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
+                           ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
+                           MenuConfig menu, WeaponMenuConfig weaponMenu, DefaultCosmetics defaults,
+                           gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu,
+                           gg.fotia.cosmetic.sets.CosmeticSetCatalog sets, gg.fotia.cosmetic.gui.config.SetMenuConfig setMenu) {
+        this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu, defaults,
+                legendaryMenu, sets, setMenu, gg.fotia.cosmetic.rarity.RarityCatalog.empty(), null);
+    }
+
     public ContentSnapshot {
+        rarities = rarities == null ? gg.fotia.cosmetic.rarity.RarityCatalog.empty() : rarities;
         java.util.Objects.requireNonNull(defaultCosmetics, "defaultCosmetics");
         java.util.Objects.requireNonNull(legendaryMenu, "legendaryMenu");
+        sets = sets == null ? gg.fotia.cosmetic.sets.CosmeticSetCatalog.empty() : sets;
+        setMenu = setMenu == null ? gg.fotia.cosmetic.gui.config.SetMenuConfig.disabled() : setMenu;
+    }
+
+    public ContentSnapshot(PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
+                           ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
+                           MenuConfig menu, WeaponMenuConfig weaponMenu, DefaultCosmetics defaults,
+                           gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu) {
+        this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu, defaults,
+                legendaryMenu, null, null);
     }
 
     public ContentSnapshot(

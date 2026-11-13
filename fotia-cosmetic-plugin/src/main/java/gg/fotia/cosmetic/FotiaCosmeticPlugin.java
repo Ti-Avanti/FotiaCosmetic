@@ -74,16 +74,18 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
             settings = PluginSettings.load(this);
             keys = PluginKeys.create(this);
             content = new ContentLoader(this).load(settings);
+            gg.fotia.cosmetic.gui.config.FutureUiFilterTemplates.installAsync(this, content.filterMenu().installFutureUiTemplates());
             registerCraftEngineLifecycle();
 
             MainThreadExecutor mainThread = new MainThreadExecutor(this);
-            repository = new JdbcProfileRepository(this, settings.database());
+            repository = new JdbcProfileRepository(this, settings.database(), settings.network().dataGroup());
             profiles = new ProfileManager(
                     this,
                     repository,
                     mainThread,
                     () -> content.locales(),
-                    settings.profile()
+                    settings.profile(),
+                    settings.network()
             );
             mutations = new ProfileMutationService(profiles, mainThread, () -> content.catalog());
             profiles.setExpirationListener((playerId, cosmeticId) ->
@@ -116,7 +118,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     () -> content,
                     profiles,
                     actualEquipment,
-                    new PacketEquipmentAdapter(),
+                    new PacketEquipmentAdapter((item, viewer) -> content.itemSources().forClient(item, viewer)),
                     viewerResolver
             );
             renders.start();
@@ -153,6 +155,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                 renders.refresh(playerId);
                 accessories.refresh(playerId);
                 if (modelCosmetics != null) modelCosmetics.refresh(playerId);
+                if (menus != null) menus.refresh(playerId);
             };
             profiles.setChangeListener(fullRefresh);
             api.setRefresher(fullRefresh);
@@ -168,6 +171,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     this
             );
             getServer().getPluginManager().registerEvents(new RenderEventListener(renders), this);
+            getServer().getPluginManager().registerEvents(
+                    new gg.fotia.cosmetic.render.MovableHeadRepairListener(this, () -> content), this);
             getServer().getPluginManager().registerEvents(tridents, this);
             getServer().getPluginManager().registerEvents(new AccessoryEventListener(this, accessories), this);
             tridents.recoverLoadedProjectiles();
@@ -276,6 +281,9 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
         PluginSettings reloadedSettings = PluginSettings.load(this);
         if (!reloadedSettings.database().equals(settings.database())) {
             throw new IllegalArgumentException("数据库配置已变化，需要重启服务器后生效");
+        }
+        if (!reloadedSettings.network().equals(settings.network())) {
+            throw new IllegalArgumentException("network 数据组或同步配置已变化，需要重启服务器后生效");
         }
         if (!reloadedSettings.profile().equals(settings.profile())) {
             throw new IllegalArgumentException("profile 加载/自动保存/到期检查配置已变化，需要重启服务器后生效");

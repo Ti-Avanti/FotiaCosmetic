@@ -72,8 +72,13 @@ public final class ProfileMutationService {
         if (definition.isEmpty()) {
             return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
         }
+        if (!definition.get().obtainable()) return result(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
         Instant expiration = expiration(expiresAt);
         return mutate(playerId, handle -> {
+            // 离线资料加载期间可能重载目录，写入前重新检查当前上架状态。
+            var current = catalogs.get().find(normalizedId);
+            if (current.isEmpty()) return MutationDecision.unchanged(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+            if (!current.get().obtainable()) return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
             if (expiresAt > 0L && expiresAt <= System.currentTimeMillis()) {
                 return MutationDecision.unchanged(OperationStatus.INVALID_REQUEST, normalizedId);
             }
@@ -91,6 +96,8 @@ public final class ProfileMutationService {
             if (event.isCancelled()) {
                 return MutationDecision.unchanged(OperationStatus.CANCELLED, normalizedId);
             }
+            if (catalogs.get().find(normalizedId).filter(CosmeticDefinition::obtainable).isEmpty())
+                return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
             ProfileData before = handle.profile().data();
             handle.profile().grant(normalizedId, expiresAt);
             return MutationDecision.changed(
@@ -388,7 +395,12 @@ public final class ProfileMutationService {
         if (playerId == null) {
             return result(OperationStatus.INVALID_REQUEST, null);
         }
-        return queue.submit(playerId, () -> profiles.acquire(playerId).thenCompose(optionalHandle -> {
+        return queue.submit(playerId, () -> mutateAttempt(playerId, mutation, profiles.conflictRetries()));
+    }
+
+    private CompletableFuture<CosmeticOperationResult> mutateAttempt(UUID playerId,
+            Function<ProfileHandle, MutationDecision> mutation, int retries) {
+        return profiles.acquire(playerId).thenCompose(optionalHandle -> {
             if (optionalHandle.isEmpty()) {
                 return result(OperationStatus.NOT_READY, null);
             }
@@ -397,17 +409,23 @@ public final class ProfileMutationService {
                 if (!decision.changed()) {
                     return CompletableFuture.completedFuture(decision.result());
                 }
-                return profiles.persist(handle, decision.before()).thenCompose(saved ->
-                        mainThread.supply(() -> {
-                            if (!saved) {
+                return profiles.persist(handle, decision.before()).thenCompose(saved -> {
+                    if (saved == ProfileManager.PersistResult.CONFLICT) {
+                        if (retries == 0) return result(OperationStatus.CONCURRENT_UPDATE, decision.result().cosmeticId());
+                        return CompletableFuture.runAsync(() -> { }, CompletableFuture.delayedExecutor(
+                                        profiles.retryDelayMillis(retries), java.util.concurrent.TimeUnit.MILLISECONDS))
+                                .thenCompose(ignored -> mutateAttempt(playerId, mutation, retries - 1));
+                    }
+                    return mainThread.supply(() -> {
+                            if (saved != ProfileManager.PersistResult.SAVED) {
                                 return new CosmeticOperationResult(OperationStatus.STORAGE_ERROR, decision.result().cosmeticId());
                             }
                             decision.afterPersist().run();
                             return decision.result();
-                        })
-                );
+                        });
+                });
             });
-        }));
+        });
     }
 
     private String normalizeId(String cosmeticId) {

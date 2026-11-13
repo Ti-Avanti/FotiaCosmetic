@@ -14,6 +14,7 @@ general:
   reload-success: <green>설정, 언어, 카탈로그와 메뉴를 다시 불러왔습니다.
   reload-failed: <red>다시 불러오지 못했습니다. 콘솔의 정확한 설정 경로를 확인하세요.
 command:
+  cosmetic-unavailable: 이 코스메틱은 공개되지 않아 지급할 수 없습니다.
   management-help: '<yellow>/fc</yellow>로 메뉴를 엽니다. 지급: <yellow>/fc grant [player|*] [slot|weapon] [slot|weapon-type]
     [ID] [permanent|1h|1d]</yellow>. revoke/equip도 같은 대상을 사용하며 unequip은 ID를 생략합니다.'
   grant-success: <green><white>{player}</white>에게 <white>{cosmetic}</white>을(를) 지급했습니다.
@@ -99,6 +100,7 @@ control:
   back: <!i><yellow>코스메틱 메뉴로 돌아가기
   close: <!i><red>닫기
 feedback:
+  concurrent-update: "<!i><yellow>다른 서버에서 치장 정보를 업데이트하고 있습니다. 작업이 완료되지 않았습니다. 잠시 후 다시 시도해 주세요."
   equipped: <green>코스메틱 <white>{cosmetic}</white>을(를) 선택했습니다.
   unequipped: <green><white>{target}</white> 코스메틱을 해제했습니다.
   locked: <red>해당 코스메틱을 보유하지 않았습니다.
@@ -153,3 +155,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>FotiaModel 치장 오류: {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>전체
+  owned: <!i>보유
+  unowned: <!i>미보유
+  cycle: '<!i>클릭하여 전환: 전체 → 보유 → 미보유'
+  locked: <!i>관리자가 보유한 항목만 표시하도록 설정했습니다.
+
+set-menu:
+  category: <!i>세트
+  list-title: <!i>세트 · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: <!i>보유 <owned>/<total>
+  collection-short: <!i><owned>/<total> 보유
+  wearing: <!i><wearing>개 착용 중
+  open: <!i>부위 보기
+  remaining: <!i>남은 시간 <seconds>초
+
+rarity:
+  none: <!i><gray>미분류
+  common: <!i><gray>일반
+  rare: <!i><aqua>희귀
+  epic: <!i><light_purple>영웅
+  legendary: <!i><gold>전설
+filter-menu:
+  title: <!i><white>필터 설정
+  open: <!i><white>필터
+  hint: <!i><gray>클릭하여 필터 변경
+  all-rarities: <!i><white>모든 희귀도
+  ownership-title: <!i><white>소유 상태
+  rarity-title: <!i><white>희귀도
+  ownership-line: '<!i><gray>소유 상태: <filter>'
+  rarity-line: '<!i><gray>희귀도: <rarity>'
+  selected: <!i><green>선택됨
+  choice: <!i><gray>클릭하여 선택
+  apply: <!i><white>적용
+  reset: <!i><white>초기화
+  back: <!i><white>취소
+  previous: <!i><white>이전
+  next: <!i><white>다음
+  locked: <!i><gray>소유한 외형만 표시할 수 있습니다
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>보유 상태 전환"
+  rarity: "<!i>희귀도 전환"
+  reset: "<!i>필터 초기화"
+  click:
+    left: "<!i>왼쪽 클릭"
+    right: "<!i>오른쪽 클릭"
+    shift-left: "<!i>Shift + 왼쪽 클릭"
+    shift-right: "<!i>Shift + 오른쪽 클릭"
+    middle: "<!i>가운데 클릭"

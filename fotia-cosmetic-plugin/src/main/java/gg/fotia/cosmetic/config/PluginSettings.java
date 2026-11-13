@@ -14,9 +14,15 @@ public record PluginSettings(
         Database database,
         Profile profile,
         Render render,
-        Gui gui
+        Gui gui,
+        NetworkSettings network
 ) {
+    public PluginSettings(String serverId, String defaultLocale, Database database, Profile profile, Render render, Gui gui) {
+        this(serverId, defaultLocale, database, profile, render, gui, NetworkSettings.defaults());
+    }
+
     public PluginSettings {
+        Objects.requireNonNull(network, "network");
         requireText(serverId, "server-id");
         requireText(defaultLocale, "default-locale");
         Objects.requireNonNull(database, "database");
@@ -109,7 +115,8 @@ public record PluginSettings(
                 database,
                 profile,
                 render,
-                gui
+                gui,
+                NetworkSettings.load(config)
         );
     }
 

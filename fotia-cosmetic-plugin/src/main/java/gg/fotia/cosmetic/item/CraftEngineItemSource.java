@@ -48,4 +48,15 @@ public final class CraftEngineItemSource implements ItemSource {
         carrier.customId(Key.of(id));
         return carrier.getBukkitItem();
     }
+
+    @Override
+    public ItemStack forClient(ItemStack item, @Nullable Player viewer) {
+        ItemStack copy = item.clone();
+        var craftEnginePlayer = viewer == null
+                ? null
+                : BukkitNetworkManager.instance().getOnlineUser(viewer.getUniqueId());
+        // PacketEvents 直接编码的装备包不会经过 CraftEngine 的 NMS 物品编码器。
+        // 必须按接收者转换现有物品的副本，不能重建物品而丢失冷却、弹药或耐久。
+        return BukkitItemManager.instance().s2c(copy, craftEnginePlayer).orElse(copy);
+    }
 }

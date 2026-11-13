@@ -1,9 +1,11 @@
 # 普通武器的二级分类与皮肤状态模板；布局、分页按钮和显示引擎统一在 main.yml 配置。
 # 每种类型可设置 enabled: false；不可全部禁用。
 # selected/unselected 支持分别设置 material（或 id）、item-model、custom-model-data、name、lore、glow。
-# 普通武器是否展示未拥有的皮肤；false 时没有已拥有皮肤就留空，不显示屏障。
+# 普通武器是否允许查看未拥有的皮肤；true 时可通过漏斗切换全部/已拥有/未拥有。
 # 传奇武器不受此设置影响，始终显示全部皮肤及拥有状态。
-show-unowned: false
+show-unowned: true
+# 首次进入武器分类时默认筛选已拥有；false 为全部。
+default-owned-only: true
 weapon-types:
   sword:
     selected:
@@ -91,8 +93,8 @@ cosmetic-states:
     lore-keys:
     - cosmetic.equipped.action
   locked:
-    replace-icon: true
-    id: BARRIER
+    # 未拥有时保留皮肤本身的图标，仅通过名称和说明提示未拥有。
+    replace-icon: false
     name-key: cosmetic.locked.name
     lore-keys:
     - cosmetic.locked.action

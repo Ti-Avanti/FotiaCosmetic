@@ -7,6 +7,23 @@ server-id: "default"
 # 找不到玩家客户端语言时使用的语言。
 default-locale: "zh_cn"
 
+# 多代理和独立代理网络均通过数据库同步，无需在 Bungee 上安装本插件。
+network:
+  # 跨服共享需要所有后端连接同一 MySQL/MariaDB，并保持玩家 UUID 与时装 ID 一致。
+  # SQLite 继续用于单服；代理数量及代理之间是否相连不影响数据库同步。
+  # 相同数据库、相同数据组共享拥有记录和穿戴选择；不同组完全隔离。
+  # default 沿用旧版本数据；其他组使用新表，不会复制旧组数据。
+  # 仅支持 1 至 24 位小写字母、数字和下划线，首字符不能为下划线。
+  data-group: "default"
+  # 异步检查在线资料版本的间隔，单位为 tick；默认约 1 秒。
+  sync-interval-ticks: 20
+  # 每次检查的最多在线玩家数，超过后轮流处理；范围 1 至 1000。
+  batch-size: 100
+  # 并发修改冲突时重新加载、重新校验并重试的次数；范围 0 至 20。
+  conflict-retries: 5
+  # 冲突重试的基础等待毫秒数，后续指数退避并加入随机延迟，避免多个后端反复相撞。
+  conflict-retry-delay-ms: 50
+
 database:
   # 可用值：SQLITE、MYSQL、MARIADB。
   type: "SQLITE"

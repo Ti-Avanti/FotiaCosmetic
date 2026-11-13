@@ -14,6 +14,7 @@ general:
   reload-success: <green>Configuración, idiomas, catálogo y menú recargados.
   reload-failed: <red>Error al recargar. Revisa la ruta exacta en la consola.
 command:
+  cosmetic-unavailable: Este cosmético no está disponible y no se puede conceder.
   management-help: <yellow>/fc</yellow> abre el menú; concede con <yellow>/fc grant [jugador|*] [slot|weapon] [ranura|tipo-de-arma]
     [ID] [permanent|1h|1d]</yellow>; revoke/equip usan el mismo destino y unequip omite el ID.
   grant-success: <green>Se otorgó <white>{cosmetic}</white> a <white>{player}</white>.
@@ -98,6 +99,7 @@ control:
   back: <!i><yellow>Volver a cosméticos
   close: <!i><red>Cerrar
 feedback:
+  concurrent-update: "<!i><yellow>Otro servidor está actualizando tus cosméticos. La acción no se completó; inténtalo de nuevo en un momento."
   equipped: <green>Cosmético <white>{cosmetic}</white> seleccionado.
   unequipped: <green>Se quitó el cosmético <white>{target}</white>.
   locked: <red>No posees ese cosmético.
@@ -152,3 +154,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>Cosméticos FotiaModel: {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>Todos
+  owned: <!i>Obtenidos
+  unowned: <!i>No obtenidos
+  cycle: '<!i>Clic: Todos → Obtenidos → No obtenidos'
+  locked: <!i>El administrador solo permite mostrar contenido obtenido.
+
+set-menu:
+  category: <!i>Conjuntos
+  list-title: <!i>Conjuntos · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: '<!i>En propiedad: <owned>/<total>'
+  collection-short: <!i><owned>/<total> obtenidos
+  wearing: <!i><wearing> piezas equipadas
+  open: <!i>Ver piezas
+  remaining: <!i>Quedan <seconds> segundos
+
+rarity:
+  none: <!i><gray>Sin clasificar
+  common: <!i><gray>Común
+  rare: <!i><aqua>Raro
+  epic: <!i><light_purple>Épico
+  legendary: <!i><gold>Legendario
+filter-menu:
+  title: <!i><white>Ajustes de filtros
+  open: <!i><white>Filtrar
+  hint: <!i><gray>Haz clic para cambiar los filtros
+  all-rarities: <!i><white>Todas las rarezas
+  ownership-title: <!i><white>Propiedad
+  rarity-title: <!i><white>Rareza
+  ownership-line: '<!i><gray>Propiedad: <filter>'
+  rarity-line: '<!i><gray>Rareza: <rarity>'
+  selected: <!i><green>Seleccionado
+  choice: <!i><gray>Haz clic para seleccionar
+  apply: <!i><white>Aplicar
+  reset: <!i><white>Restablecer
+  back: <!i><white>Cancelar
+  previous: <!i><white>Anterior
+  next: <!i><white>Siguiente
+  locked: <!i><gray>Solo se muestran apariencias propias
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>Cambiar filtro de posesión"
+  rarity: "<!i>Cambiar rareza"
+  reset: "<!i>Restablecer filtros"
+  click:
+    left: "<!i>Clic izquierdo"
+    right: "<!i>Clic derecho"
+    shift-left: "<!i>Mayús + clic izquierdo"
+    shift-right: "<!i>Mayús + clic derecho"
+    middle: "<!i>Clic central"

@@ -37,7 +37,8 @@ public final class WeaponMenuConfigLoader {
         for (String key : stateRoot.getKeys(false)) states.put(key, templates.parse(require(stateRoot, key), false));
         if (!states.keySet().containsAll(Set.of("available", "equipped", "locked", "hidden")))
             throw new IllegalArgumentException(file + "#cosmetic-states 缺少状态");
-        return new WeaponMenuConfig(tabs, states, yaml.getBoolean("show-unowned", false));
+        return new WeaponMenuConfig(tabs, states, yaml.getBoolean("show-unowned", true),
+                yaml.getBoolean("default-owned-only", true));
     }
     private ConfigurationSection require(ConfigurationSection parent, String key) {
         var result = parent.getConfigurationSection(key);

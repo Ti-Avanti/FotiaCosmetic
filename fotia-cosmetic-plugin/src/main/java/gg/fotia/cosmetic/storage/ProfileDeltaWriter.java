@@ -12,6 +12,10 @@ import java.util.Objects;
 
 /** 在调用方的事务内比较数据库原始行，保留未变化的记录与授予时间。 */
 final class ProfileDeltaWriter {
+    private final ProfileTables tables;
+
+    ProfileDeltaWriter(ProfileTables tables) { this.tables = tables; }
+
     void write(Connection connection, ProfileData profile) throws SQLException {
         String uuid = profile.playerId().toString();
         writeOwnership(connection, uuid, profile.ownershipExpirations());
@@ -28,7 +32,7 @@ final class ProfileDeltaWriter {
             throws SQLException {
         Map<String, Long> previous = new HashMap<>();
         try (PreparedStatement query = connection.prepareStatement(
-                "SELECT cosmetic_id, expires_at FROM fc_owned_cosmetics WHERE player_uuid = ?")) {
+                "SELECT cosmetic_id, expires_at FROM " + tables.name("owned_cosmetics") + " WHERE player_uuid = ?")) {
             query.setString(1, uuid);
             try (ResultSet rows = query.executeQuery()) {
                 while (rows.next()) {
@@ -37,11 +41,11 @@ final class ProfileDeltaWriter {
                 }
             }
         }
-        deleteRemoved(connection, uuid, "fc_owned_cosmetics", "cosmetic_id", previous, current);
+        deleteRemoved(connection, uuid, tables.name("owned_cosmetics"), "cosmetic_id", previous, current);
         try (PreparedStatement insert = connection.prepareStatement(
-                "INSERT INTO fc_owned_cosmetics(expires_at, player_uuid, cosmetic_id, granted_at) VALUES (?, ?, ?, ?)");
+                "INSERT INTO " + tables.name("owned_cosmetics") + "(expires_at, player_uuid, cosmetic_id, granted_at) VALUES (?, ?, ?, ?)");
              PreparedStatement update = connection.prepareStatement(
-                     "UPDATE fc_owned_cosmetics SET expires_at = ? WHERE player_uuid = ? AND cosmetic_id = ?")) {
+                     "UPDATE " + tables.name("owned_cosmetics") + " SET expires_at = ? WHERE player_uuid = ? AND cosmetic_id = ?")) {
             int inserted = 0;
             int updated = 0;
             long now = System.currentTimeMillis();
@@ -79,7 +83,7 @@ final class ProfileDeltaWriter {
             throws SQLException {
         Map<String, String> previous = new HashMap<>();
         try (PreparedStatement query = connection.prepareStatement(
-                "SELECT target_key, cosmetic_id FROM fc_selected_cosmetics WHERE player_uuid = ?")) {
+                "SELECT target_key, cosmetic_id FROM " + tables.name("selected_cosmetics") + " WHERE player_uuid = ?")) {
             query.setString(1, uuid);
             try (ResultSet rows = query.executeQuery()) {
                 while (rows.next()) {
@@ -87,11 +91,11 @@ final class ProfileDeltaWriter {
                 }
             }
         }
-        deleteRemoved(connection, uuid, "fc_selected_cosmetics", "target_key", previous, current);
+        deleteRemoved(connection, uuid, tables.name("selected_cosmetics"), "target_key", previous, current);
         try (PreparedStatement insert = connection.prepareStatement(
-                "INSERT INTO fc_selected_cosmetics(cosmetic_id, player_uuid, target_key) VALUES (?, ?, ?)");
+                "INSERT INTO " + tables.name("selected_cosmetics") + "(cosmetic_id, player_uuid, target_key) VALUES (?, ?, ?)");
              PreparedStatement update = connection.prepareStatement(
-                     "UPDATE fc_selected_cosmetics SET cosmetic_id = ? WHERE player_uuid = ? AND target_key = ?")) {
+                     "UPDATE " + tables.name("selected_cosmetics") + " SET cosmetic_id = ? WHERE player_uuid = ? AND target_key = ?")) {
             int inserted = 0;
             int updated = 0;
             for (var entry : current.entrySet()) {

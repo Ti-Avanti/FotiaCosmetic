@@ -95,7 +95,10 @@ class MenuConfigResourceTest {
         assertEquals(List.of(), menu.controls().close().slots());
         assertEquals(List.of(), menu.filler().slots());
         assertEquals(MenuReturnAction.Type.CLOSE, menu.navigation().backAction().type());
-        org.junit.jupiter.api.Assertions.assertFalse(menu.showUnowned());
+        org.junit.jupiter.api.Assertions.assertTrue(menu.showUnowned());
+        org.junit.jupiter.api.Assertions.assertTrue(menu.defaultOwnedOnly());
+        org.junit.jupiter.api.Assertions.assertFalse(menu.cosmeticStates().get("locked").replaceIcon());
+        org.junit.jupiter.api.Assertions.assertFalse(menu.cosmeticStates().get("locked").hasOwnIcon());
         org.junit.jupiter.api.Assertions.assertTrue(menu.controls().previous().hideWhenDisabled());
         org.junit.jupiter.api.Assertions.assertTrue(menu.controls().next().hideWhenDisabled());
         org.junit.jupiter.api.Assertions.assertTrue(menu.navigation().previous().hideWhenDisabled());
@@ -116,7 +119,10 @@ class MenuConfigResourceTest {
         WeaponMenuConfig menu = new WeaponMenuConfigLoader(resource("menus/weapons.yml"), sources()).load();
 
         assertEquals(9, menu.weaponTabs().size());
-        org.junit.jupiter.api.Assertions.assertFalse(menu.showUnowned());
+        org.junit.jupiter.api.Assertions.assertTrue(menu.showUnowned());
+        org.junit.jupiter.api.Assertions.assertTrue(menu.defaultOwnedOnly());
+        org.junit.jupiter.api.Assertions.assertFalse(menu.cosmeticStates().get("locked").replaceIcon());
+        org.junit.jupiter.api.Assertions.assertFalse(menu.cosmeticStates().get("locked").hasOwnIcon());
         assertEquals(java.util.Set.of("available", "equipped", "locked", "hidden"), menu.cosmeticStates().keySet());
     }
 
@@ -161,6 +167,56 @@ class MenuConfigResourceTest {
         icon.set("material", "DIAMOND");
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                 () -> new MenuTemplateParser(sources()).parse(icon, true));
+    }
+
+    @Test
+    void visibilityMigrationEnablesBrowsingAndRemovesOnlyTheOldBarrier() throws Exception {
+        for (String path : List.of("menus/main.yml", "menus/weapons.yml")) {
+            var defaults = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(resource(path));
+            var current = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(resource(path));
+            current.set("default-owned-only", null);
+            current.set("show-unowned", false);
+            current.set("cosmetic-states.locked.replace-icon", true);
+            current.set("cosmetic-states.locked.id", "BARRIER");
+            current.set("cosmetic-states.locked.lore", List.of("<!i>自定义提示"));
+            var layout = current.getStringList("layout");
+
+            org.junit.jupiter.api.Assertions.assertTrue(MenuVisibilityMigration.merge(current, defaults));
+            org.junit.jupiter.api.Assertions.assertTrue(current.getBoolean("show-unowned"));
+            org.junit.jupiter.api.Assertions.assertTrue(current.getBoolean("default-owned-only"));
+            org.junit.jupiter.api.Assertions.assertFalse(current.getBoolean("cosmetic-states.locked.replace-icon"));
+            org.junit.jupiter.api.Assertions.assertFalse(current.contains("cosmetic-states.locked.id"));
+            assertEquals(layout, current.getStringList("layout"));
+            assertEquals(List.of("<!i>自定义提示"), current.getStringList("cosmetic-states.locked.lore"));
+            org.junit.jupiter.api.Assertions.assertFalse(MenuVisibilityMigration.merge(current, defaults));
+
+            current.set("show-unowned", false);
+            current.set("default-owned-only", false);
+            org.junit.jupiter.api.Assertions.assertFalse(MenuVisibilityMigration.merge(current, defaults));
+            org.junit.jupiter.api.Assertions.assertFalse(current.getBoolean("show-unowned"));
+            org.junit.jupiter.api.Assertions.assertFalse(current.getBoolean("default-owned-only"));
+
+            current.set("default-owned-only", null);
+            current.set("cosmetic-states.locked.id", "DIAMOND");
+            current.set("cosmetic-states.locked.replace-icon", true);
+            org.junit.jupiter.api.Assertions.assertTrue(MenuVisibilityMigration.merge(current, defaults));
+            assertEquals("DIAMOND", current.getString("cosmetic-states.locked.id"));
+            org.junit.jupiter.api.Assertions.assertTrue(current.getBoolean("cosmetic-states.locked.replace-icon"));
+        }
+    }
+
+    @Test
+    void configuredInitialFilterIsLoadedForBothOrdinaryMenus(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+        for (String path : List.of("menus/main.yml", "menus/weapons.yml")) {
+            var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(resource(path));
+            yaml.set("default-owned-only", false);
+            var file = temp.resolve(java.nio.file.Path.of(path).getFileName());
+            java.nio.file.Files.writeString(file, yaml.saveToString(), java.nio.charset.StandardCharsets.UTF_8);
+            boolean ownedOnly = path.endsWith("main.yml")
+                    ? new MenuConfigLoader(file.toFile(), sources()).load().defaultOwnedOnly()
+                    : new WeaponMenuConfigLoader(file.toFile(), sources()).load().defaultOwnedOnly();
+            org.junit.jupiter.api.Assertions.assertFalse(ownedOnly);
+        }
     }
 
     private File resource(String path) throws URISyntaxException {

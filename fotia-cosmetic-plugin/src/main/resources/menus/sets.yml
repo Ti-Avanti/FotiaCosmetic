@@ -1,0 +1,29 @@
+# 套装位于“时装”的二级分类中；关闭后保留定义和玩家已有单件资料。
+enabled: true
+category:
+  # 从 0 开始，在现有分类中插入；超出数量时放到最后。
+  position: 0
+  selected:
+    material: ENDER_CHEST
+    name-key: set-menu.category
+    glow: true
+  unselected:
+    material: CHEST
+    name-key: set-menu.category
+# 封面沿用套装定义的 icon；这里可追加名称、lore 和模型等外观覆盖。
+cover:
+  replace-icon: false
+  name-key: set-menu.name
+  lore-keys:
+    - set-menu.collection
+    - set-menu.wearing
+    - set-menu.open
+# 未填写的字段继承 menus/main.yml，保持已有布局和重复按钮。
+# list/detail 内可分别覆盖 layout、roles、buttons、controls、filler、cosmetic-states、show-unowned。
+# layout 仍须包含导航、内容和操作角色；规则与 main.yml 相同。
+# FutureUI 共用 main.yml 的画布、卡片/网格容量；翻页按钮显示规则读取对应页面 controls。
+inventory:
+  list:
+    title-key: set-menu.list-title
+  detail:
+    title-key: set-menu.detail-title

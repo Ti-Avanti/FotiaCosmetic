@@ -9,6 +9,7 @@ public sealed interface MenuAction permits
         MenuAction.OwnedFilter,
         MenuAction.QualityFilter,
         MenuAction.SelectLegendary,
+        MenuAction.SelectSet,
         MenuAction.SelectCategory,
         MenuAction.SelectWeapon,
         MenuAction.OpenWeapons,
@@ -28,6 +29,7 @@ public sealed interface MenuAction permits
     record OwnedFilter() implements MenuAction {}
     record QualityFilter() implements MenuAction {}
     record SelectLegendary(String itemId) implements MenuAction {}
+    record SelectSet(String id) implements MenuAction {}
 
     record SelectCategory(String categoryId) implements MenuAction {
     }

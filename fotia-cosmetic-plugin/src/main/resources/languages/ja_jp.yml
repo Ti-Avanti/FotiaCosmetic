@@ -14,6 +14,7 @@ general:
   reload-success: <green>設定、言語、カタログ、メニューを再読み込みしました。
   reload-failed: <red>再読み込みに失敗しました。コンソールの設定パスを確認してください。
 command:
+  cosmetic-unavailable: このコスメは未公開のため付与できません。
   management-help: <yellow>/fc</yellow> でメニューを開きます。付与：<yellow>/fc grant [player|*] [slot|weapon] [slot|weapon-type]
     [ID] [permanent|1h|1d]</yellow>。revoke/equip も同じ対象指定を使い、unequip では ID を省略します。
   grant-success: <green><white>{player}</white> に <white>{cosmetic}</white> を付与しました。
@@ -98,6 +99,7 @@ control:
   back: <!i><yellow>コスメメニューに戻る
   close: <!i><red>閉じる
 feedback:
+  concurrent-update: "<!i><yellow>別のサーバーがコスメを更新中です。操作は完了していません。少し待ってから再試行してください。"
   equipped: <green>コスメ <white>{cosmetic}</white> を選択しました。
   unequipped: <green><white>{target}</white> のコスメを外しました。
   locked: <red>そのコスメを所有していません。
@@ -152,3 +154,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>FotiaModel コスメティック: {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>すべて
+  owned: <!i>所有済み
+  unowned: <!i>未所有
+  cycle: <!i>クリックで切り替え：すべて → 所有済み → 未所有
+  locked: <!i>管理者は所有済みの項目のみ表示する設定にしています。
+
+set-menu:
+  category: <!i>セット
+  list-title: <!i>セット · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: <!i>所持 <owned>/<total>
+  collection-short: <!i><owned>/<total> 所持
+  wearing: <!i><wearing> 点を装備中
+  open: <!i>パーツを表示
+  remaining: <!i>残り <seconds> 秒
+
+rarity:
+  none: <!i><gray>未分類
+  common: <!i><gray>コモン
+  rare: <!i><aqua>レア
+  epic: <!i><light_purple>エピック
+  legendary: <!i><gold>レジェンダリー
+filter-menu:
+  title: <!i><white>絞り込み設定
+  open: <!i><white>絞り込み
+  hint: <!i><gray>クリックして条件を変更
+  all-rarities: <!i><white>すべてのレア度
+  ownership-title: <!i><white>所持状態
+  rarity-title: <!i><white>レア度
+  ownership-line: <!i><gray>所持状態：<filter>
+  rarity-line: <!i><gray>レア度：<rarity>
+  selected: <!i><green>選択中
+  choice: <!i><gray>クリックで選択
+  apply: <!i><white>適用
+  reset: <!i><white>初期化
+  back: <!i><white>キャンセル
+  previous: <!i><white>前のページ
+  next: <!i><white>次のページ
+  locked: <!i><gray>所持している外観のみ表示できます
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>所持状態を切り替え"
+  rarity: "<!i>レアリティを切り替え"
+  reset: "<!i>絞り込みを初期化"
+  click:
+    left: "<!i>左クリック"
+    right: "<!i>右クリック"
+    shift-left: "<!i>Shift＋左クリック"
+    shift-right: "<!i>Shift＋右クリック"
+    middle: "<!i>中クリック"

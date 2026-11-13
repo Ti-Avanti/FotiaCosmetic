@@ -10,9 +10,18 @@ import java.util.UUID;
 
 public final class CosmeticMenuHolder implements InventoryHolder {
     private final UUID playerId;
-    private final MenuState state;
+    private MenuState state;
     private final Map<Integer, MenuAction> actions = new HashMap<>();
     private Inventory inventory;
+    private gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot lastProfile;
+    private long nextExpiration = Long.MAX_VALUE;
+    void profile(gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot value) {
+        lastProfile = value;
+        nextExpiration = value == null ? Long.MAX_VALUE : SetMenuData.nextExpiration(value, System.currentTimeMillis());
+    }
+    boolean needsRefresh(gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot value) {
+        return !java.util.Objects.equals(lastProfile, value) || System.currentTimeMillis() >= nextExpiration;
+    }
     private net.kyori.adventure.text.Component renderedTitle;
 
     public CosmeticMenuHolder(UUID playerId, MenuState state) {
@@ -46,7 +55,10 @@ public final class CosmeticMenuHolder implements InventoryHolder {
     }
 
     void refreshFrom(CosmeticMenuHolder rendered) {
+        state = rendered.state;
+        renderedTitle = rendered.renderedTitle;
         actions.clear(); actions.putAll(rendered.actions);
+        lastProfile = rendered.lastProfile; nextExpiration = rendered.nextExpiration;
         var next = rendered.getInventory();
         for (int slot = 0; slot < inventory.getSize(); slot++)
             if (!java.util.Objects.equals(inventory.getItem(slot), next.getItem(slot))) inventory.setItem(slot, next.getItem(slot));

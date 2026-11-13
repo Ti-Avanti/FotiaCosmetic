@@ -13,9 +13,10 @@ import static gg.fotia.cosmetic.gui.preview.ModelMesh.*;
 
 /** 有界后台队列和 LRU 快照缓存；关闭后不留下下载任务或线程。 */
 public final class CosmeticPreviewService implements AutoCloseable {
-    public record Request(String skinUrl, boolean slim, List<String> models, boolean weapon, double yaw, int width, int height) {
+    public record Request(String skinUrl, boolean slim, List<String> models, boolean weapon, double yaw, int width, int height, boolean stage) {
         public Request { models=List.copyOf(models);if(width<1||height<1||width>192||height>192)throw new IllegalArgumentException("Invalid preview dimensions"); }
-        public Request(String skinUrl,boolean slim,List<String> models,boolean weapon,double yaw){this(skinUrl,slim,models,weapon,yaw,96,108);}
+        public Request(String skinUrl,boolean slim,List<String> models,boolean weapon,double yaw){this(skinUrl,slim,models,weapon,yaw,96,108,true);}
+        public Request(String skinUrl,boolean slim,List<String> models,boolean weapon,double yaw,int width,int height){this(skinUrl,slim,models,weapon,yaw,width,height,false);}
     }
     public record Result(RasterImage image, boolean available, boolean fallbackSkin, boolean partial) {}
     private final ThreadPoolExecutor worker;
@@ -25,6 +26,7 @@ public final class CosmeticPreviewService implements AutoCloseable {
     private final Map<String,BufferedImage> skins=new LinkedHashMap<>();
     private final Map<String,List<Face>> models=new LinkedHashMap<>(64,.75f,true);
     private PreviewConfiguration config;
+    private BufferedImage stage;
     public CosmeticPreviewService(Path folder,Logger log) {
         this.folder=folder;this.log=log;
         worker=new ThreadPoolExecutor(1,1,0,TimeUnit.SECONDS,new ArrayBlockingQueue<>(64),task->{Thread thread=new Thread(task,"FotiaCosmetic-preview");thread.setDaemon(true);return thread;},new ThreadPoolExecutor.AbortPolicy());
@@ -57,7 +59,13 @@ public final class CosmeticPreviewService implements AutoCloseable {
                 }
                 scene.addAll(mesh);
             }
-            return new Result(PixelModelRenderer.render(scene,request.width(),request.height(),request.yaw()),!scene.isEmpty(),fallback,partial);
+            RasterImage rendered;
+            if (request.stage() && config.stage()!=null && request.width()>24 && request.height()>24) {
+                if (stage==null) stage=image(config.stage());
+                var model=PixelModelRenderer.render(scene,request.width()-24,request.height()-20,request.yaw());
+                rendered=PreviewStage.compose(stage,model,request.width(),request.height());
+            } else rendered=PixelModelRenderer.render(scene,request.width(),request.height(),request.yaw());
+            return new Result(rendered,!scene.isEmpty(),fallback,partial);
         } catch(Exception error) {
             log.warning("时装预览无法生成: "+error.getMessage());return new Result(null,false,true,true);
         }

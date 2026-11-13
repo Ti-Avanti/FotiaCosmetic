@@ -16,6 +16,7 @@ import org.bukkit.persistence.PersistentDataType;
 public final class MovableHeadItems {
     private static final NamespacedKey ORIGINAL = new NamespacedKey("fotiacosmetic", "movable_head_original");
     private static final NamespacedKey SKIN = new NamespacedKey("fotiacosmetic", "movable_head_skin");
+    private static final NamespacedKey FORMAT = new NamespacedKey("fotiacosmetic", "movable_head_format");
     private final Supplier<ContentSnapshot> content;
     public MovableHeadItems(Supplier<ContentSnapshot> content) { this.content = content; }
 
@@ -26,20 +27,52 @@ public final class MovableHeadItems {
                 ? CosmeticSelectionResolver.followingSelection(profile, CosmeticSlot.HEAD, snapshot,
                         player.getWorld().getName(), fallback)
                 : fallback;
-        String previous = current.getItemMeta().getPersistentDataContainer().get(SKIN, PersistentDataType.STRING);
-        if (selected.equals(previous) || selected.isEmpty() && previous == null) return Optional.of(current.clone());
+        return render(player, current, selected);
+    }
+
+    private Optional<ItemStack> render(Player player, ItemStack current, String selected) {
+        var snapshot = content.get();
+        var tags = current.getItemMeta().getPersistentDataContainer();
+        String previous = tags.get(SKIN, PersistentDataType.STRING);
+        if (selected.equals(previous) && format(current).equals(tags.get(FORMAT, PersistentDataType.STRING))
+                || selected.isEmpty() && previous == null) return Optional.of(current.clone());
         ItemStack base = original(current);
         if (selected.isEmpty()) return Optional.of(base);
         var definition = snapshot.catalog().find(selected).orElse(null);
         if (definition == null || !(definition.target() instanceof SlotTarget target) || target.slot() != CosmeticSlot.HEAD) return Optional.empty();
         var source = definition.actualItem() == null ? definition.visualItem() : definition.actualItem();
-        return snapshot.itemFactory().build(source, player).map(appearance -> {
-            ItemStack rendered = snapshot.itemFactory().prepareServerCarrier(source, HeadEquipmentAppearance.apply(base, appearance));
-            var meta = rendered.getItemMeta();
-            meta.getPersistentDataContainer().set(ORIGINAL, PersistentDataType.BYTE_ARRAY, base.serializeAsBytes());
-            meta.getPersistentDataContainer().set(SKIN, PersistentDataType.STRING, selected);
-            rendered.setItemMeta(meta); return rendered;
-        });
+        return snapshot.itemFactory().build(source, player, definition.icon().text())
+                .map(appearance -> mark(HeadEquipmentAppearance.apply(base, appearance), base, selected));
+    }
+
+    /** 仅修复有原装备备份的旧载体；普通纸张和没有备份的物品原样保留。 */
+    public ItemStack repair(Player player, ItemStack current) {
+        if (current == null || current.getType().isAir()) return current;
+        var tags = current.getItemMeta().getPersistentDataContainer();
+        String skin = tags.get(SKIN, PersistentDataType.STRING);
+        if (skin == null || !tags.has(ORIGINAL, PersistentDataType.BYTE_ARRAY)
+                || format(current).equals(tags.get(FORMAT, PersistentDataType.STRING))) return current;
+        try {
+            var rebuilt = render(player, current, skin);
+            if (rebuilt.isPresent()) return rebuilt.get();
+            ItemStack base = original(current);
+            return mark(HeadEquipmentAppearance.apply(base, current), base, skin);
+        } catch (IllegalArgumentException | IllegalStateException invalidBackup) {
+            return current;
+        }
+    }
+
+    private static String format(ItemStack item) { return "1:" + item.getType().name(); }
+
+    private static ItemStack mark(ItemStack rendered, ItemStack base, String skin) {
+        var meta = rendered.getItemMeta();
+        var tags = meta.getPersistentDataContainer();
+        tags.set(ORIGINAL, PersistentDataType.BYTE_ARRAY, base.serializeAsBytes());
+        tags.set(SKIN, PersistentDataType.STRING, skin);
+        tags.set(FORMAT, PersistentDataType.STRING, format(base));
+        rendered.setItemMeta(meta);
+        rendered.setAmount(base.getAmount());
+        return rendered;
     }
 
     private static ItemStack original(ItemStack current) {
@@ -48,20 +81,28 @@ public final class MovableHeadItems {
         if (bytes == null) return current.clone();
         ItemStack base = ItemStack.deserializeBytes(bytes);
         var meta = base.getItemMeta();
-        for (var enchantment : java.util.Set.copyOf(meta.getEnchants().keySet())) meta.removeEnchant(enchantment);
-        visible.getEnchants().forEach((enchantment, level) -> meta.addEnchant(enchantment, level, true));
-        meta.setAttributeModifiers(visible.getAttributeModifiers()); meta.setUnbreakable(visible.isUnbreakable());
-        if (meta instanceof Damageable damage && visible instanceof Damageable source) damage.setDamage(source.getDamage());
-        var data = visible.clone().getPersistentDataContainer(); data.remove(ORIGINAL); data.remove(SKIN);
+        boolean sameMaterial = current.getType() == base.getType();
+        // 变纸时可能同时丢失装备组件；缺失不代表玩家主动清除了备份中的附魔或属性。
+        // 材质正常时仍同步最新状态，允许修复耐久、去除附魔等正常装备操作。
+        if (sameMaterial || visible.hasEnchants()) {
+            for (var enchantment : java.util.Set.copyOf(meta.getEnchants().keySet())) meta.removeEnchant(enchantment);
+            visible.getEnchants().forEach((enchantment, level) -> meta.addEnchant(enchantment, level, true));
+        }
+        if (sameMaterial || visible.hasAttributeModifiers()) meta.setAttributeModifiers(visible.getAttributeModifiers());
+        if (sameMaterial || visible.isUnbreakable()) meta.setUnbreakable(visible.isUnbreakable());
+        if (meta instanceof Damageable damage && visible instanceof Damageable source
+                && (sameMaterial || source.hasDamage())) damage.setDamage(source.getDamage());
+        var data = visible.clone().getPersistentDataContainer(); data.remove(ORIGINAL); data.remove(SKIN); data.remove(FORMAT);
         data.copyTo(meta.getPersistentDataContainer(), true); meta.getPersistentDataContainer().remove(ORIGINAL); meta.getPersistentDataContainer().remove(SKIN);
+        meta.getPersistentDataContainer().remove(FORMAT);
         base.setItemMeta(meta); base.setAmount(current.getAmount()); return base;
     }
     public ItemStack visual(ItemStack current, ItemStack appearance, String key) {
         String id = "external/" + key;
-        if (id.equals(current.getItemMeta().getPersistentDataContainer().get(SKIN, PersistentDataType.STRING))) return current.clone();
+        var tags = current.getItemMeta().getPersistentDataContainer();
+        if (id.equals(tags.get(SKIN, PersistentDataType.STRING))
+                && format(current).equals(tags.get(FORMAT, PersistentDataType.STRING))) return current.clone();
         ItemStack base = original(current), result = HeadEquipmentAppearance.apply(base, appearance);
-        var meta = result.getItemMeta();
-        meta.getPersistentDataContainer().set(ORIGINAL, PersistentDataType.BYTE_ARRAY, base.serializeAsBytes());
-        meta.getPersistentDataContainer().set(SKIN, PersistentDataType.STRING, id); result.setItemMeta(meta); return result;
+        return mark(result, base, id);
     }
 }

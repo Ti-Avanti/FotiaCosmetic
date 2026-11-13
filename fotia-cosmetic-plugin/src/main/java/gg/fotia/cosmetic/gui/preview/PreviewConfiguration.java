@@ -7,7 +7,7 @@ import java.util.*;
 import static gg.fotia.cosmetic.gui.preview.ModelMesh.*;
 
 /** 只在后台读取外置模型配置；所有模型和纹理限定在 previews 目录内。 */
-public record PreviewConfiguration(Path root, Path skin, Map<String, Model> models) {
+public record PreviewConfiguration(Path root, Path skin, Path stage, Map<String, Model> models) {
     public record Model(Path file, Path texture, Set<String> excluded, Point translation, Point rotation, Point scale) {}
     public static PreviewConfiguration load(Path folder) throws Exception {
         var yaml=new YamlConfiguration();yaml.load(folder.resolve("futureui-preview.yml").toFile());
@@ -20,7 +20,8 @@ public record PreviewConfiguration(Path root, Path skin, Map<String, Model> mode
             models.put(id,new Model(file,texture,Set.copyOf(row.getStringList("exclude-groups")),
                     point(row,"translation",0),point(row,"rotation",0),point(row,"scale",1)));
         }
-        return new PreviewConfiguration(root,path(root,yaml.getString("fallback-skin","")),Map.copyOf(models));
+        return new PreviewConfiguration(root,path(root,yaml.getString("fallback-skin","")),
+                path(root,yaml.getString("stage-background","wardrobe-stage.png")),Map.copyOf(models));
     }
     private static Path path(Path root,String value) {
         if(value==null||value.isBlank())return null;Path path=root.resolve(value).normalize();

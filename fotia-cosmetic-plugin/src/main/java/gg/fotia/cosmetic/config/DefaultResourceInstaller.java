@@ -11,11 +11,16 @@ public final class DefaultResourceInstaller {
             "display-rules.yml",
             "fotiamodel.yml",
             "futureui-preview.yml",
+            "previews/wardrobe-stage.png",
             "default-cosmetics.yml",
             "cosmetics/default.yml",
             "menus/main.yml",
             "menus/weapons.yml",
             "menus/legendary.yml",
+            "menus/sets.yml",
+            "menus/filters.yml",
+            "rarities.yml",
+            "sets/default.yml",
             "languages/zh_cn.yml",
             "languages/zh_tw.yml",
             "languages/ja_jp.yml",
@@ -35,6 +40,7 @@ public final class DefaultResourceInstaller {
 
     public void install() {
         plugin.saveDefaultConfig();
+        NetworkConfigMigration.install(plugin);
         for (String resource : RESOURCES) {
             File target = new File(plugin.getDataFolder(), resource);
             if (!target.isFile()) {
@@ -60,5 +66,6 @@ public final class DefaultResourceInstaller {
         gg.fotia.cosmetic.gui.config.MenuButtonMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.ExternalMenuMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuMaterialMigration.migrate(plugin);
+        gg.fotia.cosmetic.gui.config.FutureUiWardrobeMigration.migrate(plugin);
     }
 }

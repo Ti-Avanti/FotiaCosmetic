@@ -9,7 +9,6 @@ import gg.fotia.cosmetic.api.model.SlotTarget;
 import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
-import gg.fotia.cosmetic.gui.config.MenuConfig;
 import gg.fotia.cosmetic.profile.ProfileManager;
 import gg.fotia.cosmetic.profile.ProfileMutationService;
 import org.bukkit.Bukkit;
@@ -27,6 +26,8 @@ public final class CosmeticMenuService implements AutoCloseable {
     private final ProfileManager profiles;
     private final ProfileMutationService mutations;
     private final CosmeticMenuRenderer renderer;
+    private final MenuTitlePackets titlePackets = new MenuTitlePackets();
+    private final InventoryMenuPresenter inventoryPresenter = new InventoryMenuPresenter(titlePackets);
     private final MenuReturnHandler returns;
     private final ExternalMenuSupport external;
     private final org.bukkit.scheduler.BukkitTask refreshTask;
@@ -56,11 +57,14 @@ public final class CosmeticMenuService implements AutoCloseable {
             refreshTicks += 5;
             if (refreshTicks < content.get().menu().external().refreshTicks()) return;
             refreshTicks = 0;
+            if (futureUi != null) futureUi.refreshSets();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (player.getOpenInventory().getTopInventory().getHolder() instanceof CosmeticMenuHolder holder
-                        && holder.state().view() == MenuView.EFFECTS) refresh(player.getUniqueId());
+                        && !holder.state().filtering() && (holder.state().view() == MenuView.EFFECTS
+                        || holder.needsRefresh(profiles.onlineSnapshot(player.getUniqueId()).orElse(null)))) refresh(player.getUniqueId());
             }
         }, 5, 5);
+        titlePackets.start();
     }
 
     public LegendaryWeaponIntegration legendary() { return legendary; }
@@ -69,14 +73,14 @@ public final class CosmeticMenuService implements AutoCloseable {
     public boolean openExternal(Player player, String provider, String category) {
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("菜单必须在主线程打开");
         if (!external.matches(provider)) return false;
-        MenuState initial = MenuState.main(content.get().menu().categories().keySet().iterator().next()).withSection(MenuView.EFFECTS);
+        MenuState initial = CosmeticMenuData.initial(content.get(), MenuView.EFFECTS);
         var previous = history.getOrDefault(player.getUniqueId(), new java.util.EnumMap<>(MenuView.class)).getOrDefault(MenuView.EFFECTS, initial);
         openFocused(player, category == null || category.isBlank() ? previous : external.select(player, previous, category));
         return true;
     }
 
     public void openLegendary(Player player, String itemId) {
-        MenuState state = MenuState.main(content.get().menu().categories().keySet().iterator().next()).withLegendary(itemId);
+        MenuState state = CosmeticMenuData.initial(content.get(), MenuView.LEGENDARY).withLegendary(itemId);
         if (itemId != null && !itemId.isBlank() && !content.get().legendaryMenu().weapons().containsKey(itemId)) {
             content.get().locales().send(player, "general.invalid-target", Map.of("target", itemId));
             return;
@@ -85,17 +89,18 @@ public final class CosmeticMenuService implements AutoCloseable {
     }
 
     void openSection(Player player, MenuState current, MenuView view) {
+        current = current.closeFilters();
         external.remember(player, current);
         if (view == MenuView.EFFECTS && !external.available()) return;
         var remembered = history.computeIfAbsent(player.getUniqueId(), ignored -> new java.util.EnumMap<>(MenuView.class));
         remembered.put(current.view(), current);
-        open(player, view == MenuView.LEGENDARY ? current.legendaryOverviewState()
-                : remembered.getOrDefault(view, current.withSection(view)));
+        MenuState next = remembered.getOrDefault(view, current.withSection(view)
+                .withOwnership(CosmeticMenuData.defaultOwnership(content.get(), view)).withFilters(MenuFilterState.empty()));
+        open(player, view == MenuView.LEGENDARY ? next.legendaryOverviewState() : next);
     }
 
     public void open(Player player) {
-        MenuConfig menu = content.get().menu();
-        open(player, MenuState.main(menu.categories().keySet().iterator().next()));
+        open(player, CosmeticMenuData.initial(content.get(), MenuView.MAIN));
     }
 
     public boolean changeLayout(Player player,boolean compact) {
@@ -143,12 +148,16 @@ public final class CosmeticMenuService implements AutoCloseable {
                     : snapshot.menu().navigation().categorySlots().size();
             state = state.withCategoryPage(index / categoryPageSize);
         }
-        history.computeIfAbsent(player.getUniqueId(), ignored -> new java.util.EnumMap<>(MenuView.class)).put(state.view(), state);
+        history.computeIfAbsent(player.getUniqueId(), ignored -> new java.util.EnumMap<>(MenuView.class)).put(state.view(), state.closeFilters());
         external.remember(player, state);
         if (openFutureUi(player, snapshot, state, focusCategory)) return;
         if (futureUi != null) futureUi.close(player);
         Inventory inventory = renderer.render(player, snapshot, state, profile.orElse(null));
-        player.openInventory(inventory);
+        showInventory(player, inventory);
+    }
+
+    private void showInventory(Player player, Inventory inventory) {
+        inventoryPresenter.show(player, inventory);
     }
 
     private boolean openFutureUi(Player player, ContentSnapshot snapshot, MenuState state, boolean focusCategory) {
@@ -167,30 +176,34 @@ public final class CosmeticMenuService implements AutoCloseable {
         }
     }
 
-    public void quit(java.util.UUID player) { history.remove(player); external.quit(player); if(futureUi!=null)futureUi.quit(player); }
+    public void quit(java.util.UUID player) { history.remove(player); titlePackets.forget(player); external.quit(player); if(futureUi!=null)futureUi.quit(player); }
     public void resetViews() {
         if(futureUi!=null)futureUi.close();futureUi=null; history.clear(); external.clearHistory();
         for (Player player : Bukkit.getOnlinePlayers())
             if (player.getOpenInventory().getTopInventory().getHolder() instanceof CosmeticMenuHolder) player.closeInventory();
     }
-    @Override public void close() { resetViews(); refreshTask.cancel(); external.close(); }
+    @Override public void close() { resetViews(); refreshTask.cancel(); external.close(); titlePackets.close(); }
 
-    void refresh(java.util.UUID id) {
+    public void refresh(java.util.UUID id) {
         Player player = Bukkit.getPlayer(id);
         if (player == null) return;
         if (!(player.getOpenInventory().getTopInventory().getHolder() instanceof CosmeticMenuHolder holder)) return;
         if (!player.hasPermission("fotiacosmetic.use")) { player.closeInventory(); return; }
-        if (holder.state().view() != MenuView.EFFECTS) { open(player, holder.state()); return; }
-        if (!external.available()) { player.closeInventory(); open(player); return; }
-        Inventory next = renderer.render(player, content.get(), holder.state(), null);
-        var rendered = (CosmeticMenuHolder) next.getHolder();
-        if (!holder.state().equals(rendered.state()) || !java.util.Objects.equals(holder.renderedTitle(), rendered.renderedTitle())) player.openInventory(next);
-        else holder.refreshFrom(rendered);
+        if (holder.state().filtering()) return;
+        if (holder.state().view() == MenuView.EFFECTS && !external.available()) { player.closeInventory(); open(player); return; }
+        Inventory next = renderer.render(player, content.get(), holder.state(), profiles.onlineSnapshot(id).orElse(null));
+        showInventory(player, next);
     }
 
     void back(Player player, MenuState state) {
+        if (state.filtering()) { open(player, state.closeFilters()); return; }
         if (!player.hasPermission("fotiacosmetic.use")) {
             content.get().locales().send(player, "general.no-permission");
+            return;
+        }
+        if (state.setDetail()) { open(player, state.setOverviewState()); return; }
+        if (state.setOverview()) {
+            openFocused(player, state.withCategory(content.get().menu().categories().keySet().iterator().next()));
             return;
         }
         if (state.view() == MenuView.LEGENDARY && !state.legendaryOverview()) {
@@ -205,22 +218,7 @@ public final class CosmeticMenuService implements AutoCloseable {
 
     /** 原菜单与扩展菜单共用的持久化入口；再次检查目录、归属、目标和显示策略。 */
     java.util.concurrent.CompletableFuture<CosmeticOperationResult> futureApply(Player player,MenuState state,String id,boolean remove) {
-        ContentSnapshot snapshot=content.get();CosmeticTarget target=state.target(snapshot);
-        if (!player.hasPermission("fotiacosmetic.use") || target == null)
-            return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.INVALID_REQUEST,id));
-        if (state.view() == MenuView.LEGENDARY && !legendary.canSelect(player)) {
-            snapshot.locales().send(player,"gui.legendary-locked");
-            return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.CANCELLED,id));
-        }
-        var profile=profiles.onlineSnapshot(player.getUniqueId());
-        if(profile.isEmpty())return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.NOT_READY,id));
-        if(mode(player,target)==RenderMode.HIDDEN)return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.CANCELLED,id));
-        if(remove)return target instanceof SlotTarget slot?mutations.unequip(player.getUniqueId(),slot.slot()):mutations.clearWeaponSelection(player.getUniqueId(),(WeaponTarget)target);
-        var definition=snapshot.catalog().find(id);
-        if(definition.isEmpty())return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.COSMETIC_NOT_FOUND,id));
-        if(!definition.get().target().equals(target))return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.TARGET_MISMATCH,id));
-        if(!profile.get().ownedCosmetics().contains(id))return java.util.concurrent.CompletableFuture.completedFuture(new CosmeticOperationResult(OperationStatus.NOT_OWNED,id));
-        return mutations.equip(player.getUniqueId(),id);
+        return CosmeticMenuSelection.apply(content.get(), profiles, mutations, legendary, player, state, id, remove);
     }
 
     public void handle(Player player, CosmeticMenuHolder holder, MenuAction action) {
@@ -233,6 +231,7 @@ public final class CosmeticMenuService implements AutoCloseable {
         }
         MenuState state = holder.state();
         if (!player.hasPermission("fotiacosmetic.use")) { content.get().locales().send(player, "general.no-permission"); return; }
+        if (state.filtering()) return;
         if (action instanceof MenuAction.SelectExternalCategory category) {
             if (external.model(player, state).categories().stream().anyMatch(value -> value.id().equals(category.id())))
                 open(player, external.select(player, state, category.id()));
@@ -241,8 +240,19 @@ public final class CosmeticMenuService implements AutoCloseable {
             if (operation != null) externalAction(player, holder, selected.id(), operation);
         } else if (action instanceof MenuAction.OwnedFilter || action instanceof MenuAction.QualityFilter) {
             if (state.view() == MenuView.EFFECTS) open(player, external.filter(player, state, action instanceof MenuAction.QualityFilter));
+            else if (action instanceof MenuAction.OwnedFilter && !state.legendaryOverview()) {
+                // 先取消库存点击，再于下一 tick 更新同一窗口，避免 Shift 点击触发原版搬运。
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (player.getOpenInventory().getTopInventory().getHolder() == holder && holder.state().equals(state))
+                        InventoryMenuFilters.click(content.get(), state, click).ifPresent(next -> open(player, next));
+                });
+            }
         } else if (action instanceof MenuAction.SelectSection section) {
             openSection(player, state, section.view());
+        } else if (action instanceof MenuAction.SelectSet selectedSet) {
+            var profile = profiles.onlineSnapshot(player.getUniqueId());
+            if (state.setOverview() && profile.isPresent() && SetMenuData.covers(content.get(), profile.get(), state).stream()
+                    .anyMatch(d -> d.id().equals(selectedSet.id()))) open(player, state.withSet(selectedSet.id()));
         } else if (action instanceof MenuAction.SelectLegendary category) {
             openFocused(player, state.withLegendary(category.itemId()));
         } else if (action instanceof MenuAction.SelectCategory selectCategory) {
@@ -250,9 +260,9 @@ public final class CosmeticMenuService implements AutoCloseable {
         } else if (action instanceof MenuAction.SelectWeapon selectWeapon) {
             open(player, state.withWeapon(selectWeapon.weaponType()));
         } else if (action instanceof MenuAction.OpenWeapons) {
-            open(player, state.openWeapons());
+            openSection(player, state, MenuView.WEAPONS);
         } else if (action instanceof MenuAction.BackToMain) {
-            open(player, state.backToMain());
+            openSection(player, state, MenuView.MAIN);
         } else if (action instanceof MenuAction.PreviousWeaponTypePage) {
             open(player, state.withCategoryPage(state.weaponTypePage() - 1));
         } else if (action instanceof MenuAction.NextWeaponTypePage) {
@@ -294,6 +304,7 @@ public final class CosmeticMenuService implements AutoCloseable {
             snapshot.locales().send(player, "general.not-ready");
             return;
         }
+        if (!definition.get().obtainable()) { snapshot.locales().send(player, "command.cosmetic-unavailable"); return; }
         if (!profile.get().ownedCosmetics().contains(cosmeticId)) {
             snapshot.locales().send(player, "feedback.locked");
             return;
@@ -302,7 +313,8 @@ public final class CosmeticMenuService implements AutoCloseable {
             snapshot.locales().send(player, "feedback.hidden");
             return;
         }
-        complete(player, state, futureApply(player, state, cosmeticId, false), true);
+        MenuState after = state.setDetail() ? state.withSetFocus(cosmeticId) : state;
+        complete(player, state, futureApply(player, after, cosmeticId, false), true, after);
     }
 
     private void unequip(Player player, MenuState state) {
@@ -315,6 +327,11 @@ public final class CosmeticMenuService implements AutoCloseable {
             java.util.concurrent.CompletableFuture<CosmeticOperationResult> future,
             boolean equipping
     ) {
+        complete(player, state, future, equipping, state);
+    }
+
+    private void complete(Player player, MenuState state,
+            java.util.concurrent.CompletableFuture<CosmeticOperationResult> future, boolean equipping, MenuState after) {
         future.whenComplete((result, throwable) -> {
             if (!plugin.isEnabled()) {
                 return;
@@ -331,10 +348,10 @@ public final class CosmeticMenuService implements AutoCloseable {
                     );
                     return;
                 }
-                sendResult(player, result, equipping, state);
+                sendResult(player, result, equipping, after);
                 if (result.successful() || result.status() == OperationStatus.ALREADY_SELECTED) {
                     if (player.getOpenInventory().getTopInventory().getHolder() instanceof CosmeticMenuHolder current
-                            && current.state().equals(state)) open(player, state);
+                            && current.state().equals(state)) open(player, after);
                 }
             });
         });
@@ -355,6 +372,7 @@ public final class CosmeticMenuService implements AutoCloseable {
             );
             case NOT_OWNED -> content.get().locales().send(player, "feedback.locked");
             case NOT_READY -> content.get().locales().send(player, "general.not-ready");
+            case CONCURRENT_UPDATE -> content.get().locales().send(player, "feedback.concurrent-update");
             case STORAGE_ERROR -> { }
             default -> content.get().locales().send(
                     player,

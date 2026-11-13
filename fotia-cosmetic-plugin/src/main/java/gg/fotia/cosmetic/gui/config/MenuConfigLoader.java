@@ -33,6 +33,10 @@ public final class MenuConfigLoader {
             throw new IllegalArgumentException(file.getAbsolutePath() + " 无法读取：" + exception.getMessage(), exception);
         }
 
+        return load(yaml);
+    }
+
+    MenuConfig load(YamlConfiguration yaml) {
         int version = yaml.getInt("menu-version", 1);
         if (version < 3) throw new IllegalArgumentException("旧版菜单需要重启服务器以自动备份并升级，当前配置未生效");
         if (version > 3) throw new IllegalArgumentException("不支持的 menu-version");
@@ -131,9 +135,10 @@ public final class MenuConfigLoader {
                         parseLayoutButton(layout, roleCharacters, controlsRoot, "back", false),
                         MenuReturnAction.parse(controlsRoot.getConfigurationSection("back.action"))
                 ),
-                yaml.getBoolean("show-unowned", false),
+                yaml.getBoolean("show-unowned", true),
                 buttons,
-                ExternalMenuConfig.parse(yaml.getConfigurationSection("external-menu"), templates, categorySlots)
+                ExternalMenuConfig.parse(yaml.getConfigurationSection("external-menu"), templates, categorySlots),
+                yaml.getBoolean("default-owned-only", true)
         );
     }
 

@@ -8,8 +8,8 @@ import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityStatus;
+import com.github.retrooper.packetevents.protocol.player.User;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
@@ -25,15 +25,28 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 public final class PacketEquipmentAdapter {
+    private static final int SWAP_HANDS_STATUS = 55;
+    private final BiFunction<ItemStack, Player, ItemStack> clientItems;
     private final ConcurrentHashMap<Integer, EquipmentSnapshot> snapshots = new ConcurrentHashMap<>();
     private final PacketListenerAbstract listener = new OutgoingEquipmentListener();
     private PacketListenerCommon registration;
+    private PacketListenerCommon inventoryRegistration;
+    private volatile Consumer<UUID> refreshInventory = ignored -> {};
 
-    public void start() {
+    public PacketEquipmentAdapter(BiFunction<ItemStack, Player, ItemStack> clientItems) {
+        this.clientItems = Objects.requireNonNull(clientItems, "clientItems");
+    }
+
+    public void start(Consumer<UUID> refreshInventory) {
         if (registration == null) {
+            this.refreshInventory = Objects.requireNonNull(refreshInventory, "refreshInventory");
             registration = PacketEvents.getAPI().getEventManager().registerListener(listener);
+            inventoryRegistration = PacketEvents.getAPI().getEventManager().registerListener(
+                    new SelfInventoryPacketListener(this::selfOverrides, refreshInventory));
         }
     }
 
@@ -61,7 +74,7 @@ public final class PacketEquipmentAdapter {
                 protocolSlot(slot),
                 SpigotConversionUtil.fromBukkitItemStack(item).copy()
         ));
-        EquipmentSnapshot next = new EquipmentSnapshot(converted, currentViewerIds);
+        EquipmentSnapshot next = new EquipmentSnapshot(wearer.getUniqueId(), converted, currentViewerIds);
         snapshots.put(wearer.getEntityId(), next);
         if (previous == null) {
             sendEquipment(wearer, converted, EquipmentSlots.standard(), viewers);
@@ -100,6 +113,14 @@ public final class PacketEquipmentAdapter {
         return snapshots.containsKey(wearer.getEntityId());
     }
 
+    /** 主线程在交互后补发完整装备，修正旁观端预测及换手状态；保留日常刷新按差异发送的优化。 */
+    public void resynchronize(Player wearer, Collection<Player> viewers) {
+        EquipmentSnapshot snapshot = snapshots.get(wearer.getEntityId());
+        if (snapshot != null) {
+            sendEquipment(wearer, snapshot.overrides(), EquipmentSlots.standard(), viewers);
+        }
+    }
+
     public void updateViewers(Player wearer, Collection<Player> viewers) {
         EquipmentSnapshot previous = snapshots.get(wearer.getEntityId());
         if (previous == null) {
@@ -118,7 +139,7 @@ public final class PacketEquipmentAdapter {
         snapshots.replace(
                 wearer.getEntityId(),
                 previous,
-                new EquipmentSnapshot(previous.overrides(), currentViewerIds)
+                new EquipmentSnapshot(previous.wearerId(), previous.overrides(), currentViewerIds)
         );
     }
 
@@ -131,7 +152,19 @@ public final class PacketEquipmentAdapter {
             PacketEvents.getAPI().getEventManager().unregisterListener(registration);
             registration = null;
         }
+        if (inventoryRegistration != null) {
+            PacketEvents.getAPI().getEventManager().unregisterListener(inventoryRegistration);
+            inventoryRegistration = null;
+        }
         snapshots.clear();
+        refreshInventory = ignored -> {};
+    }
+
+    private Map<com.github.retrooper.packetevents.protocol.player.EquipmentSlot,
+            com.github.retrooper.packetevents.protocol.item.ItemStack> selfOverrides(User user) {
+        EquipmentSnapshot snapshot = snapshots.get(user.getEntityId());
+        return snapshot != null && user.getUUID() != null && snapshot.viewers().contains(user.getUUID())
+                ? snapshot.overrides() : Map.of();
     }
 
     private void sendEquipment(
@@ -144,20 +177,21 @@ public final class PacketEquipmentAdapter {
         if (viewers.isEmpty() || slots.isEmpty()) {
             return;
         }
-        ArrayList<Equipment> equipment = new ArrayList<>(slots.size());
-        for (EquipmentSlot bukkitSlot : slots) {
-            com.github.retrooper.packetevents.protocol.player.EquipmentSlot protocolSlot = protocolSlot(bukkitSlot);
-            com.github.retrooper.packetevents.protocol.item.ItemStack item = overrides.get(protocolSlot);
-            if (item == null) {
-                item = SpigotConversionUtil.fromBukkitItemStack(currentItem(wearer, bukkitSlot));
-            }
-            equipment.add(new Equipment(protocolSlot, item.copy()));
-        }
-        List<Equipment> payload = List.copyOf(equipment);
         for (Player viewer : viewers) {
+            ArrayList<Equipment> equipment = new ArrayList<>(slots.size());
+            for (EquipmentSlot bukkitSlot : slots) {
+                com.github.retrooper.packetevents.protocol.player.EquipmentSlot protocolSlot = protocolSlot(bukkitSlot);
+                com.github.retrooper.packetevents.protocol.item.ItemStack item = overrides.get(protocolSlot);
+                if (item == null) {
+                    // 时装覆盖项已经渲染；其余真实装备必须补齐接收者的客户端模型。
+                    ItemStack rendered = clientItems.apply(currentItem(wearer, bukkitSlot), viewer);
+                    item = SpigotConversionUtil.fromBukkitItemStack(rendered);
+                }
+                equipment.add(new Equipment(protocolSlot, item.copy()));
+            }
             PacketEvents.getAPI().getPlayerManager().sendPacket(
                     viewer,
-                    new WrapperPlayServerEntityEquipment(wearer.getEntityId(), payload)
+                    new WrapperPlayServerEntityEquipment(wearer.getEntityId(), List.copyOf(equipment))
             );
         }
     }
@@ -236,15 +270,22 @@ public final class PacketEquipmentAdapter {
         public void onPacketSend(PacketSendEvent event) {
             if (event.getPacketType() == PacketType.Play.Server.ENTITY_EQUIPMENT) {
                 rewriteEntityEquipment(event);
-                return;
+            } else if (event.getPacketType() == PacketType.Play.Server.ENTITY_STATUS) {
+                protectHandSwap(event);
             }
-            if (event.getPacketType() == PacketType.Play.Server.SET_SLOT) {
-                rewriteSelfSetSlot(event);
-                return;
-            }
-            if (event.getPacketType() == PacketType.Play.Server.WINDOW_ITEMS) {
-                rewriteSelfWindowItems(event);
-            }
+        }
+
+        private void protectHandSwap(PacketSendEvent event) {
+            var packet = new WrapperPlayServerEntityStatus(event);
+            if (packet.getStatus() != SWAP_HANDS_STATUS) return;
+            EquipmentSnapshot snapshot = snapshots.get(packet.getEntityId());
+            if (!visibleTo(event, snapshot)) return;
+            var overrides = snapshot.overrides();
+            if (!overrides.containsKey(com.github.retrooper.packetevents.protocol.player.EquipmentSlot.MAIN_HAND)
+                    && !overrides.containsKey(com.github.retrooper.packetevents.protocol.player.EquipmentSlot.OFF_HAND)) return;
+            // 原版用状态 55 代替双手装备包；旁观客户端会交换已经覆盖的时装，必须改为显式补发。
+            event.setCancelled(true);
+            refreshInventory.accept(snapshot.wearerId());
         }
 
         private void rewriteEntityEquipment(PacketSendEvent event) {
@@ -266,48 +307,6 @@ public final class PacketEquipmentAdapter {
             event.markForReEncode(true);
         }
 
-        private void rewriteSelfSetSlot(PacketSendEvent event) {
-            EquipmentSnapshot snapshot = selfSnapshot(event);
-            if (snapshot == null) {
-                return;
-            }
-            WrapperPlayServerSetSlot wrapper = new WrapperPlayServerSetSlot(event);
-            SelfInventoryProjection.projectedItem(
-                    wrapper.getWindowId(),
-                    wrapper.getSlot(),
-                    snapshot.overrides()
-            ).ifPresent(item -> {
-                wrapper.setItem(item.copy());
-                event.markForReEncode(true);
-            });
-        }
-
-        private void rewriteSelfWindowItems(PacketSendEvent event) {
-            EquipmentSnapshot snapshot = selfSnapshot(event);
-            if (snapshot == null) {
-                return;
-            }
-            WrapperPlayServerWindowItems wrapper = new WrapperPlayServerWindowItems(event);
-            List<com.github.retrooper.packetevents.protocol.item.ItemStack> current = wrapper.getItems();
-            List<com.github.retrooper.packetevents.protocol.item.ItemStack> projected =
-                    SelfInventoryProjection.projectedItems(
-                            wrapper.getWindowId(),
-                            current,
-                            snapshot.overrides(),
-                            item -> item.copy()
-                    );
-            if (projected == current) {
-                return;
-            }
-            wrapper.setItems(projected);
-            event.markForReEncode(true);
-        }
-
-        private EquipmentSnapshot selfSnapshot(PacketSendEvent event) {
-            EquipmentSnapshot snapshot = snapshots.get(event.getUser().getEntityId());
-            return visibleTo(event, snapshot) ? snapshot : null;
-        }
-
         private boolean visibleTo(PacketSendEvent event, EquipmentSnapshot snapshot) {
             UUID viewerId = event.getUser().getUUID();
             return snapshot != null && viewerId != null && snapshot.viewers().contains(viewerId);
@@ -315,17 +314,19 @@ public final class PacketEquipmentAdapter {
     }
 
     private record EquipmentSnapshot(
+            UUID wearerId,
             Map<com.github.retrooper.packetevents.protocol.player.EquipmentSlot,
                     com.github.retrooper.packetevents.protocol.item.ItemStack> overrides,
             Set<UUID> viewers
     ) {
-        private EquipmentSnapshot(Map<com.github.retrooper.packetevents.protocol.player.EquipmentSlot,
+        private EquipmentSnapshot(UUID wearerId, Map<com.github.retrooper.packetevents.protocol.player.EquipmentSlot,
                 com.github.retrooper.packetevents.protocol.item.ItemStack> overrides,
                 Set<UUID> viewers) {
             EnumMap<com.github.retrooper.packetevents.protocol.player.EquipmentSlot,
                     com.github.retrooper.packetevents.protocol.item.ItemStack> copy =
                     new EnumMap<>(com.github.retrooper.packetevents.protocol.player.EquipmentSlot.class);
             overrides.forEach((slot, item) -> copy.put(slot, item.copy()));
+            this.wearerId = wearerId;
             this.overrides = Map.copyOf(copy);
             this.viewers = Set.copyOf(viewers);
         }

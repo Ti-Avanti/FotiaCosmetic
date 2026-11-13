@@ -1,5 +1,6 @@
 package gg.fotia.cosmetic.render;
 
+import io.papermc.paper.event.player.PlayerTrackEntityEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -23,6 +24,13 @@ public final class RenderEventListener implements Listener {
 
     public RenderEventListener(RenderCoordinator renders) {
         this.renders = renders;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTrack(PlayerTrackEntityEvent event) {
+        if (event.getEntity() instanceof Player wearer) {
+            renders.tracked(wearer, event.getPlayer());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

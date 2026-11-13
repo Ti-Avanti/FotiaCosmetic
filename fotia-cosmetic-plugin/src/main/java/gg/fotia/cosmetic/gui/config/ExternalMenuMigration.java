@@ -53,7 +53,11 @@ public final class ExternalMenuMigration {
                 for (var file : files.filter(p -> p.toString().endsWith(".yml")).toList()) {
                     var language = new YamlConfiguration(); language.load(file.toFile());
                     var source = bundled(plugin, "languages/" + file.getFileName());
-                    if (copyMissing(source, language, "external-menu")) Files.writeString(file, language.saveToString(), StandardCharsets.UTF_8);
+                    boolean languageChanged = copyMissing(source, language, "external-menu") | copyMissing(source, language, "ownership-filter");
+                    if (!language.contains("command.cosmetic-unavailable") && source.contains("command.cosmetic-unavailable")) {
+                        language.set("command.cosmetic-unavailable", source.get("command.cosmetic-unavailable")); languageChanged = true;
+                    }
+                    if (languageChanged) Files.writeString(file, language.saveToString(), StandardCharsets.UTF_8);
                 }
             }
         } catch (Exception error) { throw new IllegalStateException("统一特效菜单配置升级失败", error); }

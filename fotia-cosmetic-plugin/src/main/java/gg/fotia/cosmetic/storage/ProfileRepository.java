@@ -12,7 +12,10 @@ public interface ProfileRepository {
 
     CompletableFuture<ProfileData> load(UUID playerId);
 
+    /** 仅在 revision 仍匹配时提交，成功后数据库版本加一；冲突时不写入任何资料。 */
     CompletableFuture<Void> save(ProfileData profile);
+
+    CompletableFuture<java.util.Map<UUID, Long>> revisions(Set<UUID> players);
 
     CompletableFuture<Set<UUID>> knownPlayerIds();
 

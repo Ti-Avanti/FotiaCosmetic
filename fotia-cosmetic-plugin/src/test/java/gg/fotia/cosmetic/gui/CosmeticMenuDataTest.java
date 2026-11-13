@@ -17,6 +17,58 @@ import static org.mockito.Mockito.*;
 
 class CosmeticMenuDataTest {
     @Test
+    void initialFilterUsesEachMenuConfigurationWithoutHidingLegendarySkins() {
+        var content = mock(ContentSnapshot.class);
+        var menu = mock(MenuConfig.class);
+        var weapons = mock(WeaponMenuConfig.class);
+        when(content.menu()).thenReturn(menu);
+        when(content.weaponMenu()).thenReturn(weapons);
+        when(menu.categories()).thenReturn(Map.of("head", new MenuConfig.Category("head", 0, "slot:head", null, null)));
+        when(menu.defaultOwnedOnly()).thenReturn(true);
+        when(weapons.defaultOwnedOnly()).thenReturn(true);
+
+        assertEquals(OwnershipFilter.OWNED, CosmeticMenuData.initial(content, MenuView.MAIN).ownership());
+        assertEquals(OwnershipFilter.OWNED, CosmeticMenuData.initial(content, MenuView.WEAPONS).ownership());
+        assertEquals(OwnershipFilter.ALL, CosmeticMenuData.initial(content, MenuView.LEGENDARY).ownership());
+        when(menu.defaultOwnedOnly()).thenReturn(false);
+        when(weapons.defaultOwnedOnly()).thenReturn(false);
+        assertEquals(OwnershipFilter.ALL, CosmeticMenuData.initial(content, MenuView.MAIN).ownership());
+        assertEquals(OwnershipFilter.ALL, CosmeticMenuData.initial(content, MenuView.WEAPONS).ownership());
+    }
+
+    @Test
+    void choosingUnownedOrAllIsNotResetByTheDefaultFilter() {
+        var content = mock(ContentSnapshot.class);
+        var menu = mock(MenuConfig.class);
+        var catalog = mock(CosmeticCatalog.class);
+        when(content.menu()).thenReturn(menu);
+        when(content.catalog()).thenReturn(catalog);
+        when(menu.categories()).thenReturn(Map.of("head", new MenuConfig.Category("head", 0, "slot:head", null, null)));
+        when(menu.showUnowned()).thenReturn(true);
+        when(menu.defaultOwnedOnly()).thenReturn(true);
+        var target = new SlotTarget(CosmeticSlot.HEAD);
+        var owned = definition("owned", target);
+        var locked = definition("locked", target);
+        var unavailable = definition("unavailable", target);
+        when(unavailable.obtainable()).thenReturn(false);
+        when(catalog.forTarget(target)).thenReturn(List.of(owned, locked, unavailable));
+        var profile = new PlayerCosmeticSnapshot(UUID.randomUUID(), Set.of("owned"), Map.of(), Map.of(), Map.of());
+
+        var initial = CosmeticMenuData.normalize(content, null);
+        assertEquals(List.of(owned), CosmeticMenuData.entries(content, profile, initial));
+        var unowned = CosmeticMenuData.normalize(content, initial.withOwnership(OwnershipFilter.UNOWNED).withPage(2));
+        assertEquals(OwnershipFilter.UNOWNED, unowned.ownership());
+        assertEquals(List.of(locked), CosmeticMenuData.entries(content, profile, unowned));
+        var all = CosmeticMenuData.normalize(content, unowned.withOwnership(OwnershipFilter.ALL));
+        assertEquals(0, all.page());
+        assertEquals(List.of(owned, locked), CosmeticMenuData.entries(content, profile, all));
+        assertEquals(Set.of("owned"), profile.ownedCosmetics());
+
+        when(menu.showUnowned()).thenReturn(false);
+        assertEquals(OwnershipFilter.OWNED, CosmeticMenuData.normalize(content, all).ownership());
+    }
+
+    @Test
     void ordinaryVisibilitySettingDoesNotHideLegendarySkinsOrGrantOwnership() {
         var content = mock(ContentSnapshot.class);
         var menu = mock(MenuConfig.class);
@@ -62,6 +114,7 @@ class CosmeticMenuDataTest {
         var definition = mock(CosmeticDefinition.class);
         when(definition.id()).thenReturn(id);
         when(definition.target()).thenReturn(target);
+        when(definition.obtainable()).thenReturn(true);
         return definition;
     }
 }

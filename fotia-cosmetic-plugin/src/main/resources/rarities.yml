@@ -1,0 +1,16 @@
+# 自定义稀有度定义；名称支持 name-key 或 name 语言映射。未填写 rarity 的旧时装归入 none。
+# 仅控制菜单展示和排序，同级沿用原 sort-order 和 ID；空列表保持原有排序。
+# 已定义但未列入排序的等级放在最后。
+menu-sort-order: [legendary, epic, rare, common, none]
+rarities:
+  none:
+    name-key: rarity.none
+    show-label: false
+  common:
+    name-key: rarity.common
+  rare:
+    name-key: rarity.rare
+  epic:
+    name-key: rarity.epic
+  legendary:
+    name-key: rarity.legendary

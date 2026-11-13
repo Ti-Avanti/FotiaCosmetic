@@ -8,7 +8,13 @@ final class MenuButtonStateResolver {
 
     record Context(MenuView view, boolean previous, boolean next,
                    boolean categoryPrevious, boolean categoryNext, boolean selectedCosmetic,
-                   boolean effectsAvailable, boolean ownedOnly, boolean qualitySelected) {
+                   boolean effectsAvailable, boolean ownedOnly, boolean qualitySelected,
+                   boolean ownershipAvailable, boolean ownershipLocked) {
+        Context(MenuView view, boolean previous, boolean next, boolean categoryPrevious, boolean categoryNext,
+                boolean selectedCosmetic, boolean effectsAvailable, boolean ownedOnly, boolean qualitySelected) {
+            this(view, previous, next, categoryPrevious, categoryNext, selectedCosmetic, effectsAvailable,
+                    ownedOnly, qualitySelected, view == MenuView.EFFECTS, false);
+        }
         Context(MenuView view, boolean previous, boolean next, boolean categoryPrevious, boolean categoryNext, boolean selectedCosmetic) {
             this(view, previous, next, categoryPrevious, categoryNext, selectedCosmetic, false, false, false);
         }
@@ -21,7 +27,7 @@ final class MenuButtonStateResolver {
             case WEAPON_MENU -> tab(MenuView.WEAPONS, context);
             case LEGENDARY_MENU -> tab(MenuView.LEGENDARY, context);
             case EFFECTS_MENU -> context.effectsAvailable() ? tab(MenuView.EFFECTS, context) : control(false, null);
-            case OWNED_FILTER -> new State(context.ownedOnly(), context.view() == MenuView.EFFECTS, new MenuAction.OwnedFilter());
+            case OWNED_FILTER -> new State(context.ownedOnly(), context.ownershipAvailable() && (context.view() != MenuView.EFFECTS || !context.ownershipLocked()), new MenuAction.OwnedFilter());
             case QUALITY_FILTER -> new State(context.qualitySelected(), context.view() == MenuView.EFFECTS, new MenuAction.QualityFilter());
             case PREVIOUS -> control(context.previous(), new MenuAction.PreviousPage());
             case NEXT -> control(context.next(), new MenuAction.NextPage());

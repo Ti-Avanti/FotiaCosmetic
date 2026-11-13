@@ -16,6 +16,16 @@ final class SelfInventoryProjection {
     private SelfInventoryProjection() {
     }
 
+    static boolean hasProjection(Map<EquipmentSlot, ?> overrides) {
+        return overrides.containsKey(EquipmentSlot.HELMET) || overrides.containsKey(EquipmentSlot.CHEST_PLATE)
+                || overrides.containsKey(EquipmentSlot.LEGGINGS) || overrides.containsKey(EquipmentSlot.BOOTS)
+                || overrides.containsKey(EquipmentSlot.OFF_HAND);
+    }
+
+    static <T> Optional<T> projectedInventoryItem(int slot, Map<EquipmentSlot, T> overrides) {
+        return projectedItem(DIRECT_INVENTORY_WINDOW, slot, overrides);
+    }
+
     static <T> Optional<T> projectedItem(
             int windowId,
             int slot,

@@ -14,6 +14,7 @@ general:
   reload-success: <green>Configuration, languages, catalog, and menu reloaded.
   reload-failed: <red>Reload failed. Check the console for the exact configuration path.
 command:
+  cosmetic-unavailable: This cosmetic is not obtainable and cannot be granted.
   management-help: <yellow>/fc</yellow> opens the menu; grant with <yellow>/fc grant [player|*] [slot|weapon] [slot|weapon-type]
     [ID] [permanent|1h|1d]</yellow>; revoke/equip use the same target fields, and unequip omits the ID.
   grant-success: <green>Granted <white>{cosmetic}</white> to <white>{player}</white>.
@@ -98,6 +99,7 @@ control:
   back: <!i><yellow>Back to Cosmetics
   close: <!i><red>Close
 feedback:
+  concurrent-update: "<!i><yellow>Another server is updating your cosmetics. This action was not completed; please try again shortly."
   equipped: <green>Selected cosmetic <white>{cosmetic}</white>.
   unequipped: <green>Unequipped the <white>{target}</white> cosmetic.
   locked: <red>You do not own that cosmetic.
@@ -152,3 +154,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>FotiaModel cosmetics: {reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>All
+  owned: <!i>Owned
+  unowned: <!i>Unowned
+  cycle: '<!i>Click to cycle: All → Owned → Unowned'
+  locked: <!i>The administrator only allows owned items to be shown.
+
+set-menu:
+  category: <!i>Sets
+  list-title: <!i>Sets · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: <!i>Owned <owned>/<total>
+  collection-short: <!i><owned>/<total> owned
+  wearing: <!i>Wearing <wearing> pieces
+  open: <!i>Click to view pieces
+  remaining: <!i><seconds> seconds remaining
+
+rarity:
+  none: <!i><gray>Unrated
+  common: <!i><gray>Common
+  rare: <!i><aqua>Rare
+  epic: <!i><light_purple>Epic
+  legendary: <!i><gold>Legendary
+filter-menu:
+  title: <!i><white>Filter settings
+  open: <!i><white>Filter
+  hint: <!i><gray>Click to change filters
+  all-rarities: <!i><white>All rarities
+  ownership-title: <!i><white>Ownership
+  rarity-title: <!i><white>Rarity
+  ownership-line: '<!i><gray>Ownership: <filter>'
+  rarity-line: '<!i><gray>Rarity: <rarity>'
+  selected: <!i><green>Selected
+  choice: <!i><gray>Click to select
+  apply: <!i><white>Apply
+  reset: <!i><white>Reset
+  back: <!i><white>Cancel
+  previous: <!i><white>Previous
+  next: <!i><white>Next
+  locked: <!i><gray>Only owned cosmetics may be shown
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>Cycle ownership"
+  rarity: "<!i>Cycle rarity"
+  reset: "<!i>Reset filters"
+  click:
+    left: "<!i>Left click"
+    right: "<!i>Right click"
+    shift-left: "<!i>Shift + left click"
+    shift-right: "<!i>Shift + right click"
+    middle: "<!i>Middle click"

@@ -37,12 +37,22 @@ public final class JdbcProfileRepository implements ProfileRepository {
     private final ExecutorService executor;
     private final AtomicBoolean closing = new AtomicBoolean();
     private final SerialOperationQueue<UUID> playerOperations = new SerialOperationQueue<>();
-    private final gg.fotia.basictool.bridge.storage.SourceEntitlements levelRewards = new gg.fotia.basictool.bridge.storage.SourceEntitlements("fc_level_rewards");
-    private final ProfileDeltaWriter deltaWriter = new ProfileDeltaWriter();
+    private final gg.fotia.basictool.bridge.storage.SourceEntitlements levelRewards;
+    private final ProfileTables tables;
+    private final ProfileVersions versions;
+    private final ProfileDeltaWriter deltaWriter;
     private volatile HikariDataSource dataSource;
     private volatile CompletableFuture<Void> initialization;
 
     public JdbcProfileRepository(Plugin plugin, PluginSettings.Database settings) {
+        this(plugin, settings, "default");
+    }
+
+    public JdbcProfileRepository(Plugin plugin, PluginSettings.Database settings, String dataGroup) {
+        tables = ProfileTables.forGroup(dataGroup);
+        versions = new ProfileVersions(tables, settings.type() == PluginSettings.DatabaseType.SQLITE);
+        deltaWriter = new ProfileDeltaWriter(tables);
+        levelRewards = new gg.fotia.basictool.bridge.storage.SourceEntitlements(tables.name("level_rewards"));
         this.plugin = Objects.requireNonNull(plugin, "plugin");
         this.settings = Objects.requireNonNull(settings, "settings");
         int threads = settings.type() == PluginSettings.DatabaseType.SQLITE
@@ -89,6 +99,15 @@ public final class JdbcProfileRepository implements ProfileRepository {
     }
 
     @Override
+    public CompletableFuture<Map<UUID, Long>> revisions(Set<UUID> players) {
+        Set<UUID> copy = Set.copyOf(players);
+        return afterInitialization(() -> {
+            try (var connection = requireDataSource().getConnection()) { return versions.read(connection, copy); }
+            catch (SQLException error) { throw databaseFailure("同步玩家资料版本", error); }
+        });
+    }
+
+    @Override
     public CompletableFuture<Set<UUID>> knownPlayerIds() {
         return afterInitialization(this::knownPlayerIdsBlocking);
     }
@@ -116,8 +135,9 @@ public final class JdbcProfileRepository implements ProfileRepository {
     public CompletableFuture<Void> applyLevelReward(UUID player, String source, String resource, long expires, long version, boolean revoke) {
         return playerOperations.submit(player, () -> afterInitialization(() -> {
             try (var connection = requireDataSource().getConnection()) {
+                versions.ensurePlayer(connection, player);
                 connection.setAutoCommit(false);
-                try { levelRewards.apply(connection, player, source, resource, expires, version, revoke); connection.commit(); }
+                try { versions.invalidate(connection, player); levelRewards.apply(connection, player, source, resource, expires, version, revoke); connection.commit(); }
                 catch (SQLException | RuntimeException error) { connection.rollback(); throw error; }
             } catch (SQLException error) { throw databaseFailure("更新等级奖励", error); }
             return null;
@@ -139,11 +159,15 @@ public final class JdbcProfileRepository implements ProfileRepository {
         Map<String, String> itemWeapons = new HashMap<>();
         String uuid = playerId.toString();
         Map<String, Long> external = new HashMap<>();
+        long revision;
 
         try (Connection connection = requireDataSource().getConnection()) {
+            versions.ensurePlayer(connection, playerId);
+            connection.setAutoCommit(false);
+            revision = versions.read(connection, playerId);
             external.putAll(levelRewards.active(connection, playerId));
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT cosmetic_id, expires_at FROM fc_owned_cosmetics WHERE player_uuid = ?"
+                    "SELECT cosmetic_id, expires_at FROM " + tables.name("owned_cosmetics") + " WHERE player_uuid = ?"
             )) {
                 statement.setString(1, uuid);
                 try (ResultSet result = statement.executeQuery()) {
@@ -158,7 +182,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
             }
 
             try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT target_key, cosmetic_id FROM fc_selected_cosmetics WHERE player_uuid = ?"
+                    "SELECT target_key, cosmetic_id FROM " + tables.name("selected_cosmetics") + " WHERE player_uuid = ?"
             )) {
                 statement.setString(1, uuid);
                 try (ResultSet result = statement.executeQuery()) {
@@ -173,66 +197,41 @@ public final class JdbcProfileRepository implements ProfileRepository {
                     }
                 }
             }
+            connection.commit();
         } catch (SQLException exception) {
             throw databaseFailure("读取玩家资料", exception);
         }
-        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external, revision);
     }
 
     private void saveBlocking(ProfileData profile) {
         String uuid = profile.playerId().toString();
         try (Connection connection = requireDataSource().getConnection()) {
+            versions.ensurePlayer(connection, profile.playerId());
             boolean originalAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
             try {
-                upsertPlayer(connection, uuid);
+                versions.advance(connection, profile.playerId(), profile.revision());
                 deltaWriter.write(connection, profile);
                 connection.commit();
-            } catch (SQLException exception) {
+            } catch (SQLException | RuntimeException exception) {
                 rollback(connection, exception);
                 throw exception;
             } finally {
                 connection.setAutoCommit(originalAutoCommit);
             }
         } catch (SQLException exception) {
+            if ("40001".equals(exception.getSQLState()) || exception.getErrorCode() == 1213
+                    || exception.getErrorCode() == 1205 || exception.getErrorCode() == 5)
+                throw new ProfileConflictException(exception);
             throw databaseFailure("保存玩家资料", exception);
-        }
-    }
-
-    private void upsertPlayer(Connection connection, String uuid) throws SQLException {
-        long now = Instant.now().toEpochMilli();
-        try (PreparedStatement update = connection.prepareStatement(
-                "UPDATE fc_players SET last_seen = ? WHERE player_uuid = ?"
-        )) {
-            update.setLong(1, now);
-            update.setString(2, uuid);
-            if (update.executeUpdate() > 0) {
-                return;
-            }
-        }
-        try (PreparedStatement exists = connection.prepareStatement(
-                "SELECT player_uuid FROM fc_players WHERE player_uuid = ?"
-        )) {
-            exists.setString(1, uuid);
-            try (ResultSet result = exists.executeQuery()) {
-                if (result.next()) {
-                    return;
-                }
-            }
-        }
-        try (PreparedStatement insert = connection.prepareStatement(
-                "INSERT INTO fc_players(player_uuid, last_seen) VALUES (?, ?)"
-        )) {
-            insert.setString(1, uuid);
-            insert.setLong(2, now);
-            insert.executeUpdate();
         }
     }
 
     private Set<UUID> knownPlayerIdsBlocking() {
         Set<UUID> players = new HashSet<>();
         try (Connection connection = requireDataSource().getConnection();
-             PreparedStatement statement = connection.prepareStatement("SELECT player_uuid FROM fc_players");
+             PreparedStatement statement = connection.prepareStatement("SELECT player_uuid FROM " + tables.name("players"));
              ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 String raw = result.getString("player_uuid");
@@ -277,7 +276,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
 
     private void migrate(HikariDataSource source) {
         try {
-            new DatabaseSchemaMigrator().migrate(source);
+            new DatabaseSchemaMigrator(tables).migrate(source);
         } catch (SQLException exception) {
             throw databaseFailure("初始化数据库结构", exception);
         }
@@ -286,6 +285,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
     private HikariConfig createHikariConfig() {
         HikariConfig config = new HikariConfig();
         config.setPoolName("FotiaCosmetic-Database");
+        if (settings.type() != PluginSettings.DatabaseType.SQLITE) config.setTransactionIsolation("TRANSACTION_REPEATABLE_READ");
         config.setConnectionTimeout(settings.pool().connectionTimeout().toMillis());
         config.setMaximumPoolSize(settings.type() == PluginSettings.DatabaseType.SQLITE
                 ? 1
@@ -349,7 +349,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
         return new CompletionException(action + "失败：" + exception.getMessage(), exception);
     }
 
-    private void rollback(Connection connection, SQLException cause) {
+    private void rollback(Connection connection, Throwable cause) {
         try {
             connection.rollback();
         } catch (SQLException rollbackFailure) {

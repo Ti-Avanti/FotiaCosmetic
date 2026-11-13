@@ -1,0 +1,24 @@
+# 套装按单件 ID 聚合展示，不新增套装所有权。示例关闭，替换为有效成员后再开启。
+# 可在 sets 目录下创建多个 yml 文件；套装 ID 全局唯一，成员按填写顺序显示。
+# 同一成员可以出现在不同套装中；同一套装内不能重复填写。
+sets:
+  example_set:
+    enabled: false
+    # 可选，引用 rarities.yml；未填写时为 none。
+    rarity: epic
+    sort-order: 10
+    name:
+      zh_cn: "<!i><gold>示例套装"
+      en_us: "<!i><gold>Example Set"
+    icon:
+      source: VANILLA
+      id: GOLDEN_HELMET
+      # item-model: example:set_cover
+      # custom-model-data: 1001
+    # FutureUI Canvas 使用已注册的图标 ID，缺省为内置 golden_helmet。
+    # 自定义封面先在 FutureUI 注册图片，再填写其 ID；item-model 用于箱子菜单物品。
+    futureui-icon: golden_helmet
+    members:
+      - example_hat
+      - example_back
+      - example_sword

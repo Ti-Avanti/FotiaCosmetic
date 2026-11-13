@@ -19,9 +19,20 @@ public record CosmeticDefinition(
         Set<String> compatibleMaterials,
         boolean replaceWeaponMaterial,
         boolean balloonLead,
-        Vector3d balloonLeadOffset
+        Vector3d balloonLeadOffset,
+        boolean obtainable,
+        String rarity
 ) {
+    public CosmeticDefinition(String id, CosmeticTarget target, String category, int sortOrder,
+                              ItemSpec icon, ItemSpec visualItem, ItemSpec actualItem, VisualTransform transform,
+                              Set<String> compatibleMaterials, boolean replaceWeaponMaterial, boolean balloonLead,
+                              Vector3d balloonLeadOffset, boolean obtainable) {
+        this(id, target, category, sortOrder, icon, visualItem, actualItem, transform, compatibleMaterials,
+                replaceWeaponMaterial, balloonLead, balloonLeadOffset, obtainable, "none");
+    }
+
     public CosmeticDefinition {
+        rarity = gg.fotia.cosmetic.rarity.RarityCatalog.id(rarity);
         if (id == null || !id.matches("[a-z0-9_.-]+")) {
             throw new IllegalArgumentException("时装 id 只能包含小写字母、数字、点、下划线和连字符");
         }
@@ -41,6 +52,6 @@ public record CosmeticDefinition(
     }
 
     public CosmeticView view() {
-        return new CosmeticView(id, category, target, sortOrder);
+        return new CosmeticView(id, category, target, sortOrder, obtainable);
     }
 }

@@ -18,4 +18,9 @@ public interface ItemSource {
     default ItemStack prepareServerCarrier(String id, ItemStack rendered) {
         return rendered.clone();
     }
+
+    /** 只生成发给客户端的副本，不修改背包中的真实物品。 */
+    default ItemStack forClient(ItemStack item, @Nullable Player viewer) {
+        return item.clone();
+    }
 }

@@ -42,7 +42,19 @@ public final class ContentLoader {
         DisplayPolicy displayPolicy = new DisplayPolicyLoader(
                 new File(plugin.getDataFolder(), "display-rules.yml")
         ).load();
-        CatalogLoadResult catalogResult = new CatalogLoader(plugin, sources).load();
+        var rarities = gg.fotia.cosmetic.rarity.RarityLoader.load(new File(plugin.getDataFolder(), "rarities.yml"));
+        for (var rarity : rarities.ordered())
+            if (!rarity.nameKey().isBlank() && !locales.hasKey(rarity.nameKey()))
+                throw new IllegalArgumentException("rarities." + rarity.id() + ".name-key 不存在：" + rarity.nameKey());
+        var filterMenu = new gg.fotia.cosmetic.gui.config.FilterMenuConfigLoader(new File(plugin.getDataFolder(), "menus/filters.yml"), sources).load();
+        validateTemplateKeys(locales, filterMenu.entry(), "filters.entry");
+        if (!locales.hasKey(filterMenu.hintKey())) throw new IllegalArgumentException("筛选按钮提示语言键不存在：" + filterMenu.hintKey());
+        filterMenu.clickActions().forEach((click, action) -> {
+            String clickKey = "filter-controls.click." + click.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+            if (!locales.hasKey(clickKey) || !locales.hasKey(action.languageKey()))
+                throw new IllegalArgumentException("筛选点击提示语言键不存在：" + clickKey + " / " + action.languageKey());
+        });
+        CatalogLoadResult catalogResult = new CatalogLoader(plugin, sources, rarities).load();
         List<String> catalogErrors = new ArrayList<>(catalogResult.errors());
         CosmeticCatalog catalog = validateActualItems(catalogResult.catalog(), displayPolicy, catalogErrors);
         for (String error : catalogErrors) {
@@ -71,6 +83,19 @@ public final class ContentLoader {
             validateTemplateKeys(locales, entry.unselected(), "legendary." + id + ".unselected");
         });
 
+        var sets = new gg.fotia.cosmetic.sets.CosmeticSetLoader(
+                plugin.getDataFolder().toPath().resolve("sets"), catalog, sources, rarities).load();
+        sets.errors().forEach(error -> plugin.getLogger().warning("已隔离无效套装定义：" + error));
+        var setMenu = new gg.fotia.cosmetic.gui.config.SetMenuConfigLoader(
+                new File(plugin.getDataFolder(), "menus/sets.yml"),
+                new File(plugin.getDataFolder(), "menus/main.yml"), sources).load();
+        if (setMenu.enabled()) {
+            validateTemplateKeys(locales, setMenu.selected(), "sets.category.selected");
+            validateTemplateKeys(locales, setMenu.unselected(), "sets.category.unselected");
+            validateTemplateKeys(locales, setMenu.cover(), "sets.cover");
+            validateMenuLanguageKeys(setMenu.list(), locales);
+            validateMenuLanguageKeys(setMenu.detail(), locales);
+        }
         return new ContentSnapshot(
                 settings,
                 locales,
@@ -81,7 +106,11 @@ public final class ContentLoader {
                 menu,
                 weaponMenu,
                 defaultCosmetics,
-                legendaryMenu
+                legendaryMenu,
+                sets.catalog(),
+                setMenu,
+                rarities,
+                filterMenu
         );
     }
 

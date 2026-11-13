@@ -41,7 +41,16 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
         var options=FutureUiCosmeticData.options(content.get(),state);boolean compact=MenuLayoutPreference.compact(player,options);
         String id=options.profile(compact).menu();
         if(!ready()||!service.canRender(player,id))return false;
+        FutureUiCosmeticSession active=sessions.get(player.getUniqueId());
+        if(active!=null&&active.menu.equals(id)&&service.isOpen(player,id,Map.of(TOKEN,active.token))) {
+            // 一级分类和返回仍在同一衣橱内；保留原生画布、预览缓存和展示方式。
+            active.state=state;active.focused="";
+            active.categoryPage=focusCategory?FutureUiCosmeticData.selectedCategoryPage(content.get(),state,compact):state.weaponTypePage();
+            service.refresh(player);
+            return true;
+        }
         player.closeInventory();FutureUiCosmeticSession session=new FutureUiCosmeticSession(state,id,compact);sessions.put(player.getUniqueId(),session);
+        session.grid=options.profile(compact).presentation().gridByDefault();
         session.categoryPage=focusCategory?FutureUiCosmeticData.selectedCategoryPage(content.get(),state,compact):state.weaponTypePage();
         if(!service.open(player,id,Map.of(TOKEN,session.token))&&!service.isOpen(player,id,Map.of(TOKEN,session.token)))sessions.remove(player.getUniqueId(),session);
         // 权限、条件或打开事件拒绝时不能以箱子回退绕过检查。
@@ -60,11 +69,16 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
         FutureUiCosmeticSession session=current(context);Player player=context.player();
         var profile=profiles.onlineSnapshot(player.getUniqueId());
         if(session==null||profile.isEmpty()||!player.hasPermission("fotiacosmetic.use"))return CompletableFuture.completedFuture(List.of());
-        ContentSnapshot c=content.get();FutureUiCosmeticData.normalize(session,c,profile.get());
+        ContentSnapshot c=content.get();session.lastProfile=profile.get();FutureUiCosmeticData.normalize(session,c,profile.get());
+        session.nextSetExpiration=SetMenuData.nextExpiration(profile.get(),System.currentTimeMillis());
         String view=options.text("view","page");
         List<Node> rows=switch(view) {
+            case "filter-ownership" -> FutureUiFilterData.ownership(c,player,session.state);
+            case "filter-rarities" -> FutureUiFilterData.rarities(c,player,session.state);
             case "categories" -> FutureUiCosmeticData.categories(c,player,session,appearance);
             case "entries" -> FutureUiCosmeticData.entries(c,player,profile.get(),session,options,appearance).stream().map(row->thumbnail(player,session,row,options)).toList();
+            case "equipment" -> FutureUiCosmeticData.equipment(c,player,profile.get(),session,appearance).stream()
+                    .map(row -> thumbnail(player,session,row,options)).toList();
             default -> {
                 double yaw=-25;try{yaw=Double.parseDouble(Objects.toString(context.variables().get("wardrobe.yaw"),"-25"));}catch(NumberFormatException ignored){}
                 if(!Double.isFinite(yaw))yaw=-25;
@@ -75,10 +89,10 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
         return CompletableFuture.completedFuture(rows);
     }
     private Node thumbnail(Player player,FutureUiCosmeticSession session,Node row,Node options){
-        if (row.bool("weapon-entry",false)) return row;
+        if (row.bool("weapon-entry",false) || row.bool("set-entry",false)) return row;
         String id=row.text("id","");var result=session.thumbnails.get(id);
-        if(result==null&&session.pendingThumbnails.add(id)){
-            var request=new CosmeticPreviewService.Request("",false,List.of(id),true,options.number("thumbnail-yaw",-25),144,72);
+        if(!id.isEmpty()&&result==null&&session.pendingThumbnails.add(id)){
+            var request=new CosmeticPreviewService.Request("",false,List.of(id),true,options.number("thumbnail-yaw",-25),72,72);
             var future=previews.request(request);
             if(future.isDone()){result=future.join();session.thumbnail(id,result);session.pendingThumbnails.remove(id);}
             else future.whenComplete((image,error)->{
@@ -86,11 +100,11 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
                 Bukkit.getScheduler().runTask(plugin,()->{
                     if(!ready()||sessions.get(player.getUniqueId())!=session)return;
                     session.pendingThumbnails.remove(id);session.thumbnail(id,error==null?image:new CosmeticPreviewService.Result(null,false,true,true));
-                    if(player.isOnline()&&service.isOpen(player,session.menu,Map.of(TOKEN,session.token)))service.refresh(player);
+                    refreshPreview(player,session);
                 });
             });
         }
-        var values=new LinkedHashMap<String,Object>(row.values());values.put("thumbnail-loading",result==null);values.put("thumbnail-available",result!=null&&result.available());
+        var values=new LinkedHashMap<String,Object>(row.values());values.put("thumbnail-loading",!id.isEmpty()&&result==null);values.put("thumbnail-available",result!=null&&result.available());
         if(result!=null&&result.image()!=null&&result.available())values.put("thumbnail",result.image());return Node.of(values);
     }
     private void prepare(Player player,FutureUiCosmeticSession session,CosmeticPreviewService.Request request) {
@@ -104,9 +118,19 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
                 if(!ready()||sessions.get(player.getUniqueId())!=session||!request.equals(session.requestedPreview))return;
                 session.preview=error==null?result:new CosmeticPreviewService.Result(null,false,true,true);
                 session.previewLoading=false;
-                if(player.isOnline()&&service.isOpen(player,session.menu,Map.of(TOKEN,session.token)))service.refresh(player);
+                refreshPreview(player,session);
             });
         });
+    }
+    private void refreshPreview(Player player,FutureUiCosmeticSession session) {
+        // 一页多个缩略图通常在同一 tick 完成；合并重绘，避免反复生成整张画布并淘汰点击令牌。
+        if(session.refreshQueued)return;
+        session.refreshQueued=true;
+        Bukkit.getScheduler().runTaskLater(plugin,()->{
+            session.refreshQueued=false;
+            if(!closed&&ready()&&sessions.get(player.getUniqueId())==session&&player.isOnline()
+                    &&service.isOpen(player,session.menu,Map.of(TOKEN,session.token)))service.refresh(player);
+        },2L);
     }
     private CompletableFuture<ActionResult> action(MenuContext context,Node options) {
         FutureUiCosmeticSession session=current(context);Player player=context.player();String op=options.text("operation","");
@@ -118,11 +142,24 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
         ContentSnapshot c=content.get();var profile=profiles.onlineSnapshot(player.getUniqueId());if(profile.isEmpty())return fail();
         FutureUiCosmeticData.normalize(session,c,profile.get());
         String id=argument(context,options,"id");
+        if (op.startsWith("filter-") || op.equals("ownership")) {
+            var next = MenuFilterController.change(c, session.state, op.equals("ownership") ? "open" : op.substring(7), id, c.filterMenu().futureUiPageSize());
+            if (next.isEmpty()) return fail();
+            session.state = next.get();
+            if (op.equals("filter-apply")) session.focused = "";
+            return ok();
+        }
+        if (session.state.filtering() && !op.equals("back")) return fail();
         switch(op) {
             case "back" -> { menus.back(player,session.state); return ok(); }
             case "layout" -> {
                 if(!Set.of("standard","compact").contains(id))return fail();
                 MenuLayoutPreference.set(player,id.equals("compact"));menus.openFocused(player,session.state.withPage(0));return ok();
+            }
+            case "presentation" -> {
+                if(!Set.of("cards","grid").contains(id))return fail();
+                session.grid=id.equals("grid");
+                session.state=session.state.withPage(0);
             }
             case "view" -> {
                 MenuView view;try{view=MenuView.valueOf(id.toUpperCase(Locale.ROOT));}catch(IllegalArgumentException invalid){return fail();}
@@ -131,12 +168,34 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
             case "category","weapon","legendary" -> {
                 if(CosmeticMenuData.categories(c,session.state.view()).stream().noneMatch(entry->entry.id().equals(id)))return fail();
                 session.state=CosmeticMenuData.select(session.state,id);
+                session.focused="";
+            }
+            case "reset-preview" -> { session.focused=""; if(session.state.setDetail()) session.state=session.state.withSetFocus(""); }
+            case "preview" -> {
+                if(session.state.setOverview()) {
+                    if(SetMenuData.covers(c,profile.get(),session.state).stream().noneMatch(d -> d.id().equals(id))) return fail();
+                    session.state=session.state.withSet(id);session.focused="";
+                    return ok();
+                }
+                if (session.state.legendaryOverview()) {
+                    if (!c.legendaryMenu().weapons().containsKey(id)) return fail();
+                    session.state=session.state.withLegendary(id);
+                    session.categoryPage=FutureUiCosmeticData.selectedCategoryPage(c,session.state,session.compact);
+                    session.focused="";
+                } else {
+                    if (!FutureUiCosmeticSelection.preview(c,profile.get(),session,id)) return fail();
+                    if(session.state.setDetail() && SetMenuData.owned(profile.get(),id)) return apply(player,session,id,false);
+                }
             }
             case "previous" -> session.state=session.state.withPage(session.state.page()-1);
             case "next" -> session.state=session.state.withPage(session.state.page()+1);
             case "categories-previous" -> session.categoryPage--;
             case "categories-next" -> session.categoryPage++;
             case "select","equip","unequip" -> {
+                if(op.equals("select") && session.state.setOverview()) {
+                    if(SetMenuData.covers(c,profile.get(),session.state).stream().noneMatch(d -> d.id().equals(id))) return fail();
+                    session.state=session.state.withSet(id);session.focused="";return ok();
+                }
                 if (op.equals("select") && session.state.legendaryOverview()) {
                     if (!c.legendaryMenu().weapons().containsKey(id)) return fail();
                     session.state=session.state.withLegendary(id);
@@ -146,6 +205,14 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
                 if(FutureUiCosmeticData.hidden(c,player,session.state.target(c)))return CompletableFuture.completedFuture(ActionResult.fail("integrations.fotiacosmetic.hidden"));
                 boolean remove=op.equals("unequip");
                 if(!remove&&FutureUiCosmeticData.owned(c,profile.get(),session.state).stream().noneMatch(d->d.id().equals(id)))return fail();
+                if(!remove && session.state.setDetail()) session.state=session.state.withSetFocus(id);
+                return apply(player,session,id,remove);
+            }
+            default -> {return fail();}
+        }
+        return ok();
+    }
+    private CompletableFuture<ActionResult> apply(Player player, FutureUiCosmeticSession session, String id, boolean remove) {
                 session.busy=true;var response=new CompletableFuture<ActionResult>();
                 menus.futureApply(player,session.state,id,remove).whenComplete((result,error)->{
                     if(closed||!plugin.isEnabled()){response.complete(ActionResult.fail("messages.requirement-failed"));return;}
@@ -157,10 +224,17 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
                     });
                 });
                 return response;
-            }
-            default -> {return fail();}
+    }
+    void refreshSets() {
+        if(!ready()) return;
+        for(var entry : List.copyOf(sessions.entrySet())) {
+            var session=entry.getValue();
+            if(session.state.filtering() || session.busy) continue;
+            var profile=profiles.onlineSnapshot(entry.getKey());
+            Player player=Bukkit.getPlayer(entry.getKey());
+            if(player!=null && profile.isPresent() && (!profile.get().equals(session.lastProfile) || System.currentTimeMillis()>=session.nextSetExpiration)
+                    && service.isOpen(player,session.menu,Map.of(TOKEN,session.token))) service.refresh(player);
         }
-        return ok();
     }
     private String argument(MenuContext context,Node node,String key) {
         String value=node.text(key,"");

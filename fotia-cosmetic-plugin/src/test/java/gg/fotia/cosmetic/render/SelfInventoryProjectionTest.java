@@ -12,6 +12,16 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 class SelfInventoryProjectionTest {
     @Test
+    void coversDirectInventoryUpdatesWithoutOverwritingStorageOrOtherContainers() {
+        Object helmet = new Object(), offhand = new Object();
+        var overrides = Map.of(EquipmentSlot.HELMET, helmet, EquipmentSlot.OFF_HAND, offhand);
+        assertSame(helmet, SelfInventoryProjection.projectedInventoryItem(39, overrides).orElseThrow());
+        assertSame(offhand, SelfInventoryProjection.projectedInventoryItem(40, overrides).orElseThrow());
+        assertTrue(SelfInventoryProjection.projectedInventoryItem(5, overrides).isEmpty());
+        assertTrue(SelfInventoryProjection.projectedItem(1, 5, overrides).isEmpty());
+    }
+
+    @Test
     void keepsVirtualHelmetInThePlayerInventoryAfterTheHelmetSlotSynchronizes() {
         Object virtualHelmet = new Object();
         Map<EquipmentSlot, Object> overrides = new EnumMap<>(EquipmentSlot.class);

@@ -137,7 +137,8 @@ public final class ActualEquipmentManager {
             CosmeticDefinition definition,
             ContentSnapshot content
     ) {
-        ensure(player, slot, definition.id(), () -> content.itemFactory().build(definition.actualItem(), player)
+        ensure(player, slot, definition.id(), () -> content.itemFactory().build(
+                definition.actualItem(), player, definition.icon().text())
                 .orElseThrow(() -> new IllegalStateException("无法构建实际时装物品：" + definition.id())));
     }
 

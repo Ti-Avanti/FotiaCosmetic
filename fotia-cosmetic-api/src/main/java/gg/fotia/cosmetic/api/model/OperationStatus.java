@@ -4,6 +4,7 @@ public enum OperationStatus {
     SUCCESS,
     INVALID_REQUEST,
     COSMETIC_NOT_FOUND,
+    COSMETIC_UNAVAILABLE,
     ALREADY_OWNED,
     NOT_OWNED,
     ALREADY_SELECTED,
@@ -11,5 +12,6 @@ public enum OperationStatus {
     TARGET_MISMATCH,
     CANCELLED,
     STORAGE_ERROR,
+    CONCURRENT_UPDATE,
     NOT_READY
 }

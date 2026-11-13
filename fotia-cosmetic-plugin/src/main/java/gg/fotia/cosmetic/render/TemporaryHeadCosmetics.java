@@ -41,7 +41,7 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
         var definition = current.catalog().find(cosmeticId).orElse(null);
         if (definition == null || !(definition.target() instanceof SlotTarget slot) || slot.slot() != CosmeticSlot.HEAD) return false;
         Player online = Bukkit.getPlayer(player);
-        if (online != null && current.itemFactory().build(definition.visualItem(), online).isEmpty()) return false;
+        if (online != null && current.itemFactory().build(definition.visualItem(), online, definition.icon().text()).isEmpty()) return false;
         overlays.computeIfAbsent(player, id -> new HashMap<>()).put(owner, new Overlay(owner, cosmeticId, null, null, false, priority, ++sequence));
         renders.refresh(player); return true;
     }
@@ -100,7 +100,7 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
         if (appearance == null && !selected.isEmpty()) {
             var definition = current.catalog().find(selected).orElse(null);
             if (definition != null) appearance = current.itemFactory().build(
-                    definition.actualItem() == null ? definition.visualItem() : definition.actualItem(), player).orElse(null);
+                    definition.actualItem() == null ? definition.visualItem() : definition.actualItem(), player, definition.icon().text()).orElse(null);
         }
         String id = "temporary/" + overlay.owner.getName() + "/" + overlay.sequence + "/" + selected;
         return Map.of(CosmeticSlot.HEAD, new ActualEquipmentOverride(id, HeadEquipmentAppearance.apply(overlay.base, appearance)));
@@ -120,7 +120,7 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
         Map<Plugin, Overlay> values = overlays.get(player.getUniqueId()); if (values == null) return;
         values.values().stream().filter(value -> value.owner.isEnabled())
             .sorted(Comparator.comparingInt(Overlay::priority).thenComparingLong(Overlay::sequence).reversed())
-            .map(value -> value.item != null ? java.util.Optional.of(value.item.clone()) : current.catalog().find(value.cosmetic).flatMap(definition -> current.itemFactory().build(definition.visualItem(), player)))
+            .map(value -> value.item != null ? java.util.Optional.of(value.item.clone()) : current.catalog().find(value.cosmetic).flatMap(definition -> current.itemFactory().build(definition.visualItem(), player, definition.icon().text())))
             .filter(java.util.Optional::isPresent).findFirst().flatMap(value -> value)
             .ifPresent(item -> equipment.put(EquipmentSlot.HEAD, item));
     }

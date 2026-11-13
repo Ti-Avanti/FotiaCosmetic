@@ -20,11 +20,13 @@ public final class PlayerProfile {
     private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
     private final Map<String, String> itemWeaponSkins = new HashMap<>();
     private ProfileData savedData;
+    private long revision;
     private final Map<String, Long> externalOwnership = new HashMap<>();
 
     public PlayerProfile(ProfileData data) {
         this.playerId = data.playerId();
         replace(data);
+        saved(data);
     }
 
     public UUID playerId() {
@@ -140,8 +142,10 @@ public final class PlayerProfile {
     }
 
     public ProfileData data() {
-        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership, revision);
     }
+
+    public long revision() { return revision; }
 
     public boolean dirty() {
         return savedData == null || !matches(savedData);
@@ -171,6 +175,7 @@ public final class PlayerProfile {
         if (!playerId.equals(data.playerId())) {
             throw new IllegalArgumentException("不能用其他玩家的资料替换当前资料");
         }
+        revision = data.revision();
         externalOwnership.clear();
         externalOwnership.putAll(data.externalOwnership());
         ownershipExpirations.clear();

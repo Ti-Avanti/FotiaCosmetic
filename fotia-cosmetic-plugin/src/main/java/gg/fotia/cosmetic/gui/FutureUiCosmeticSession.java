@@ -11,8 +11,13 @@ final class FutureUiCosmeticSession {
     MenuState state;
     boolean busy;
     boolean previewLoading;
+    boolean refreshQueued;
+    boolean grid;
+    gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot lastProfile;
+    long nextSetExpiration = Long.MAX_VALUE;
     long lastClick;
     int categoryPage;
+    String focused = "";
     final java.util.Map<String,CosmeticPreviewService.Result> thumbnails=new java.util.LinkedHashMap<>(24,.75f,true);
     final java.util.Set<String> pendingThumbnails=new java.util.HashSet<>();
     CosmeticPreviewService.Request requestedPreview;
@@ -20,6 +25,6 @@ final class FutureUiCosmeticSession {
     FutureUiCosmeticSession(MenuState state,String menu,boolean compact){this.state=state;this.menu=menu;this.compact=compact;}
     void thumbnail(String id,CosmeticPreviewService.Result image){
         thumbnails.put(id,image);
-        while(thumbnails.size()>24)thumbnails.remove(thumbnails.keySet().iterator().next());
+        while(thumbnails.size()>64)thumbnails.remove(thumbnails.keySet().iterator().next());
     }
 }

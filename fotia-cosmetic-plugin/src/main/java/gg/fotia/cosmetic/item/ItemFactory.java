@@ -1,6 +1,7 @@
 package gg.fotia.cosmetic.item;
 
 import gg.fotia.cosmetic.catalog.ItemSpec;
+import gg.fotia.cosmetic.catalog.LocalizedText;
 import gg.fotia.cosmetic.locale.LocaleManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
@@ -48,6 +49,21 @@ public final class ItemFactory {
         return sources.source(spec.source())
                 .map(source -> source.prepareServerCarrier(spec.id(), rendered))
                 .orElseGet(rendered::clone);
+    }
+
+    /** 穿戴物品未单独配置名称时，沿用菜单图标的本地化时装名称。 */
+    public Optional<ItemStack> build(ItemSpec spec, Player player, LocalizedText fallbackName) {
+        String locale = gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, defaultLocale);
+        if (spec.text().name(locale, defaultLocale).isPresent()) return build(spec, player);
+        var name = fallbackName.name(locale, defaultLocale);
+        return build(spec, player).map(item -> {
+            if (name.isPresent()) {
+                ItemMeta meta = item.getItemMeta();
+                meta.displayName(parseText(name.get()));
+                item.setItemMeta(meta);
+            }
+            return item;
+        });
     }
 
     public ItemStack applyOverrides(ItemStack input, ItemSpec spec, Player player) {

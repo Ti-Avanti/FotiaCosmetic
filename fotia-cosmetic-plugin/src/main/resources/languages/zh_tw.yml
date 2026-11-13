@@ -14,6 +14,7 @@ general:
   reload-success: <green>設定、語言、目錄與選單已重新載入。
   reload-failed: <red>重新載入失敗，請查看控制台中的精確設定路徑。
 command:
+  cosmetic-unavailable: 此時裝尚未上架，無法發放。
   management-help: <yellow>/fc</yellow> 開啟選單；給予：<yellow>/fc grant [玩家|*] [slot|weapon] [部位|武器類型] [ID] [永久|1h|1d]</yellow>；revoke/equip
     使用相同分類參數，unequip 不填寫 ID。
   grant-success: <green>已給予 <white>{player}</white> 時裝 <white>{cosmetic}</white>。
@@ -97,6 +98,7 @@ control:
   back: <!i><yellow>返回時裝選單
   close: <!i><red>關閉
 feedback:
+  concurrent-update: "<!i><yellow>其他伺服器正在更新你的時裝，本次操作未完成，請稍後再試。"
   equipped: <green>已選擇時裝 <white>{cosmetic}</white>。
   unequipped: <green>已脫下 <white>{target}</white> 的時裝。
   locked: <red>你尚未擁有該時裝。
@@ -151,3 +153,58 @@ external-menu:
 
 fotiamodel:
   error: '<!i><red>FotiaModel 時裝顯示異常：{reason}'
+
+# 拥有状态筛选；管理员隐藏限制优先。
+ownership-filter:
+  all: <!i>全部
+  owned: <!i>已擁有
+  unowned: <!i>未擁有
+  cycle: <!i>點擊切換：全部 → 已擁有 → 未擁有
+  locked: <!i>管理員目前只允許顯示已擁有的內容。
+
+set-menu:
+  category: <!i>套裝
+  list-title: <!i>套裝 · <page>/<pages>
+  detail-title: <!i><set> · <page>/<pages>
+  name: <!i><name>
+  collection: <!i>已擁有 <owned>/<total>
+  collection-short: <!i><owned>/<total> 已擁有
+  wearing: <!i>使用中 <wearing> 件
+  open: <!i>點擊查看部件
+  remaining: <!i>剩餘 <seconds> 秒
+
+rarity:
+  none: <!i><gray>未分級
+  common: <!i><gray>普通
+  rare: <!i><aqua>稀有
+  epic: <!i><light_purple>史詩
+  legendary: <!i><gold>傳說
+filter-menu:
+  title: <!i><white>篩選設定
+  open: <!i><white>篩選
+  hint: <!i><gray>點擊修改篩選條件
+  all-rarities: <!i><white>全部稀有度
+  ownership-title: <!i><white>擁有狀態
+  rarity-title: <!i><white>稀有度
+  ownership-line: <!i><gray>擁有狀態：<filter>
+  rarity-line: <!i><gray>稀有度：<rarity>
+  selected: <!i><green>已選擇
+  choice: <!i><gray>點擊選擇
+  apply: <!i><white>套用並返回
+  reset: <!i><white>恢復預設
+  back: <!i><white>返回（不套用）
+  previous: <!i><white>上一頁
+  next: <!i><white>下一頁
+  locked: <!i><gray>目前僅允許查看已擁有的外觀
+
+filter-controls:
+  hint: "<!i><yellow><click><gray>: <action>"
+  ownership: "<!i>切換擁有狀態"
+  rarity: "<!i>切換稀有度"
+  reset: "<!i>恢復預設篩選"
+  click:
+    left: "<!i>左鍵"
+    right: "<!i>右鍵"
+    shift-left: "<!i>Shift＋左鍵"
+    shift-right: "<!i>Shift＋右鍵"
+    middle: "<!i>中鍵"

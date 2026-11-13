@@ -59,9 +59,27 @@ public final class RenderCoordinator {
     }
 
     public void start() {
-        packetEquipment.start();
+        packetEquipment.start(new InventorySynchronizer(plugin, this::synchronizeViewers)::refresh);
         visibilityTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshViewerSets, 20L, 20L);
         reconciliationTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 200L, 200L);
+    }
+
+    private void synchronizeViewers(Player wearer) {
+        List<Player> visible = viewers(wearer, content.get());
+        packetEquipment.updateViewers(wearer, visible);
+        packetEquipment.resynchronize(wearer, visible);
+    }
+
+    /** 等实体生成包发送后再补外观，快速重连或重新进入区块时不能只依赖 UUID 名单差异。 */
+    public void tracked(Player wearer, Player viewer) {
+        if (!plugin.isEnabled() || !packetEquipment.tracks(wearer)) return;
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!wearer.isOnline() || !viewer.isOnline()) return;
+            List<Player> visible = viewers(wearer, content.get());
+            if (!visible.contains(viewer)) return;
+            packetEquipment.updateViewers(wearer, visible);
+            packetEquipment.resynchronize(wearer, List.of(viewer));
+        });
     }
 
     public void registerContributor(EquipmentOverrideContributor contributor) {
@@ -196,7 +214,7 @@ public final class RenderCoordinator {
             if (definition.isEmpty()) {
                 continue;
             }
-            current.itemFactory().build(definition.get().visualItem(), player)
+            current.itemFactory().build(definition.get().visualItem(), player, definition.get().icon().text())
                     .ifPresent(item -> overrides.put(equipmentSlot, item));
         }
     }

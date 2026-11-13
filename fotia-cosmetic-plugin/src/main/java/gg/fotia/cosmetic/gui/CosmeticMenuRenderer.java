@@ -26,19 +26,24 @@ final class CosmeticMenuRenderer {
 
     Inventory render(Player player, ContentSnapshot c, MenuState requested, PlayerCosmeticSnapshot profile) {
         if (requested.view() == MenuView.EFFECTS) return externalRenderer.render(player, c, requested);
-        var menu = c.menu();
+        requested = requested.closeFilters();
+        var menu = SetMenuData.layout(c, requested);
         var nav = menu.navigation();
         var categories = CosmeticMenuData.categories(c, requested.view());
         var entries = CosmeticMenuData.entries(c, profile, requested);
-        int count = requested.legendaryOverview() ? categories.size() : entries.size();
+        var sets = requested.setOverview() ? SetMenuData.covers(c, profile, requested) : java.util.List.<gg.fotia.cosmetic.sets.CosmeticSetDefinition>of();
+        int count = CosmeticMenuData.entryCount(c, profile, requested);
         int categoryPage = CosmeticMenuData.page(requested.weaponTypePage(), categories.size(), nav.categorySlots().size());
         int page = CosmeticMenuData.page(requested.page(), count, menu.contentSlots().size());
         MenuState state = requested.withPage(page).withCategoryPage(categoryPage);
         var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
         var title = c.locales().component(appearance.locale(player), menu.titleKey(),
-                Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, menu.contentSlots().size()))), Map.of());
+                Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, menu.contentSlots().size()))),
+                Map.of("set", state.setDetail() ? c.sets().find(state.set().id()).map(d -> SetMenuAppearance.name(c, player, d)).orElse(net.kyori.adventure.text.Component.empty()) : net.kyori.adventure.text.Component.empty()));
         var inventory = Bukkit.createInventory(holder, menu.size(), title);
         holder.inventory(inventory);
+        holder.profile(profile);
+        holder.renderedTitle(title);
         ItemStack filler = items.build(player, menu.filler().item(), null, Map.of(), Map.of()).orElse(null);
         for (int slot : menu.filler().slots()) inventory.setItem(slot, filler);
         int categoryStart = categoryPage * nav.categorySlots().size();
@@ -60,6 +65,14 @@ final class CosmeticMenuRenderer {
         int start = page * menu.contentSlots().size();
         for (int index = 0; index < menu.contentSlots().size() && start + index < count; index++) {
             int slot = menu.contentSlots().get(index);
+            if (state.setOverview()) {
+                var set = sets.get(start + index);
+                var cover = SetMenuAppearance.cover(c, player, profile, set, items);
+                MenuRarity.append(c, player, set.rarity(), cover);
+                inventory.setItem(slot, cover);
+                holder.action(slot, new MenuAction.SelectSet(set.id()));
+                continue;
+            }
             if (state.legendaryOverview()) {
                 var weapon = categories.get(start + index);
                 inventory.setItem(slot, appearance.legendaryWeapon(player, weapon, profile));
@@ -67,21 +80,35 @@ final class CosmeticMenuRenderer {
                 continue;
             }
             var definition = entries.get(start + index);
-            boolean owned = profile.ownedCosmetics().contains(definition.id());
-            boolean equipped = definition.id().equals(selected);
-            boolean hidden = CosmeticMenuData.hidden(c, player, target);
+            boolean owned = SetMenuData.owned(profile, definition.id());
+            boolean equipped = owned && definition.id().equals(CosmeticMenuData.selected(profile, definition.target()));
+            boolean hidden = CosmeticMenuData.hidden(c, player, definition.target());
             String status = hidden ? "hidden" : equipped ? "equipped" : owned ? "available" : "locked";
             ItemStack item = state.view() == MenuView.LEGENDARY
                     ? appearance.legendarySkin(player, definition, owned, equipped)
                     : items.build(player, templates.get(status), appearance.cosmetic(player, definition),
                     Map.of("cosmetic", definition.id()), Map.of("name", appearance.name(player, definition))).orElse(null);
+            MenuRarity.append(c, player, definition.rarity(), item);
+            if (state.setDetail()) SetMenuAppearance.appendTime(c, player, profile, definition.id(), item);
             inventory.setItem(slot, item);
             holder.action(slot, new MenuAction.SelectCosmetic(definition.id()));
         }
         buttons.render(inventory, holder, player, menu.buttons(), new MenuButtonStateResolver.Context(
                 state.view(), page > 0, start + menu.contentSlots().size() < count,
-                categoryPage > 0, categoryStart + nav.categorySlots().size() < categories.size(), selected != null,
-                external.available(), false, false));
+                categoryPage > 0, categoryStart + nav.categorySlots().size() < categories.size(), selected != null && (!state.sets() || selected.equals(state.set().focused())),
+                external.available(), state.ownership() != OwnershipFilter.ALL, false,
+                !state.legendaryOverview(), !CosmeticMenuData.showUnowned(c, state)),
+                MenuFilterText.variables(c, player, state));
+        if (c.filterMenu() != null && !state.legendaryOverview()) for (var button : menu.buttons()) {
+            if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.OWNED_FILTER) {
+                for (int slot : button.slots()) {
+                    var item = items.build(player, c.filterMenu().entry(), inventory.getItem(slot),
+                            Map.of(), MenuFilterText.variables(c, player, state)).orElse(inventory.getItem(slot));
+                    MenuFilterText.appendClickHints(c, player, state, item);
+                    inventory.setItem(slot, item);
+                }
+            }
+        }
         return inventory;
     }
 }

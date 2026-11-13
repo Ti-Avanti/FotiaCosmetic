@@ -3,6 +3,8 @@ package gg.fotia.cosmetic.profile;
 import gg.fotia.cosmetic.api.event.CosmeticProfileLoadedEvent;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.config.PluginSettings;
+import gg.fotia.cosmetic.config.NetworkSettings;
+import gg.fotia.cosmetic.storage.ProfileConflictException;
 import gg.fotia.cosmetic.locale.LocaleManager;
 import gg.fotia.cosmetic.storage.ProfileData;
 import gg.fotia.cosmetic.storage.ProfileRepository;
@@ -39,6 +41,8 @@ public final class ProfileManager {
     private final Duration autosaveInterval;
     private final Duration expirationCheckInterval;
     private final int autosaveBatchSize;
+    private final NetworkSettings network;
+    private final ProfileSynchronizer synchronizer;
     private final Map<UUID, PlayerProfile> onlineProfiles = new HashMap<>();
     private final java.util.Set<UUID> persistenceInFlight = new HashSet<>();
     private final ConcurrentHashMap<UUID, PlayerCosmeticSnapshot> publishedSnapshots = new ConcurrentHashMap<>();
@@ -62,6 +66,17 @@ public final class ProfileManager {
             Supplier<LocaleManager> locales,
             PluginSettings.Profile settings
     ) {
+        this(plugin, repository, mainThread, locales, settings, NetworkSettings.defaults());
+    }
+
+    public ProfileManager(Plugin plugin, ProfileRepository repository, MainThreadExecutor mainThread,
+                          Supplier<LocaleManager> locales, PluginSettings.Profile settings, NetworkSettings network) {
+        this.network = network;
+        this.synchronizer = new ProfileSynchronizer(plugin, repository, mainThread, network, () -> {
+            Map<UUID, Long> revisions = new HashMap<>();
+            onlineProfiles.forEach((id, profile) -> revisions.put(id, profile.revision()));
+            return revisions;
+        }, this::applyRemote);
         this.plugin = plugin;
         this.repository = repository;
         this.mainThread = mainThread;
@@ -80,6 +95,7 @@ public final class ProfileManager {
             ready.set(true);
             startAutosave();
             startExpirationChecks();
+            synchronizer.start();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 loadOnlineAfterReady(player);
             }
@@ -93,17 +109,27 @@ public final class ProfileManager {
     }
 
     private CompletableFuture<Void> refreshLevelRewards(UUID player) {
-        return repository.levelRewards(player).thenCompose(values -> mainThread.run(() -> {
-            PlayerProfile profile = onlineProfiles.get(player);
-            if (profile == null) return;
-            var before = profile.snapshot();
-            profile.externalOwnership(values);
-            var after = profile.snapshot();
-            if (!after.equals(before)) {
-                publishedSnapshots.put(player, after);
-                changeListener.accept(player);
-            }
-        }));
+        return repository.load(player).thenCompose(data -> mainThread.run(() -> applyRemote(data)));
+    }
+
+    private void applyRemote(ProfileData data) {
+        if (!ready.get()) return;
+        PlayerProfile profile = onlineProfiles.get(data.playerId());
+        if (profile == null || profile.revision() > data.revision()) return;
+        var previous = publishedSnapshots.get(data.playerId());
+        profile.replace(data);
+        profile.saved(data);
+        var snapshot = profile.snapshot();
+        publishedSnapshots.put(data.playerId(), snapshot);
+        if (!snapshot.equals(previous)) changeListener.accept(data.playerId());
+    }
+
+    public int conflictRetries() { return network.conflictRetries(); }
+
+    public long retryDelayMillis(int retriesRemaining) {
+        int attempt = network.conflictRetries() - retriesRemaining;
+        long base = Math.min(1000L, (long) network.retryDelayMillis() << Math.min(attempt, 5));
+        return java.util.concurrent.ThreadLocalRandom.current().nextLong(base, base * 2 + 1);
     }
 
     public boolean ready() {
@@ -163,70 +189,44 @@ public final class ProfileManager {
     }
 
     public CompletableFuture<Optional<ProfileHandle>> acquire(UUID playerId) {
-        return mainThread.supply(() -> {
-            Player onlinePlayer = Bukkit.getPlayer(playerId);
-            if (onlinePlayer != null) {
-                PlayerProfile profile = onlineProfiles.get(playerId);
-                return new AcquireState(onlinePlayer, profile);
-            }
-            return new AcquireState(null, null);
-        }).thenCompose(state -> {
-            if (state.player() != null) {
-                return CompletableFuture.completedFuture(
-                        Optional.ofNullable(state.profile())
-                                .map(profile -> new ProfileHandle(profile, state.player(), true))
-                );
-            }
-            return repository.load(playerId)
-                    .thenCompose(data -> mainThread.supply(() -> {
-                        Player playerNow = Bukkit.getPlayer(playerId);
-                        if (playerNow != null) {
-                            PlayerProfile onlineProfile = onlineProfiles.get(playerId);
-                            return Optional.ofNullable(onlineProfile)
-                                    .map(profile -> new ProfileHandle(profile, playerNow, true));
-                        }
-                        return Optional.of(new ProfileHandle(new PlayerProfile(data), null, false));
-                    }));
-        });
+        // 每次修改以数据库最新版本为基准，使用独立副本，未提交的数据不会提前出现在菜单或装备上。
+        return repository.load(playerId).thenCompose(data -> mainThread.supply(() -> {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player != null && !onlineProfiles.containsKey(playerId)) return Optional.empty();
+            applyRemote(data);
+            return Optional.of(new ProfileHandle(new PlayerProfile(data), player, player != null));
+        }));
     }
 
-    public CompletableFuture<Boolean> persist(ProfileHandle handle, ProfileData before) {
+    public enum PersistResult { SAVED, CONFLICT, FAILED }
+
+    public CompletableFuture<PersistResult> persist(ProfileHandle handle, ProfileData before) {
         ProfileData after = handle.profile().data();
         persistenceInFlight.add(after.playerId());
-        return repository.save(after).handle((ignored, throwable) -> new SaveResult(throwable == null, throwable))
-                .thenCompose(result -> mainThread.supply(() -> {
+        return repository.save(after).handle((ignored, throwable) -> throwable)
+                .thenCompose(error -> mainThread.supply(() -> {
                     persistenceInFlight.remove(after.playerId());
-                    if (!result.success()) {
-                        handle.profile().replace(before);
-                        publish(handle);
-                        if (handle.player() != null) {
-                            locales.get().send(handle.player(), "feedback.storage-error");
-                        }
-                        plugin.getLogger().severe("保存玩家 " + before.playerId() + " 的资料失败："
-                                + rootMessage(result.throwable()));
-                        return false;
+                    if (ProfileConflictException.causedBy(error)) return PersistResult.CONFLICT;
+                    if (error != null) {
+                        if (handle.player() != null) locales.get().send(handle.player(), "feedback.storage-error");
+                        plugin.getLogger().severe("保存玩家 " + before.playerId() + " 的资料失败：" + rootMessage(error));
+                        return PersistResult.FAILED;
                     }
-                    handle.profile().saved(after);
-                    publish(handle);
-                    return true;
+                    ProfileData committed = after.withRevision(after.revision() + 1);
+                    handle.profile().replace(committed);
+                    handle.profile().saved(committed);
+                    if (handle.cachedOnline()) applyRemote(committed);
+                    return PersistResult.SAVED;
                 }));
     }
 
     public void publish(ProfileHandle handle) {
-        if (!handle.cachedOnline()) {
-            return;
-        }
-        PlayerProfile current = onlineProfiles.get(handle.profile().playerId());
-        if (current != handle.profile() || handle.player() == null || !handle.player().isOnline()) {
-            return;
-        }
-        PlayerCosmeticSnapshot snapshot = handle.profile().snapshot();
-        publishedSnapshots.put(snapshot.playerId(), snapshot);
-        changeListener.accept(snapshot.playerId());
+        if (handle.cachedOnline()) applyRemote(handle.profile().data());
     }
 
     public CompletableFuture<Void> shutdown() {
         ready.set(false);
+        synchronizer.stop();
         loadTokens.clear();
         autosavePending.clear();
         if (autosaveBatchTask != null) {
@@ -243,6 +243,7 @@ public final class ProfileManager {
         }
         List<CompletableFuture<Void>> saves = new ArrayList<>();
         for (PlayerProfile profile : onlineProfiles.values()) {
+            if (!profile.dirty() || persistenceInFlight.contains(profile.playerId())) continue;
             saves.add(repository.save(profile.data()).exceptionally(throwable -> {
                 plugin.getLogger().severe("关闭时保存玩家 " + profile.playerId() + " 失败：" + rootMessage(throwable));
                 return null;
@@ -311,7 +312,9 @@ public final class ProfileManager {
             repository.save(data).whenComplete((ignored, throwable) -> mainThread.run(() -> {
                 autosavesInFlight.remove(playerId);
                 if (throwable == null) {
-                    profile.saved(data);
+                    applyRemote(data.withRevision(data.revision() + 1));
+                } else if (ProfileConflictException.causedBy(throwable)) {
+                    refreshLevelRewards(playerId);
                 } else {
                     plugin.getLogger().severe("自动保存玩家 " + playerId + " 失败：" + rootMessage(throwable));
                 }
@@ -358,9 +361,4 @@ public final class ProfileManager {
         return current.getMessage() == null ? current.getClass().getSimpleName() : current.getMessage();
     }
 
-    private record AcquireState(Player player, PlayerProfile profile) {
-    }
-
-    private record SaveResult(boolean success, Throwable throwable) {
-    }
 }
