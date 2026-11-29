@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.runtime/
+.playwright-cli/
+.omx/
+output/

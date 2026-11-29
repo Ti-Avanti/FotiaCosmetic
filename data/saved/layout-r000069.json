@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "revision": 69,
+  "savedAt": "2026-09-29T11:52:09.674436+00:00",
+  "layout": {
+    "title": "时装菜单",
+    "rows": 6,
+    "columns": 9,
+    "cells": [
+      {
+        "type": "section_cosmetic",
+        "label": "时装",
+        "symbol": "衣",
+        "binding": "main",
+        "notes": "",
+        "id": "d9483e10-3d72-4e2b-ba67-566f4cf4b2e9"
+      },
+      {
+        "type": "section_cosmetic",
+        "label": "时装",
+        "symbol": "衣",
+        "binding": "main",
+        "notes": "",
+        "id": "4051a039-b0c5-4efe-ba3a-6348bce0f15f"
+      },
+      {
+        "type": "section_cosmetic",
+        "label": "时装",
+        "symbol": "衣",
+        "binding": "main",
+        "notes": "",
+        "id": "add85872-8af3-4ea2-8fb2-b57cfadafdc4"
+      },
+      {
+        "type": "section_weapon",
+        "label": "武器",
+        "symbol": "剑",
+        "binding": "weapons",
+        "notes": "",
+        "id": "7b09207d-695e-4124-8d27-e3365d4c57c0"
+      },
+      {
+        "type": "section_weapon",
+        "label": "武器",
+        "symbol": "剑",
+        "binding": "weapons",
+        "notes": "",
+        "id": "de7bb82a-e516-408a-ad66-236afc7ef48f"
+      },
+      {
+        "type": "section_weapon",
+        "label": "武器",
+        "symbol": "剑",
+        "binding": "weapons",
+        "notes": "",
+        "id": "9d51b90f-2ab0-4150-b1e1-a9ae0f85eb33"
+      },
+      {
+        "type": "section_legendary",
+        "label": "传奇武器",
+        "symbol": "✦",
+        "binding": "legendary",
+        "notes": "",
+        "id": "f69bcd13-580e-4667-aab9-a176681fdde5"
+      },
+      {
+        "type": "section_legendary",
+        "label": "传奇武器",
+        "symbol": "✦",
+        "binding": "legendary",
+        "notes": "",
+        "id": "51d3a47b-6b0e-4eb9-abb0-e38ff49b5505"
+      },
+      {
+        "type": "section_legendary",
+        "label": "传奇武器",
+        "symbol": "✦",
+        "binding": "legendary",
+        "notes": "",
+        "id": "9072e0f0-d633-4c7a-9764-7260f4abbdbe"
+      },
+      {
+        "type": "category_previous",
+        "label": "上一组分类",
+        "symbol": "‹",
+        "binding": "categories-previous",
+        "notes": "",
+        "id": "eaf55631-4a4b-4863-a9e9-2c41a8525264"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "7ebe23e0-32a0-4821-a34d-3b8acd80cc40"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "44bd2eec-21ee-4041-8f4a-79d5a0f35f2f"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "f51d29cd-4a8a-4a23-a7b9-240f54c0e742"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "9ca8ff98-25c8-4645-9280-c4194d93b3fd"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "86d8ce0c-e801-47ee-8a50-5676293d26eb"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "f01f3fea-191a-4fc8-8a7e-746b970e1ea2"
+      },
+      {
+        "type": "category",
+        "label": "具体分类",
+        "symbol": "分",
+        "binding": "",
+        "notes": "",
+        "id": "78436d23-eb43-4dc6-83df-d5a2cf55ee1e"
+      },
+      {
+        "type": "category_next",
+        "label": "下一组分类",
+        "symbol": "›",
+        "binding": "categories-next",
+        "notes": "",
+        "id": "abc5bb87-8c75-460c-84d9-c0cf9baad26f"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "6be1b7c8-2acf-4a09-a870-3d2b28d3c291"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "3ac1d183-9d66-4136-aff6-5f45f16092a0"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "4b19b02b-7d06-4c18-b02c-7afc60db3721"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "4c4ce33c-c58d-4af5-b254-57a4a0a7ccb3"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "519e9fd5-459f-4117-9c67-dc13a5afc0d9"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "dbd5f438-c521-49e6-a315-86b896280e2f"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "a5038a9d-de10-4681-a309-3920f848eb99"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "99ce51c0-df42-415b-8d8c-06755e848abc"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "e96f5ba4-f8f0-4127-a4a4-797fc463759f"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "8b8cc84e-a443-43ff-8a8e-65c103a879b1"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "0c09e36d-8edc-4dc3-86d4-f5e4146e69e1"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "1cbd2b3c-41b8-475c-a2fb-a2bccc047d97"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "af3d7d53-4d55-4b43-a9a8-b52c517a3529"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "6e4be8cc-0f1f-40d3-844f-0e2b05678eb3"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "dd5056aa-7b7a-49e5-892a-e4bab04aa64f"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "41677fe0-20ca-4e9e-856d-4a7f9663e25b"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "31ab2fa6-b9fa-4251-a00d-ec38cf709450"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "190124ab-f5d6-49ec-8e7d-78b6d2173d65"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "971302ef-92a5-4bee-bcac-c0c5b3937fe3"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "1f4b7b6a-6ea0-4e88-ac2e-f4eff21ac5d8"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "692a2a5b-67bc-49d1-b5cd-3cf37e966db8"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "07a1188a-09bd-47e1-9ea1-f2e2ea6be9e4"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "2e7a7568-35cf-4b96-90c9-44fbf731036e"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "1edf5773-0e23-4763-a51b-2f869ecb610e"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "c071d5b4-46a7-4043-91b0-94a869b713c0"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "1034512e-813e-47d7-a423-e54a6d8f66ad"
+      },
+      {
+        "type": "skin",
+        "label": "时装 / 皮肤",
+        "symbol": "◇",
+        "binding": "",
+        "notes": "",
+        "id": "b54e2a43-f14a-484b-b5e6-d13ebb550a44"
+      },
+      {
+        "type": "previous",
+        "label": "上一页",
+        "symbol": "←",
+        "binding": "previous",
+        "notes": "",
+        "id": "234642f8-1f2c-4429-803f-03db7164454e"
+      },
+      {
+        "type": "custom",
+        "label": "自定义按钮",
+        "symbol": "＋",
+        "binding": "",
+        "notes": "返回上一级菜单，可以返回其他插件的菜单，方便使用",
+        "id": "0166556d-af74-4d58-9bcd-e7a038caa836"
+      },
+      null,
+      null,
+      {
+        "type": "unequip",
+        "label": "卸下时装",
+        "symbol": "−",
+        "binding": "unequip",
+        "notes": "卸下时装就显示默认的时装，如果管理员设置了默认时装\n",
+        "id": "f26775f5-159d-4a0d-be33-5e13587d8598"
+      },
+      null,
+      null,
+      null,
+      {
+        "type": "next",
+        "label": "下一页",
+        "symbol": "→",
+        "binding": "next",
+        "notes": "",
+        "id": "89c0acb5-0082-4c1e-b769-a2eb488e3635"
+      }
+    ],
+    "notes": "",
+    "templates": [
+      {
+        "type": "custom",
+        "label": "自定义按钮",
+        "symbol": "＋",
+        "binding": "",
+        "notes": "返回上一级菜单，可以返回其他插件的菜单，方便使用",
+        "id": "user_0460ef81-04c7-4ec9-b8d7-1037bf611110"
+      }
+    ]
+  }
+}

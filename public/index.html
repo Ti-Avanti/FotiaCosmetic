@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Fotia · 菜单布局编辑器</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">F</span><div><strong>FOTIA</strong><span>菜单布局编辑器</span></div></div>
+    <div class="header-actions">
+      <span class="save-status" id="save-status" role="status"><span class="status-dot"></span><span id="save-text">正在读取</span></span>
+      <button id="reload-button" class="button subtle" hidden>重新读取</button>
+      <button id="export-button" class="button subtle">导出 JSON</button>
+      <button id="save-button" class="button primary">保存方案 <span class="key-hint">Ctrl S</span></button>
+    </div>
+  </header>
+  <main class="workspace" id="workspace" aria-busy="true">
+    <aside class="palette-panel">
+      <div class="panel-heading"><h1>按钮栏</h1><span class="small-label">可重复使用</span></div>
+      <p class="muted short-help">拖到菜单，或选中后点击格子放置。</p>
+      <label class="search-label"><span class="visually-hidden">搜索按钮</span><input id="palette-search" type="search" placeholder="搜索按钮…" autocomplete="off"></label>
+      <div class="palette" id="palette"></div>
+      <div class="palette-footer">已有按钮可以拖动换位。<br>按住 Ctrl / ⌘ 拖动即可复制。</div>
+    </aside>
+    <section class="canvas-panel" aria-label="菜单设计画布">
+      <div class="canvas-toolbar">
+        <div class="document-title">
+          <label for="menu-title">菜单名称</label>
+          <input id="menu-title" maxlength="80" value="时装菜单" aria-label="菜单名称">
+        </div>
+        <div class="canvas-controls">
+          <label class="rows-label">行数<select id="rows-select" aria-label="菜单行数"><option value="1">1 行</option><option value="2">2 行</option><option value="3">3 行</option><option value="4">4 行</option><option value="5">5 行</option><option value="6" selected>6 行</option></select></label>
+          <span class="divider"></span>
+          <button id="undo-button" class="button icon-button" aria-label="撤销" title="撤销 Ctrl Z" disabled>↶</button>
+          <button id="redo-button" class="button icon-button" aria-label="重做" title="重做 Ctrl Shift Z" disabled>↷</button>
+        </div>
+      </div>
+      <div class="draft-bar"><span class="draft-label">布局草稿</span><span id="placement-hint">从左侧拖入按钮开始设计</span><button id="cancel-brush" class="text-button" hidden>取消放置 · Esc</button></div>
+      <div class="grid-stage">
+        <div class="grid-column-labels" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
+        <div class="menu-grid" id="menu-grid" aria-label="九列菜单格子"></div>
+        <div class="grid-summary"><span id="cell-count">0 / 54 格已使用</span><span>格子角标为槽位编号，从 0 开始</span></div>
+      </div>
+      <div class="layout-tools"><button id="preset-button" class="button subtle">载入现有菜单布局</button><button id="import-button" class="button subtle">导入布局</button><button id="clear-button" class="text-button danger">清空布局</button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
+      <div class="notes-area"><label for="menu-notes">整体需求 <span>例如点击方式、分类切换、显示条件</span></label><textarea id="menu-notes" maxlength="6000" rows="3" placeholder="除了位置，你还希望这个菜单怎么工作？"></textarea></div>
+      <div class="save-explanation">修改会自动保存在这台电脑。完成后点击「保存方案」，再回到对话让我按你的布局实现。</div>
+    </section>
+    <aside class="inspector-panel" aria-label="按钮属性">
+      <div class="panel-heading"><h2>按钮属性</h2><span id="selected-position" class="small-label">未选择</span></div>
+      <div id="inspector-empty" class="inspector-empty"><span class="empty-glyph">＋</span><p>选择一个菜单按钮</p><span>可修改名称、用途和备注<br>重复的按钮各自独立</span></div>
+      <form id="inspector-form" hidden>
+        <div class="selected-preview"><span id="selected-symbol"></span><div><strong id="selected-label"></strong><span id="selected-role"></span></div></div>
+        <label for="button-label">显示名称</label><input id="button-label" maxlength="80" required>
+        <div class="field-row"><div><label for="button-symbol">标记</label><input id="button-symbol" maxlength="8"></div><div><label for="button-type">按钮类型</label><select id="button-type"></select></div></div>
+        <label for="button-binding">对应内容 / 动作</label><input id="button-binding" maxlength="160" placeholder="例如：头部、熔岩剑、打开商店">
+        <label for="button-notes">这个按钮的需求</label><textarea id="button-notes" maxlength="2000" rows="4" placeholder="例如：左键选择，右键预览。"></textarea>
+        <div class="inspector-actions"><button id="duplicate-button" type="button" class="button">复制到空格</button><button id="delete-button" type="button" class="button danger">删除</button></div>
+        <button id="template-button" type="button" class="button subtle full-width">将此按钮加入左侧素材</button>
+      </form>
+      <div class="inspector-footnote"><span class="keycap">Delete</span> 删除所选按钮<br><span class="keycap">Ctrl Z</span> 撤销最近的修改</div>
+    </aside>
+  </main>
+  <div id="notification" class="notification" role="status" hidden></div>
+  <div id="fatal-error" class="fatal-error" role="alert" hidden></div>
+  <dialog id="confirm-dialog"><form method="dialog"><h2 id="confirm-title"></h2><p id="confirm-message"></p><div class="dialog-actions"><button value="cancel" class="button">取消</button><button value="confirm" class="button primary">确定</button></div></form></dialog>
+</body>
+</html>
