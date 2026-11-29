@@ -26,6 +26,13 @@ public final class LegendaryWeaponIntegration {
         var current = active();
         return current == null || current.provider().canSelect(player);
     }
+    /** 仅对带自定义物品 ID 且未列入本地目录的武器询问提供器；无提供器时保留物品自身外观。 */
+    public boolean allowsOrdinarySkin(Player player, String id) {
+        var current = active();
+        if (current == null) return false;
+        try { return current.provider().icon(player, id).isEmpty(); }
+        catch (RuntimeException error) { return false; }
+    }
     public void clear() { registration = null; }
     private Registration active() {
         return registration != null && registration.owner().isEnabled() ? registration : null;

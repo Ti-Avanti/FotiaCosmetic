@@ -4,6 +4,7 @@ import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.WeaponType;
 
+import gg.fotia.cosmetic.api.model.ArmorTrimProfile;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -19,15 +20,21 @@ public record ProfileData(
         Map<WeaponType, String> selectedWeaponSkins,
         Map<String, String> selectedItemWeaponSkins,
         Map<String, Long> externalOwnership,
-        long revision
+        long revision,
+        ArmorTrimProfile armorTrims
 ) {
     public ProfileData(UUID playerId, Map<String, Long> owned, Map<CosmeticSlot, String> equipped,
             Map<WeaponType, String> weapons, Map<String, String> items, Map<String, Long> external) {
         this(playerId, owned, equipped, weapons, items, external, 0L);
     }
 
+    public ProfileData(UUID playerId, Map<String, Long> owned, Map<CosmeticSlot, String> equipped,
+            Map<WeaponType, String> weapons, Map<String, String> items, Map<String, Long> external, long revision) {
+        this(playerId, owned, equipped, weapons, items, external, revision, ArmorTrimProfile.EMPTY);
+    }
+
     public ProfileData withRevision(long value) {
-        return new ProfileData(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, selectedItemWeaponSkins, externalOwnership, value);
+        return new ProfileData(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, selectedItemWeaponSkins, externalOwnership, value, armorTrims);
     }
 
     public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
@@ -110,7 +117,8 @@ public record ProfileData(
                 expirations,
                 equippedCosmetics,
                 selectedWeaponSkins,
-                selectedItemWeaponSkins
+                selectedItemWeaponSkins,
+                armorTrims
         );
     }
 }

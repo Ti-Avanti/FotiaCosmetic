@@ -29,6 +29,10 @@ public final class BulkGrantService {
             String cosmeticId,
             Instant expiresAt
     ) {
+        return grant(seedPlayers, cosmeticId, expiresAt, false);
+    }
+
+    public CompletableFuture<Result> grant(Collection<UUID> seedPlayers, String cosmeticId, Instant expiresAt, boolean trim) {
         return profiles.knownPlayerIds().thenCompose(storedPlayers -> {
             Set<UUID> players = new HashSet<>(seedPlayers);
             players.addAll(storedPlayers);
@@ -38,7 +42,7 @@ public final class BulkGrantService {
             int workers = Math.min(MAX_CONCURRENCY, playerIds.size());
             CompletableFuture<?>[] operations = new CompletableFuture<?>[workers];
             for (int index = 0; index < workers; index++) {
-                operations[index] = runWorker(playerIds, cursor, cosmeticId, expiresAt, outcomes);
+                operations[index] = runWorker(playerIds, cursor, cosmeticId, expiresAt, trim, outcomes);
             }
             return CompletableFuture.allOf(operations)
                     .thenApply(ignored -> summarize(playerIds.size(), outcomes));
@@ -50,17 +54,18 @@ public final class BulkGrantService {
             AtomicInteger cursor,
             String cosmeticId,
             Instant expiresAt,
-            List<Outcome> outcomes
+            boolean trim, List<Outcome> outcomes
     ) {
         int index = cursor.getAndIncrement();
         if (index >= playerIds.size()) {
             return CompletableFuture.completedFuture(null);
         }
-        return grantOne(playerIds.get(index), cosmeticId, expiresAt)
+        var player = playerIds.get(index);
+        return (trim ? mutations.trims().grant(player, cosmeticId, expiresAt == null ? 0L : expiresAt.toEpochMilli()) : grantOne(player, cosmeticId, expiresAt))
                 .handle(Outcome::new)
                 .thenCompose(outcome -> {
                     outcomes.add(outcome);
-                    return runWorker(playerIds, cursor, cosmeticId, expiresAt, outcomes);
+                    return runWorker(playerIds, cursor, cosmeticId, expiresAt, trim, outcomes);
                 });
     }
 

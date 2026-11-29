@@ -9,6 +9,7 @@ import java.util.Objects;
 public final class DefaultResourceInstaller {
     private static final List<String> RESOURCES = List.of(
             "display-rules.yml",
+            "armor-trims.yml",
             "fotiamodel.yml",
             "futureui-preview.yml",
             "previews/wardrobe-stage.png",
@@ -29,7 +30,9 @@ public final class DefaultResourceInstaller {
             "languages/de_de.yml",
             "languages/fr_fr.yml",
             "languages/pt_br.yml",
-            "languages/es_es.yml"
+            "languages/es_es.yml",
+            "languages/vi_vn.yml",
+            "languages/th_th.yml"
     );
 
     private final JavaPlugin plugin;
@@ -60,6 +63,7 @@ public final class DefaultResourceInstaller {
                 if (!new File(plugin.getDataFolder(), resource).isFile()) plugin.saveResource(resource, false);
             }
         }
+        gg.fotia.cosmetic.gui.config.TrimMenuConfig.install(plugin);
         gg.fotia.cosmetic.gui.config.UnifiedMenuMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuLayoutMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuVisibilityMigration.migrate(plugin);

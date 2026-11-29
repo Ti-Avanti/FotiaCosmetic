@@ -1,0 +1,11 @@
+# 纹饰独立于普通时装的服务器和世界部位显示规则。关闭只影响本服展示和选择。
+enabled: true
+# 星号表示本版本注册的全部原版纹样；列出 ID 可限制本服可发放及展示的纹样。
+allowed-patterns: ["*"]
+# 每个已解锁纹样都可使用这些材料。示例：[minecraft:gold, minecraft:iron]
+allowed-materials: ["*"]
+# 可为单个纹样配置菜单排序和 rarities.yml 中的稀有度。
+patterns:
+  "minecraft:sentry":
+    sort-order: 100
+    rarity: none

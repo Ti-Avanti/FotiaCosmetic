@@ -164,8 +164,18 @@ public record MenuState(
 
 
     public boolean sets() { return view == MenuView.MAIN && gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID.equals(categoryId); }
-    public boolean setOverview() { return sets() && set.id().isEmpty(); }
-    public boolean setDetail() { return sets() && !set.id().isEmpty(); }
+    public boolean trimming() { return sets() && set.trim() != null; }
+    public boolean setOverview() { return sets() && !trimming() && set.id().isEmpty(); }
+    public boolean setDetail() { return sets() && !trimming() && !set.id().isEmpty(); }
+    MenuState withTrim(TrimMenuState next, int nextPage) {
+        var parent = trimming() ? set : new SetMenuState("", page, ownership, "", filters.rarity());
+        return new MenuState(view, categoryId, weaponType, nextPage, weaponTypePage, legendaryId, external,
+                ownership, new SetMenuState("", parent.overviewPage(), parent.overviewOwnership(), "", parent.overviewRarity(), next), filters);
+    }
+    MenuState discardTrimDraft() {
+        var trim = set.trim();
+        return trimming() && trim.colors() ? withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage()) : this;
+    }
     public MenuState withSet(String id) {
         return new MenuState(MenuView.MAIN, gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID, weaponType,
                 0, weaponTypePage, legendaryId, external, ownership, new SetMenuState(id, page, ownership, "", filters.rarity()), MenuFilterState.empty());

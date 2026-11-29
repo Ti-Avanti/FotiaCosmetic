@@ -22,7 +22,8 @@ public record ContentSnapshot(
         gg.fotia.cosmetic.sets.CosmeticSetCatalog sets,
         gg.fotia.cosmetic.gui.config.SetMenuConfig setMenu,
         gg.fotia.cosmetic.rarity.RarityCatalog rarities,
-        gg.fotia.cosmetic.gui.config.FilterMenuConfig filterMenu
+        gg.fotia.cosmetic.gui.config.FilterMenuConfig filterMenu,
+        gg.fotia.cosmetic.trim.ArmorTrimCatalog armorTrims
 ) {
     public ContentSnapshot(PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
                            ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
@@ -30,7 +31,17 @@ public record ContentSnapshot(
                            gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu,
                            gg.fotia.cosmetic.sets.CosmeticSetCatalog sets, gg.fotia.cosmetic.gui.config.SetMenuConfig setMenu) {
         this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu, defaults,
-                legendaryMenu, sets, setMenu, gg.fotia.cosmetic.rarity.RarityCatalog.empty(), null);
+                legendaryMenu, sets, setMenu, gg.fotia.cosmetic.rarity.RarityCatalog.empty(), null, gg.fotia.cosmetic.trim.ArmorTrimCatalog.DISABLED);
+    }
+
+    public ContentSnapshot(PluginSettings settings, LocaleManager locales, ItemSourceRegistry itemSources,
+                           ItemFactory itemFactory, CosmeticCatalog catalog, DisplayPolicy displayPolicy,
+                           MenuConfig menu, WeaponMenuConfig weaponMenu, DefaultCosmetics defaults,
+                           gg.fotia.cosmetic.gui.config.LegendaryMenuConfig legendaryMenu, gg.fotia.cosmetic.sets.CosmeticSetCatalog sets,
+                           gg.fotia.cosmetic.gui.config.SetMenuConfig setMenu, gg.fotia.cosmetic.rarity.RarityCatalog rarities,
+                           gg.fotia.cosmetic.gui.config.FilterMenuConfig filterMenu) {
+        this(settings, locales, itemSources, itemFactory, catalog, displayPolicy, menu, weaponMenu, defaults,
+                legendaryMenu, sets, setMenu, rarities, filterMenu, gg.fotia.cosmetic.trim.ArmorTrimCatalog.DISABLED);
     }
 
     public ContentSnapshot {

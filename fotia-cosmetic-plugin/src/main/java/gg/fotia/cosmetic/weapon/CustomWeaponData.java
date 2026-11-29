@@ -9,14 +9,14 @@ import org.bukkit.persistence.PersistentDataType;
 final class CustomWeaponData {
     private static final String NAMESPACE = "fotiacustomitems";
     private static final NamespacedKey ITEM_ID = new NamespacedKey(NAMESPACE, "item_id");
+    private static final NamespacedKey APPEARANCE_LOCKED = new NamespacedKey(NAMESPACE, "appearance_locked");
     private CustomWeaponData() {}
 
     static String id(ItemStack item) {
-        return item == null || !item.hasItemMeta() ? null : item.getItemMeta().getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
+        return item == null || !item.hasItemMeta() ? null : item.getPersistentDataContainer().get(ITEM_ID, PersistentDataType.STRING);
     }
     static boolean appearanceLocked(ItemStack item) {
-        return item != null && item.hasItemMeta() && item.getItemMeta().getPersistentDataContainer()
-            .has(new NamespacedKey(NAMESPACE, "appearance_locked"), PersistentDataType.LONG);
+        return item != null && item.hasItemMeta() && item.getPersistentDataContainer().has(APPEARANCE_LOCKED, PersistentDataType.LONG);
     }
 
     static void preserve(ItemMeta visible, ItemMeta restored) {

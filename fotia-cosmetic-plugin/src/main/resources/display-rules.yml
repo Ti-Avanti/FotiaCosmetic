@@ -1,6 +1,7 @@
 # 解析优先级：当前世界 > 当前服务器 > global。
 # 身体部位可设置 ACTUAL、VIRTUAL、FOTIAMODEL 或 HIDDEN。
 # FOTIAMODEL 使用 fotiamodel.yml 中的多部件模型映射；武器不使用此模式。
+# weapons 和 weapon-materials 设置普通武器皮肤；传奇武器使用发放时绑定的专属外观。
 global:
   slots:
     head: VIRTUAL
@@ -28,6 +29,11 @@ servers:
       head: ACTUAL
     weapons:
       sword: ACTUAL
+    # 仅限制普通武器皮肤，按原物品的材质判断；传奇武器和专属皮肤独立处理。
+    # 可在 global、子服或 worlds 下设置。每个武器类型单独继承，更具体的列表会替换上一级。
+    # 未设置时沿用皮肤的 compatible-materials；空列表 [] 表示隐藏该类型的所有普通皮肤。
+    weapon-materials:
+      sword: [DIAMOND_SWORD]
     worlds:
       example_disabled_world:
         slots:

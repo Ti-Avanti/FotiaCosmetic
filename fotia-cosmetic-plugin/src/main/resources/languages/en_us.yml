@@ -163,9 +163,24 @@ ownership-filter:
   cycle: '<!i>Click to cycle: All → Owned → Unowned'
   locked: <!i>The administrator only allows owned items to be shown.
 
+trim-menu:
+  empty-colors: "<!i><gray>No trim colors are available on this server"
+  applied: "<!i><green>Applied <pattern> · <color> to <slot>"
+  cleared: "<!i><green>Restored the original trim on <slot>"
+  sets: "<!i>Sets"
+  trims: "<!i>Armor Trims"
+  apply: "<!i><green>Apply color"
+  open-colors: "<!i><yellow>Click to choose a trim color"
+  draft: "<!i><yellow>Color selected. Click Apply color to save."
+  empty: "<!i><gray>No patterns match this filter"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>In use · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>Sets
-  list-title: <!i>Sets · <page>/<pages>
+  empty: "<!i>No set items match this filter"
+  category: <!i>Sets and Trims
+  list-title: <!i>Sets and Trims · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: <!i>Owned <owned>/<total>

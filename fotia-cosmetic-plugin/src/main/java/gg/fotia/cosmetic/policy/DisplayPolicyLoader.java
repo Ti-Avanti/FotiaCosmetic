@@ -4,6 +4,7 @@ import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.catalog.CosmeticTargets;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -11,9 +12,12 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.io.IOException;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public final class DisplayPolicyLoader {
     private final File file;
@@ -95,7 +99,32 @@ public final class DisplayPolicyLoader {
                 weapons.put(weaponType, mode);
             }
         }
-        return new PolicyLayer(slots, weapons);
+        return new PolicyLayer(slots, weapons, weaponMaterials(section, path));
+    }
+
+    private Map<WeaponType, Set<Material>> weaponMaterials(ConfigurationSection layer, String path) {
+        if (!layer.contains("weapon-materials")) return Map.of();
+        String root = path + ".weapon-materials";
+        ConfigurationSection section = requireSection(layer, "weapon-materials", root);
+        EnumMap<WeaponType, Set<Material>> result = new EnumMap<>(WeaponType.class);
+        for (String key : section.getKeys(false)) {
+            String entry = root + "." + key;
+            WeaponType type = parseEnum(WeaponType.class, key, entry);
+            List<?> values = section.getList(key);
+            if (values == null) throw new IllegalArgumentException(entry + " 必须是原版物品材质列表");
+            EnumSet<Material> materials = EnumSet.noneOf(Material.class);
+            for (Object value : values) {
+                String name = value instanceof String text ? text.trim().toLowerCase(Locale.ROOT) : "";
+                if (name.startsWith("minecraft:")) name = name.substring("minecraft:".length());
+                Material material = Material.getMaterial(name.toUpperCase(Locale.ROOT));
+                if (material == null || material.isLegacy() || material.isAir() || !material.isItem()) {
+                    throw new IllegalArgumentException(entry + " 的原版物品材质无效：" + value);
+                }
+                materials.add(material);
+            }
+            result.put(type, materials);
+        }
+        return result;
     }
 
     private RenderMode parseMode(String raw, String path) {

@@ -56,12 +56,14 @@ final class SelfInventoryPacketListener extends PacketListenerAbstract {
         if (!SelfInventoryProjection.hasProjection(overrides)) return;
         if (type == PacketType.Play.Server.SET_SLOT) {
             var packet = new WrapperPlayServerSetSlot(event);
+            if (FotiaVisionEquipmentMask.isMask(packet.getItem())) return;
             SelfInventoryProjection.projectedItem(packet.getWindowId(), packet.getSlot(), overrides).ifPresent(item -> {
                 packet.setItem(item.copy());
                 event.markForReEncode(true);
             });
         } else if (type == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
             var packet = new WrapperPlayServerSetPlayerInventory(event);
+            if (FotiaVisionEquipmentMask.isMask(packet.getStack())) return;
             SelfInventoryProjection.projectedInventoryItem(packet.getSlot(), overrides).ifPresent(item -> {
                 packet.setStack(item.copy());
                 event.markForReEncode(true);
@@ -69,7 +71,7 @@ final class SelfInventoryPacketListener extends PacketListenerAbstract {
         } else {
             var packet = new WrapperPlayServerWindowItems(event);
             var current = packet.getItems();
-            var projected = SelfInventoryProjection.projectedItems(packet.getWindowId(), current, overrides, ItemStack::copy);
+            var projected = SelfInventoryProjection.projectedItems(packet.getWindowId(), current, overrides, ItemStack::copy, FotiaVisionEquipmentMask::isMask);
             if (current != projected) {
                 packet.setItems(projected);
                 event.markForReEncode(true);

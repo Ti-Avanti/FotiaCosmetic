@@ -2,11 +2,15 @@ package gg.fotia.cosmetic.policy;
 
 import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.RenderMode;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.api.model.WeaponType;
+import org.bukkit.Material;
 
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 public final class DisplayPolicy {
     private final PolicyLayer global;
@@ -39,6 +43,23 @@ public final class DisplayPolicy {
         resolved = server.layer().weapons().getOrDefault(weaponType, resolved);
         PolicyLayer world = server.worlds().get(normalize(worldName));
         return world == null ? resolved : world.weapons().getOrDefault(weaponType, resolved);
+    }
+
+    /** 传奇专属皮肤在武器交付时绑定，普通武器的渲染模式仅用于材质分类。 */
+    public RenderMode weaponMode(String serverId, String worldName, WeaponTarget target) {
+        return target.itemScoped() ? RenderMode.ACTUAL : weaponMode(serverId, worldName, target.weaponType());
+    }
+
+    /** 未配置表示仅沿用皮肤本身的兼容材质；显式空列表表示该类型全部隐藏。 */
+    public Optional<Set<Material>> weaponMaterials(String serverId, String worldName, WeaponType type) {
+        Set<Material> allowed = global.weaponMaterials().get(type);
+        ServerPolicy server = servers.get(normalize(serverId));
+        if (server != null) {
+            allowed = server.layer().weaponMaterials().getOrDefault(type, allowed);
+            PolicyLayer world = server.worlds().get(normalize(worldName));
+            if (world != null) allowed = world.weaponMaterials().getOrDefault(type, allowed);
+        }
+        return Optional.ofNullable(allowed);
     }
 
     public boolean mayUseActual(CosmeticSlot slot) {

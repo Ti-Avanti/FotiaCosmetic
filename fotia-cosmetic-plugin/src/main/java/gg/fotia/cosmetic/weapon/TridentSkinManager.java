@@ -67,15 +67,18 @@ public final class TridentSkinManager implements Listener {
                 || !(trident.getShooter() instanceof Player shooter)) {
             return;
         }
-        if (weapons.currentActualCarrier(trident.getItem())) {
-            return;
-        }
         Optional<PlayerCosmeticSnapshot> profile = profiles.onlineSnapshot(shooter.getUniqueId());
+        ContentSnapshot snapshot = content.get();
+        ItemStack originalCarrier = trident.getItem();
+        if (weapons.weaponTagged(originalCarrier)) {
+            ItemStack checked = weapons.normalizePickup(shooter, profile, snapshot, originalCarrier);
+            if (checked != originalCarrier) trident.setItem(checked);
+            if (weapons.currentActualCarrier(checked)) return;
+            originalCarrier = checked;
+        }
         if (profile.isEmpty()) {
             return;
         }
-        ContentSnapshot snapshot = content.get();
-        ItemStack originalCarrier = trident.getItem();
         Optional<WeaponManager.WeaponSelection> selection = weapons.selection(
                 shooter,
                 profile.get(),

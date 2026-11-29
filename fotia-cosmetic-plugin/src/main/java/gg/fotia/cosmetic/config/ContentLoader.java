@@ -110,7 +110,8 @@ public final class ContentLoader {
                 sets.catalog(),
                 setMenu,
                 rarities,
-                filterMenu
+                filterMenu,
+                gg.fotia.cosmetic.trim.ArmorTrimCatalog.load(new File(plugin.getDataFolder(), "armor-trims.yml"), rarities)
         );
     }
 

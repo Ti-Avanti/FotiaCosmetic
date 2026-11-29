@@ -28,6 +28,7 @@ final class DatabaseSchemaMigrator {
             }
 
             createCurrentTables(statement);
+            new ArmorTrimStore(tables).create(statement);
             if (version < 2 && !expirationColumnExists(connection)) {
                 try { statement.executeUpdate("ALTER TABLE " + tables.name("owned_cosmetics") + " ADD COLUMN expires_at BIGINT NULL"); }
                 catch (SQLException error) { if (!expirationColumnExists(connection)) throw error; }

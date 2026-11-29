@@ -13,6 +13,8 @@ import org.bukkit.entity.Player;
 public interface ExternalMenuProvider {
     String id();
     List<String> categories();
+    /** 外部插件主动打开界面时，在时装菜单权限和服务就绪检查后调用。返回 true 表示已展示。 */
+    default boolean presentMenu(org.bukkit.plugin.Plugin owner, Player player, String category) { return false; }
     ExternalMenuSnapshot snapshot(Player player, String category);
     CompletionStage<ExternalMenuResult> perform(Player player, String category, String entryId, ExternalMenuAction action);
     /** 数据变更通知允许从任意线程调用；关闭句柄后必须移除监听。 */

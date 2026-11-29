@@ -2,6 +2,7 @@ package gg.fotia.cosmetic.weapon;
 
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.util.PluginKeys;
+import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
@@ -17,6 +18,9 @@ import java.util.Set;
 
 public final class WeaponItemCodec {
     private static final byte CURRENT_CARRIER_VERSION = 1;
+    private static final byte DORMANT = 0;
+    private static final byte ACTIVE = 1;
+    private static final byte MATERIAL_HIDDEN = 2;
     private final PluginKeys keys;
 
     public WeaponItemCodec(PluginKeys keys) {
@@ -27,7 +31,7 @@ public final class WeaponItemCodec {
         if (empty(item) || !item.hasItemMeta()) {
             return false;
         }
-        PersistentDataContainer data = item.getItemMeta().getPersistentDataContainer();
+        var data = item.getPersistentDataContainer();
         return data.has(keys.weaponSkin(), PersistentDataType.STRING)
                 && data.has(keys.weaponType(), PersistentDataType.STRING)
                 && data.has(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY);
@@ -37,16 +41,36 @@ public final class WeaponItemCodec {
         if (!tagged(item)) {
             return false;
         }
-        Byte active = item.getItemMeta().getPersistentDataContainer()
-                .get(keys.weaponActive(), PersistentDataType.BYTE);
-        return active != null && active == (byte) 1;
+        return state(item) == ACTIVE;
+    }
+
+    private byte state(ItemStack item) {
+        return item.getPersistentDataContainer()
+                .getOrDefault(keys.weaponActive(), PersistentDataType.BYTE, DORMANT);
+    }
+
+    boolean hiddenByMaterial(ItemStack tagged) {
+        return state(tagged) == MATERIAL_HIDDEN;
+    }
+
+    ItemStack withOriginalMaterial(ItemStack item) {
+        if (item.getPersistentDataContainer().has(keys.weaponOriginalMaterial(), PersistentDataType.STRING)) return item;
+        // 旧载体只在首次遇到材质规则时解码原物品，之后刷新不再解码。
+        String material = original(item).getType().name();
+        ItemStack upgraded = item.clone();
+        upgraded.editMeta(meta -> meta.getPersistentDataContainer().set(keys.weaponOriginalMaterial(), PersistentDataType.STRING, material));
+        return upgraded;
+    }
+
+    Material originalMaterial(ItemStack tagged) {
+        return Material.getMaterial(tagged.getPersistentDataContainer().get(keys.weaponOriginalMaterial(), PersistentDataType.STRING));
     }
 
     public boolean currentCarrier(ItemStack item) {
         if (!active(item)) {
             return false;
         }
-        Byte version = item.getItemMeta().getPersistentDataContainer()
+        Byte version = item.getPersistentDataContainer()
                 .get(keys.weaponCarrierVersion(), PersistentDataType.BYTE);
         return version != null && version == CURRENT_CARRIER_VERSION;
     }
@@ -55,7 +79,7 @@ public final class WeaponItemCodec {
         if (!tagged(item)) {
             return Optional.empty();
         }
-        return Optional.ofNullable(item.getItemMeta().getPersistentDataContainer()
+        return Optional.ofNullable(item.getPersistentDataContainer()
                 .get(keys.weaponSkin(), PersistentDataType.STRING));
     }
 
@@ -63,7 +87,7 @@ public final class WeaponItemCodec {
         if (!tagged(item)) {
             return Optional.empty();
         }
-        String raw = item.getItemMeta().getPersistentDataContainer()
+        String raw = item.getPersistentDataContainer()
                 .get(keys.weaponType(), PersistentDataType.STRING);
         if (raw == null) {
             return Optional.empty();
@@ -79,7 +103,7 @@ public final class WeaponItemCodec {
         if (!tagged(item)) {
             return item.clone();
         }
-        byte[] bytes = item.getItemMeta().getPersistentDataContainer()
+        byte[] bytes = item.getPersistentDataContainer()
                 .get(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY);
         if (bytes == null || bytes.length == 0) {
             throw new IllegalStateException("武器皮肤缺少原物品数据");
@@ -121,43 +145,27 @@ public final class WeaponItemCodec {
             String skinId,
             WeaponType weaponType
     ) {
-        return tag(appearance, pristineOriginal, skinId, weaponType, true);
+        return tag(appearance, pristineOriginal, skinId, weaponType, ACTIVE);
     }
 
     public ItemStack dormant(ItemStack item) {
-        if (!tagged(item) || !active(item)) {
-            return item.clone();
-        }
+        return hide(item, DORMANT);
+    }
+
+    ItemStack hideByMaterial(ItemStack item) {
+        return hide(item, MATERIAL_HIDDEN);
+    }
+
+    private ItemStack hide(ItemStack item, byte state) {
+        if (!active(item)) return item;
         ItemStack original = original(item);
         return tag(
                 original,
                 original,
                 skinId(item).orElseThrow(),
                 weaponType(item).orElseThrow(),
-                false
+                state
         );
-    }
-
-    public ItemStack reactivate(ItemStack dormant, ItemStack appearance) {
-        if (!tagged(dormant)) {
-            throw new IllegalArgumentException("只能重新激活带武器皮肤标记的物品");
-        }
-        ItemStack original = original(dormant);
-        return tag(
-                appearance,
-                original,
-                skinId(dormant).orElseThrow(),
-                weaponType(dormant).orElseThrow(),
-                true
-        );
-    }
-
-    public boolean matches(ItemStack item, String skinId, WeaponType weaponType, boolean expectedActive) {
-        return tagged(item)
-                && active(item) == expectedActive
-                && (!expectedActive || currentCarrier(item))
-                && skinId(item).filter(skinId::equals).isPresent()
-                && weaponType(item).filter(weaponType::equals).isPresent();
     }
 
     private ItemStack tag(
@@ -165,7 +173,7 @@ public final class WeaponItemCodec {
             ItemStack pristineOriginal,
             String skinId,
             WeaponType weaponType,
-            boolean active
+            byte state
     ) {
         ItemStack tagged = visible.clone();
         ItemMeta meta = tagged.getItemMeta();
@@ -173,8 +181,9 @@ public final class WeaponItemCodec {
         data.set(keys.weaponSkin(), PersistentDataType.STRING, skinId);
         data.set(keys.weaponType(), PersistentDataType.STRING, weaponType.name().toLowerCase(Locale.ROOT));
         data.set(keys.weaponOriginalItem(), PersistentDataType.BYTE_ARRAY, pristineOriginal.serializeAsBytes());
-        data.set(keys.weaponActive(), PersistentDataType.BYTE, active ? (byte) 1 : (byte) 0);
-        if (active) {
+        data.set(keys.weaponOriginalMaterial(), PersistentDataType.STRING, pristineOriginal.getType().name());
+        data.set(keys.weaponActive(), PersistentDataType.BYTE, state);
+        if (state == ACTIVE) {
             data.set(keys.weaponCarrierVersion(), PersistentDataType.BYTE, CURRENT_CARRIER_VERSION);
         } else {
             data.remove(keys.weaponCarrierVersion());

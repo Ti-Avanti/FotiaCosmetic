@@ -78,6 +78,29 @@ class NetworkRepositoryTest {
         } finally { first.close().join(); second.close().join(); isolated.close().join(); }
     }
 
+    @ParameterizedTest @MethodSource("databases")
+    void trimSelectionsCommitWithOrdinaryCosmeticsAndRejectStaleWrites(PluginSettings.DatabaseType type) {
+        String group = "trim_" + UUID.randomUUID().toString().substring(0, 8);
+        var repo = repository(type, group);
+        var other = repository(type, group + "_other");
+        try {
+            repo.initialize().join(); other.initialize().join();
+            UUID id = UUID.randomUUID();
+            var stale = repo.load(id).join();
+            var choice = new gg.fotia.cosmetic.api.model.ArmorTrimProfile.Selection("minecraft:sentry", "minecraft:resin");
+            var trims = stale.armorTrims().grant(choice.pattern(), 0, 100).select(CosmeticSlot.CHEST, choice);
+            var profile = new ProfileData(id, Map.of("hat", 0L), Map.of(CosmeticSlot.HEAD, "hat"), Map.of(),
+                    Map.of(), Map.of(), stale.revision(), trims);
+            repo.save(profile).join();
+            assertThrows(java.util.concurrent.CompletionException.class, () -> repo.save(stale).join());
+            var loaded = repo.load(id).join();
+            assertEquals(trims, loaded.armorTrims());
+            assertEquals(trims, loaded.snapshot().armorTrims());
+            assertEquals("hat", loaded.equippedCosmetics().get(CosmeticSlot.HEAD));
+            assertTrue(other.load(id).join().armorTrims().patterns().isEmpty());
+        } finally { repo.close().join(); other.close().join(); }
+    }
+
     @Test void expiredRecordsRemainAvailableForCleanupButCannotBeEquipped() {
         UUID player = UUID.randomUUID();
         var data = new ProfileData(player, Map.of("expired", 1L), Map.of(CosmeticSlot.HEAD, "expired"), Map.of());

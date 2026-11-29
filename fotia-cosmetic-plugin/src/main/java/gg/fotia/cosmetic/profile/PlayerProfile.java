@@ -19,6 +19,9 @@ public final class PlayerProfile {
     private final EnumMap<CosmeticSlot, String> equipped = new EnumMap<>(CosmeticSlot.class);
     private final EnumMap<WeaponType, String> weaponSkins = new EnumMap<>(WeaponType.class);
     private final Map<String, String> itemWeaponSkins = new HashMap<>();
+    private gg.fotia.cosmetic.api.model.ArmorTrimProfile armorTrims;
+    public gg.fotia.cosmetic.api.model.ArmorTrimProfile armorTrims() { return armorTrims; }
+    void armorTrims(gg.fotia.cosmetic.api.model.ArmorTrimProfile value) { armorTrims = value; }
     private ProfileData savedData;
     private long revision;
     private final Map<String, Long> externalOwnership = new HashMap<>();
@@ -142,7 +145,7 @@ public final class PlayerProfile {
     }
 
     public ProfileData data() {
-        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership, revision);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership, revision, armorTrims);
     }
 
     public long revision() { return revision; }
@@ -164,7 +167,7 @@ public final class PlayerProfile {
                 && equipped.equals(data.equippedCosmetics())
                 && weaponSkins.equals(data.selectedWeaponSkins())
                 && itemWeaponSkins.equals(data.selectedItemWeaponSkins())
-                && externalOwnership.equals(data.externalOwnership());
+                && externalOwnership.equals(data.externalOwnership()) && armorTrims.equals(data.armorTrims());
     }
 
     public PlayerCosmeticSnapshot snapshot() {
@@ -176,6 +179,7 @@ public final class PlayerProfile {
             throw new IllegalArgumentException("不能用其他玩家的资料替换当前资料");
         }
         revision = data.revision();
+        armorTrims = data.armorTrims();
         externalOwnership.clear();
         externalOwnership.putAll(data.externalOwnership());
         ownershipExpirations.clear();

@@ -48,8 +48,14 @@ public final class LocaleManager {
             String fileName = file.getName();
             String locale = fileName.substring(0, fileName.length() - 4).toLowerCase(Locale.ROOT);
             Map<String, String> values = new HashMap<>();
-            mergeStrings(bundledLanguage(fileName), values);
+            var bundled = bundledLanguage(fileName);
+            mergeStrings(bundled, values);
             mergeStrings(YamlConfiguration.loadConfiguration(file), values);
+            String previousSetName = bundled.getString("trim-menu.sets");
+            if (previousSetName != null) {
+                values.replace("set-menu.category", previousSetName, bundled.getString("set-menu.category"));
+                values.replace("set-menu.list-title", previousSetName + " · <page>/<pages>", bundled.getString("set-menu.list-title"));
+            }
             if (values.isEmpty()) {
                 plugin.getLogger().warning("忽略空语言文件：" + file.getAbsolutePath());
                 continue;

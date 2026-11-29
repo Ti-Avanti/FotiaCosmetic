@@ -54,6 +54,21 @@ class InventorySynchronizerTest {
     }
 
     @Test
+    void creativeCorrectionUpdatesOnlyEquipmentAndPreservesTheLocalCursor() {
+        var tasks = new ArrayList<Runnable>();
+        var viewers = new ArrayList<Player>();
+        var corrected = new ArrayList<Player>();
+        var sync = new InventorySynchronizer(tasks::add, viewers::add, corrected::add);
+        var player = player();
+        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.CREATIVE);
+        sync.refresh(player);
+        tasks.removeFirst().run();
+        verify(player, never()).updateInventory();
+        assertEquals(java.util.List.of(player), corrected);
+        assertEquals(java.util.List.of(player), viewers);
+    }
+
+    @Test
     void skipsDisconnectedPlayersWithoutPreventingAnotherPlayersRefresh() {
         var tasks = new ArrayList<Runnable>();
         var synchronizer = new InventorySynchronizer(tasks::add);

@@ -14,7 +14,7 @@ final class SetMenuData {
     private SetMenuData() { }
     static boolean enabled(ContentSnapshot c) { return c.setMenu() != null && c.setMenu().enabled(); }
     static MenuConfig layout(ContentSnapshot c, MenuState state) {
-        return state.sets() && enabled(c) ? (state.setOverview() ? c.setMenu().list() : c.setMenu().detail()) : c.menu();
+        return state.sets() && enabled(c) ? (state.setDetail() ? c.setMenu().detail() : c.setMenu().list()) : c.menu();
     }
     static List<CosmeticMenuData.Category> categories(ContentSnapshot c) {
         var values = new ArrayList<CosmeticMenuData.Category>();
@@ -37,7 +37,8 @@ final class SetMenuData {
     }
     static long nextExpiration(PlayerCosmeticSnapshot p, long now) {
         // 在线快照只在资料发布时更新；界面必须自行跨过期限，不能等待下一次后台清理。
-        return p.cosmeticExpirations().values().stream().mapToLong(Instant::toEpochMilli)
+        return java.util.stream.LongStream.concat(p.cosmeticExpirations().values().stream().mapToLong(Instant::toEpochMilli),
+                p.armorTrims().patterns().values().stream().mapToLong(Long::longValue))
                 .filter(time -> time > now).min().orElse(Long.MAX_VALUE);
     }
     static List<CosmeticDefinition> entries(ContentSnapshot c, PlayerCosmeticSnapshot p, MenuState state) {

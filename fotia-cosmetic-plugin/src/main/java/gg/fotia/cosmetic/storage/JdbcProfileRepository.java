@@ -160,11 +160,13 @@ public final class JdbcProfileRepository implements ProfileRepository {
         String uuid = playerId.toString();
         Map<String, Long> external = new HashMap<>();
         long revision;
+        gg.fotia.cosmetic.api.model.ArmorTrimProfile armorTrims;
 
         try (Connection connection = requireDataSource().getConnection()) {
             versions.ensurePlayer(connection, playerId);
             connection.setAutoCommit(false);
             revision = versions.read(connection, playerId);
+            armorTrims = new ArmorTrimStore(tables).load(connection, uuid);
             external.putAll(levelRewards.active(connection, playerId));
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT cosmetic_id, expires_at FROM " + tables.name("owned_cosmetics") + " WHERE player_uuid = ?"
@@ -201,7 +203,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
         } catch (SQLException exception) {
             throw databaseFailure("读取玩家资料", exception);
         }
-        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external, revision);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external, revision, armorTrims);
     }
 
     private void saveBlocking(ProfileData profile) {
@@ -213,6 +215,7 @@ public final class JdbcProfileRepository implements ProfileRepository {
             try {
                 versions.advance(connection, profile.playerId(), profile.revision());
                 deltaWriter.write(connection, profile);
+                new ArmorTrimStore(tables).save(connection, uuid, profile.armorTrims());
                 connection.commit();
             } catch (SQLException | RuntimeException exception) {
                 rollback(connection, exception);

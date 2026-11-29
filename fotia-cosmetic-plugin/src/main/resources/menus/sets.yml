@@ -27,3 +27,35 @@ inventory:
     title-key: set-menu.list-title
   detail:
     title-key: set-menu.detail-title
+
+# 纹饰页沿用套装列表的顶部导航。槽位从 0 起算，支持多处放置同一按钮。
+# normal 和 selected 可分别配置 material、item-model、name-key 和 lore。
+trim-controls:
+  sets:
+    slots: [50]
+    normal: {material: CHEST, name-key: trim-menu.sets}
+    selected: {material: ENDER_CHEST, name-key: trim-menu.sets, glow: true}
+  trims:
+    slots: [51]
+    normal: {material: SMITHING_TABLE, name-key: trim-menu.trims}
+    selected: {material: SMITHING_TABLE, name-key: trim-menu.trims, glow: true}
+  apply:
+    slots: [52]
+    normal: {material: LIME_DYE, name-key: trim-menu.apply}
+    selected: {material: LIME_DYE, name-key: trim-menu.apply, glow: true}
+  head:
+    slots: [18]
+    normal: {material: IRON_HELMET, name-key: category.head}
+    selected: {material: DIAMOND_HELMET, name-key: category.head, glow: true}
+  chest:
+    slots: [20]
+    normal: {material: IRON_CHESTPLATE, name-key: category.chest}
+    selected: {material: DIAMOND_CHESTPLATE, name-key: category.chest, glow: true}
+  legs:
+    slots: [22]
+    normal: {material: IRON_LEGGINGS, name-key: category.legs}
+    selected: {material: DIAMOND_LEGGINGS, name-key: category.legs, glow: true}
+  feet:
+    slots: [24]
+    normal: {material: IRON_BOOTS, name-key: category.feet}
+    selected: {material: DIAMOND_BOOTS, name-key: category.feet, glow: true}

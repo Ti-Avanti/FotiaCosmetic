@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 final class InventorySynchronizer {
     private final Consumer<Runnable> nextTick;
     private final Consumer<Player> refreshViewers;
+    private final Consumer<Player> creativeEquipment;
     private final Set<UUID> pending = ConcurrentHashMap.newKeySet();
 
     InventorySynchronizer(Plugin plugin) {
@@ -29,6 +30,11 @@ final class InventorySynchronizer {
     }
 
     InventorySynchronizer(Consumer<Runnable> nextTick, Consumer<Player> refreshViewers) {
+        this(nextTick, refreshViewers, SelfEquipmentUpdates::send);
+    }
+
+    InventorySynchronizer(Consumer<Runnable> nextTick, Consumer<Player> refreshViewers, Consumer<Player> creativeEquipment) {
+        this.creativeEquipment = creativeEquipment;
         this.nextTick = Objects.requireNonNull(nextTick, "nextTick");
         this.refreshViewers = Objects.requireNonNull(refreshViewers, "refreshViewers");
     }
@@ -48,7 +54,8 @@ final class InventorySynchronizer {
             pending.remove(playerId);
             Player player = lookup.get();
             if (player != null && player.isOnline()) {
-                player.updateInventory();
+                if (player.getGameMode() == org.bukkit.GameMode.CREATIVE) creativeEquipment.accept(player);
+                else player.updateInventory();
                 refreshViewers.accept(player);
             }
         });

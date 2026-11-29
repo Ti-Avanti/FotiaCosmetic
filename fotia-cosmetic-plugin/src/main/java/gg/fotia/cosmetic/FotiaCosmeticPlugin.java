@@ -87,7 +87,9 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     settings.profile(),
                     settings.network()
             );
-            mutations = new ProfileMutationService(profiles, mainThread, () -> content.catalog());
+            mutations = new ProfileMutationService(profiles, mainThread, () -> content.catalog(), () -> content.armorTrims());
+            profiles.setTrimExpirationListener((id, pattern) -> mutations.trims().revoke(id, pattern, true)
+                    .exceptionally(error -> { getLogger().warning("清理到期纹饰失败 " + rootMessage(error)); return null; }));
             profiles.setExpirationListener((playerId, cosmeticId) ->
                     mutations.expire(playerId, cosmeticId).whenComplete((result, throwable) ->
                             mainThread.run(() -> {
@@ -118,23 +120,25 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                     () -> content,
                     profiles,
                     actualEquipment,
-                    new PacketEquipmentAdapter((item, viewer) -> content.itemSources().forClient(item, viewer)),
+                    new PacketEquipmentAdapter((item, viewer) -> content.itemSources().forClient(item, viewer), this),
                     viewerResolver
             );
             renders.start();
             nickChanges = gg.fotia.basictool.bridge.PaperNickBridge.onChange(this, id ->
                     getServer().getScheduler().runTaskLater(this, () -> renders.refresh(id), 2L));
             VirtualProjectileCodec projectileCodec = new VirtualProjectileCodec(keys);
+            menus = new CosmeticMenuService(this, () -> content, profiles, mutations);
+            api.setMenus(menus);
             weapons = new WeaponManager(
                     new WeaponItemCodec(keys),
                     new WeaponAppearanceApplier(),
-                    new WeaponResolver(),
+                    new WeaponResolver(menus.legendary()::allowsOrdinarySkin),
                     actualEquipment,
                     projectileCodec
             );
             renders.registerContributor(weapons);
-            api.setWeaponApplicator((player, item) -> profiles.onlineSnapshot(player.getUniqueId())
-                    .map(profile -> weapons.applyActualSkin(player, profile, content, item)).orElseGet(item::clone));
+            api.setWeaponApplicator((player, item) ->
+                    weapons.applyActualSkin(player, profiles.onlineSnapshot(player.getUniqueId()), content, item));
             temporaryHeads = new TemporaryHeadCosmetics(() -> content, renders);
             renders.temporaryHeads(temporaryHeads);
             renders.registerContributor(temporaryHeads);
@@ -159,8 +163,6 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
             };
             profiles.setChangeListener(fullRefresh);
             api.setRefresher(fullRefresh);
-            menus = new CosmeticMenuService(this, () -> content, profiles, mutations);
-            api.setMenus(menus);
             getServer().getPluginManager().registerEvents(new ProfileListener(profiles), this);
             getServer().getPluginManager().registerEvents(
                     new CosmeticMenuListener(menus, () -> content.settings().gui().clickCooldownMillis()),

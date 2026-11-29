@@ -10,6 +10,7 @@ public sealed interface MenuAction permits
         MenuAction.QualityFilter,
         MenuAction.SelectLegendary,
         MenuAction.SelectSet,
+        MenuAction.Trim,
         MenuAction.SelectCategory,
         MenuAction.SelectWeapon,
         MenuAction.OpenWeapons,
@@ -30,6 +31,9 @@ public sealed interface MenuAction permits
     record QualityFilter() implements MenuAction {}
     record SelectLegendary(String itemId) implements MenuAction {}
     record SelectSet(String id) implements MenuAction {}
+    record Trim(Kind kind, String id) implements MenuAction {
+        enum Kind { SETS, TRIMS, SLOT, PATTERN, COLOR, APPLY }
+    }
 
     record SelectCategory(String categoryId) implements MenuAction {
     }

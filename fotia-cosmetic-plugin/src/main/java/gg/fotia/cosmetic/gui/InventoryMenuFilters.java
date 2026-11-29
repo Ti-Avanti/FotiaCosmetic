@@ -31,7 +31,9 @@ final class InventoryMenuFilters {
 
     static List<String> rarityIds(ContentSnapshot content, MenuState state) {
         Set<String> present = new HashSet<>();
-        if (state.setOverview()) {
+        if (state.trimming()) {
+            content.armorTrims().patterns().forEach(pattern -> present.add(pattern.rarity()));
+        } else if (state.setOverview()) {
             if (SetMenuData.enabled(content) && content.sets() != null) content.sets().definitions().stream()
                     .filter(set -> !SetMenuData.members(content, set.id()).isEmpty()).forEach(set -> present.add(set.rarity()));
         } else {

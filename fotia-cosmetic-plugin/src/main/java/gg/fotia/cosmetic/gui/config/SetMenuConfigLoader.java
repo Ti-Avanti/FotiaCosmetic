@@ -27,7 +27,7 @@ public final class SetMenuConfigLoader {
                 templates.parse(section(yaml, "category.unselected"), true),
                 templates.parse(section(yaml, "cover"), false),
                 page(base, yaml.getConfigurationSection("inventory.list")),
-                page(base, yaml.getConfigurationSection("inventory.detail")));
+                page(base, yaml.getConfigurationSection("inventory.detail")), TrimMenuConfig.load(yaml, templates));
     }
     private MenuConfig page(YamlConfiguration base, ConfigurationSection override) {
         var merged = new YamlConfiguration();
@@ -35,7 +35,7 @@ public final class SetMenuConfigLoader {
         if (override != null) merge(merged, override);
         return new MenuConfigLoader(file, sources).load(merged);
     }
-    private static void merge(ConfigurationSection target, ConfigurationSection source) {
+    static void merge(ConfigurationSection target, ConfigurationSection source) {
         for (String key : source.getKeys(false)) {
             if (source.isConfigurationSection(key)) {
                 var nested = target.getConfigurationSection(key);

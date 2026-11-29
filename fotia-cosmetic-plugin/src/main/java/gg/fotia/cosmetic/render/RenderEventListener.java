@@ -34,6 +34,14 @@ public final class RenderEventListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onEquipment(io.papermc.paper.event.entity.EntityEquipmentChangedEvent event) {
+        if (event.getEntity() instanceof Player player && event.getEquipmentChanges().keySet().stream()
+                .anyMatch(slot -> slot == org.bukkit.inventory.EquipmentSlot.HEAD || slot == org.bukkit.inventory.EquipmentSlot.CHEST
+                        || slot == org.bukkit.inventory.EquipmentSlot.LEGS || slot == org.bukkit.inventory.EquipmentSlot.FEET
+                        || slot == org.bukkit.inventory.EquipmentSlot.HAND || slot == org.bukkit.inventory.EquipmentSlot.OFF_HAND)) nextTick(player);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onWorldChange(PlayerChangedWorldEvent event) {
         nextTick(event.getPlayer());
     }

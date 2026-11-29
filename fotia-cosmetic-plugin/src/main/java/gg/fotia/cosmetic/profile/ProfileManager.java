@@ -282,6 +282,7 @@ public final class ProfileManager {
                     onlineProfiles.put(playerId, profile);
                     ProfileHandle handle = new ProfileHandle(profile, player, true);
                     publish(handle);
+                    expireTrims(profile, System.currentTimeMillis());
                     Bukkit.getPluginManager().callEvent(new CosmeticProfileLoadedEvent(player, profile.snapshot()));
                 }));
     }
@@ -326,6 +327,14 @@ public final class ProfileManager {
         }
     }
 
+    private BiConsumer<UUID, String> trimExpiry = (player, pattern) -> {};
+    public void setTrimExpirationListener(BiConsumer<UUID, String> listener) { trimExpiry = listener; }
+    private void expireTrims(PlayerProfile profile, long now) {
+        profile.armorTrims().patterns().forEach((pattern, end) -> {
+            if (end > 0 && end <= now) trimExpiry.accept(profile.playerId(), pattern);
+        });
+    }
+
     private void startExpirationChecks() {
         long ticks = Math.max(20L, expirationCheckInterval.toSeconds() * 20L);
         expirationTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -333,6 +342,7 @@ public final class ProfileManager {
             for (PlayerProfile profile : onlineProfiles.values()) {
                 UUID player = profile.playerId();
                 if (rewardLoads.add(player)) refreshLevelRewards(player).whenComplete((v, error) -> mainThread.run(() -> rewardLoads.remove(player)));
+                expireTrims(profile, now);
                 for (String cosmeticId : profile.expiredCosmetics(now)) {
                     expirationListener.accept(profile.playerId(), cosmeticId);
                 }

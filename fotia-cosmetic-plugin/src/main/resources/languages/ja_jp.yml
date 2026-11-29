@@ -163,9 +163,24 @@ ownership-filter:
   cycle: <!i>クリックで切り替え：すべて → 所有済み → 未所有
   locked: <!i>管理者は所有済みの項目のみ表示する設定にしています。
 
+trim-menu:
+  empty-colors: "<!i><gray>このサーバーには選べる装飾の色がありません"
+  applied: "<!i><green><slot>に<pattern> · <color>を適用しました"
+  cleared: "<!i><green><slot>の元の装飾を復元しました"
+  sets: "<!i>セット"
+  trims: "<!i>防具の装飾"
+  apply: "<!i><green>色を適用"
+  open-colors: "<!i><yellow>クリックして装飾の色を選択"
+  draft: "<!i><yellow>色を選択しました。「色を適用」で保存します。"
+  empty: "<!i><gray>条件に合う模様はありません"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>使用中 · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>セット
-  list-title: <!i>セット · <page>/<pages>
+  empty: "<!i>条件に合うセットアイテムがありません"
+  category: <!i>セットと装飾
+  list-title: <!i>セットと装飾 · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: <!i>所持 <owned>/<total>

@@ -164,9 +164,24 @@ ownership-filter:
   cycle: '<!i>클릭하여 전환: 전체 → 보유 → 미보유'
   locked: <!i>관리자가 보유한 항목만 표시하도록 설정했습니다.
 
+trim-menu:
+  empty-colors: "<!i><gray>이 서버에서 사용할 수 있는 장식 색상이 없습니다"
+  applied: "<!i><green><slot>에 <pattern> · <color> 적용됨"
+  cleared: "<!i><green><slot>의 원래 장식을 복원했습니다"
+  sets: "<!i>세트"
+  trims: "<!i>갑옷 장식"
+  apply: "<!i><green>색상 적용"
+  open-colors: "<!i><yellow>클릭하여 장식 색상 선택"
+  draft: "<!i><yellow>색상을 선택했습니다. 색상 적용을 눌러 저장하세요."
+  empty: "<!i><gray>필터에 맞는 무늬가 없습니다"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>사용 중 · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>세트
-  list-title: <!i>세트 · <page>/<pages>
+  empty: "<!i>조건에 맞는 세트 아이템이 없습니다"
+  category: <!i>세트 및 장식
+  list-title: <!i>세트 및 장식 · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: <!i>보유 <owned>/<total>

@@ -28,11 +28,14 @@ final class MenuAppearance {
             if (config != null && config.providerIcon()) base = integration.icon(player, target.itemId()).orElse(null);
         }
         var template = selected ? category.selected() : category.unselected();
-        Map<String, String> text = category.target() instanceof WeaponTarget target
-                ? Map.of("weapon", c.locales().raw(locale(player), "weapon." + target.weaponType().name().toLowerCase(Locale.ROOT))) : Map.of();
+        Map<String,String> text = categoryText(c,player,category);
         ItemStack result = items.build(player, template, base, text, Map.of()).orElseGet(() -> new ItemStack(Material.PAPER));
         if (selected && template.glow() == null) result.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
         return result;
+    }
+    static Map<String,String> categoryText(ContentSnapshot c,Player p,CosmeticMenuData.Category group) {
+        return group.target() instanceof WeaponTarget target
+                ? Map.of("weapon",c.locales().raw(c.locales().localeOf(p),"weapon."+target.weaponType().name().toLowerCase(Locale.ROOT))) : Map.of();
     }
     ItemStack cosmetic(Player player, CosmeticDefinition definition) {
         var c = content.get();

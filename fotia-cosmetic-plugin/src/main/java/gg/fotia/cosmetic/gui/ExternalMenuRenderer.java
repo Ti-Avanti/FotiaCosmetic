@@ -26,6 +26,7 @@ final class ExternalMenuRenderer {
         int categoryPage = CosmeticMenuData.page(model.state().weaponTypePage(), model.categories().size(), categorySize);
         var state = model.state().withPage(page).withCategoryPage(categoryPage);
         var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
+        holder.effects = new WardrobeEffects(state, model.entries(), size, menu.external().equippedGlow());
         var title = content.locales().component(appearance.locale(player), menu.titleKey(),
                 Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, size))), Map.of());
         var inventory = Bukkit.createInventory(holder, menu.size(), title); holder.inventory(inventory);
@@ -39,11 +40,10 @@ final class ExternalMenuRenderer {
             holder.action(slot, new MenuAction.SelectExternalCategory(category.id()));
         }
         for (int index = 0; index < size && page * size + index < count; index++) {
-            var entry = model.entries().get(page * size + index);
+            int position = page * size + index;
             int slot = menu.contentSlots().get(index);
-            var icon = entry.icon();
-            if (entry.equipped() && menu.external().equippedGlow()) icon.editMeta(meta -> meta.setEnchantmentGlintOverride(true));
-            inventory.setItem(slot, icon); holder.action(slot, new MenuAction.SelectExternal(entry.id()));
+            inventory.setItem(slot, holder.effects.icon(position));
+            holder.action(slot, new MenuAction.SelectExternal(holder.effects.id(position)));
         }
         var allQuality = content.locales().component(appearance.locale(player), "external-menu.all-qualities", Map.of(), Map.of());
         var variables = new java.util.HashMap<>(OwnershipFilterText.variables(content, player, state.external().filter(), model.ownershipLocked()));

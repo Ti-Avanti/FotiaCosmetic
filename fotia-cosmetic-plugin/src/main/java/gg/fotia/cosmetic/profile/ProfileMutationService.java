@@ -33,6 +33,8 @@ import java.util.function.Supplier;
 
 public final class ProfileMutationService {
     private final ProfileManager profiles;
+    private final TrimMutations trims;
+    public TrimMutations trims() { return trims; }
     private final MainThreadExecutor mainThread;
     private final Supplier<CosmeticCatalog> catalogs;
     private final SerialOperationQueue<UUID> queue = new SerialOperationQueue<>();
@@ -42,6 +44,12 @@ public final class ProfileMutationService {
             MainThreadExecutor mainThread,
             Supplier<CosmeticCatalog> catalogs
     ) {
+        this(profiles, mainThread, catalogs, () -> gg.fotia.cosmetic.trim.ArmorTrimCatalog.DISABLED);
+    }
+
+    public ProfileMutationService(ProfileManager profiles, MainThreadExecutor mainThread, Supplier<CosmeticCatalog> catalogs,
+                                  Supplier<gg.fotia.cosmetic.trim.ArmorTrimCatalog> trimCatalog) {
+        trims = new TrimMutations(this, trimCatalog);
         this.profiles = profiles;
         this.mainThread = mainThread;
         this.catalogs = catalogs;
@@ -386,6 +394,17 @@ public final class ProfileMutationService {
                     handle.profile().playerId(), handle.player(), WeaponTarget.fromKey(target), previous, null, SelectionAction.CLEAR_WEAPON)));
         });
         return events;
+    }
+
+    CompletableFuture<CosmeticOperationResult> mutateTrim(UUID playerId, String id,
+            Function<gg.fotia.cosmetic.api.model.ArmorTrimProfile, TrimMutations.Change> operation) {
+        return mutate(playerId, handle -> {
+            var change = operation.apply(handle.profile().armorTrims());
+            if (change.value() == null) return MutationDecision.unchanged(change.status(), id);
+            var before = handle.profile().data();
+            handle.profile().armorTrims(change.value());
+            return MutationDecision.changed(id, before, () -> {});
+        });
     }
 
     private CompletableFuture<CosmeticOperationResult> mutate(

@@ -13,6 +13,9 @@ public final class CosmeticMenuHolder implements InventoryHolder {
     private MenuState state;
     private final Map<Integer, MenuAction> actions = new HashMap<>();
     private Inventory inventory;
+    int informationSlot = -1;
+    WardrobeTrims trimPage;
+    WardrobeEffects effects;
     private gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot lastProfile;
     private long nextExpiration = Long.MAX_VALUE;
     void profile(gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot value) {
@@ -56,6 +59,9 @@ public final class CosmeticMenuHolder implements InventoryHolder {
 
     void refreshFrom(CosmeticMenuHolder rendered) {
         state = rendered.state;
+        informationSlot = rendered.informationSlot;
+        trimPage = rendered.trimPage;
+        effects = rendered.effects;
         renderedTitle = rendered.renderedTitle;
         actions.clear(); actions.putAll(rendered.actions);
         lastProfile = rendered.lastProfile; nextExpiration = rendered.nextExpiration;

@@ -1,0 +1,63 @@
+category:
+  head: <!i>Mũ
+  chest: <!i>Áo giáp
+  legs: <!i>Quần giáp
+  feet: <!i>Giày
+  back: <!i>Lưng
+  off_hand: <!i>Tay phụ
+  balloon: <!i>Bóng bay
+  weapons: <!i>Vũ khí
+weapon:
+  sword: <!i>Kiếm
+  bow: <!i>Cung
+  axe: <!i>Rìu
+  pickaxe: <!i>Cuốc
+  crossbow: <!i>Nỏ
+  mace: <!i>Chùy
+  spear: <!i>Giáo
+  trident: <!i>Đinh ba
+  shield: <!i>Khiên
+skin-ownership:
+  owned: <!i>Đã sở hữu
+  unowned: <!i>Chưa sở hữu
+  selected: <!i>Đang mặc
+  open: <!i>Xem diện mạo
+  collection: '<!i>Đã sở hữu: {owned}/{total}'
+feedback:
+  concurrent-update: <!i>Đang cập nhật trang phục, vui lòng thử lại.
+  equipped: <!i>Đã mặc {cosmetic}.
+  unequipped: <!i>Đã tháo trang phục ở {target}.
+  locked: <!i>Bạn chưa sở hữu trang phục này.
+  hidden: <!i>Loại trang phục này đang bị ẩn.
+  storage-error: <!i>Lưu thất bại, thay đổi đã được hoàn tác.
+  expired: <!i>{cosmetic} đã hết hạn và được tháo ra.
+navigation:
+  back: <!i>Quay lại
+  main: <!i>Tủ đồ
+  weapons: <!i>Vũ khí
+  legendary: <!i>Vũ khí huyền thoại
+  category-previous: <!i>Nhóm trước
+  category-next: <!i>Nhóm sau
+  reset: <!i>Khôi phục mặc định
+  default-selected: <!i>Đang dùng mặc định
+cosmetic:
+  hidden:
+    action: <!i><gray>Loại này đang bị ẩn.
+trim-menu:
+  empty-colors: "<!i><gray>Máy chủ này không có màu hoa văn"
+  applied: "<!i><green>Đã áp dụng <pattern> · <color> cho <slot>"
+  cleared: "<!i><green>Đã khôi phục hoa văn gốc cho <slot>"
+  sets: "<!i>Bộ trang phục"
+  trims: "<!i>Hoa văn giáp"
+  apply: "<!i><green>Áp dụng màu"
+  open-colors: "<!i><yellow>Nhấn để chọn màu hoa văn"
+  draft: "<!i><yellow>Đã chọn màu. Nhấn Áp dụng màu để lưu."
+  empty: "<!i><gray>Không có hoa văn phù hợp"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>Đang dùng · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
+set-menu:
+  category: <!i>Bộ trang phục và hoa văn
+  list-title: <!i>Bộ trang phục và hoa văn · <page>/<pages>
+  empty: "<!i>Không có vật phẩm bộ nào khớp với bộ lọc"

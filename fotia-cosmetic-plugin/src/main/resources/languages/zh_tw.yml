@@ -162,9 +162,24 @@ ownership-filter:
   cycle: <!i>點擊切換：全部 → 已擁有 → 未擁有
   locked: <!i>管理員目前只允許顯示已擁有的內容。
 
+trim-menu:
+  empty-colors: "<!i><gray>此伺服器沒有可選的紋飾顏色"
+  applied: "<!i><green>已為<slot>套用<pattern> · <color>"
+  cleared: "<!i><green>已還原<slot>原有的紋飾"
+  sets: "<!i>套裝"
+  trims: "<!i>盔甲紋飾"
+  apply: "<!i><green>套用配色"
+  open-colors: "<!i><yellow>點擊選擇紋飾顏色"
+  draft: "<!i><yellow>已選顏色，點擊「套用配色」儲存"
+  empty: "<!i><gray>目前篩選下沒有可顯示的紋樣"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>使用中 · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>套裝
-  list-title: <!i>套裝 · <page>/<pages>
+  empty: "<!i>目前篩選條件下沒有套裝物品"
+  category: <!i>套裝與紋理
+  list-title: <!i>套裝與紋理 · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: <!i>已擁有 <owned>/<total>

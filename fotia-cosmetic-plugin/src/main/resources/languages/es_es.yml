@@ -163,9 +163,24 @@ ownership-filter:
   cycle: '<!i>Clic: Todos → Obtenidos → No obtenidos'
   locked: <!i>El administrador solo permite mostrar contenido obtenido.
 
+trim-menu:
+  empty-colors: "<!i><gray>No hay colores disponibles en este servidor"
+  applied: "<!i><green><pattern> · <color> aplicado a <slot>"
+  cleared: "<!i><green>Adorno original restaurado en <slot>"
+  sets: "<!i>Conjuntos"
+  trims: "<!i>Adornos de armadura"
+  apply: "<!i><green>Aplicar color"
+  open-colors: "<!i><yellow>Haz clic para elegir un color"
+  draft: "<!i><yellow>Color seleccionado. Pulsa Aplicar color para guardar."
+  empty: "<!i><gray>Ningún patrón coincide con este filtro"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>En uso · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>Conjuntos
-  list-title: <!i>Conjuntos · <page>/<pages>
+  empty: "<!i>No hay artículos de conjunto para este filtro"
+  category: <!i>Conjuntos y adornos
+  list-title: <!i>Conjuntos y adornos · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: '<!i>En propiedad: <owned>/<total>'

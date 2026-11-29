@@ -1,0 +1,63 @@
+category:
+  head: <!i>หมวก
+  chest: <!i>เกราะอก
+  legs: <!i>กางเกง
+  feet: <!i>รองเท้า
+  back: <!i>หลัง
+  off_hand: <!i>มือรอง
+  balloon: <!i>ลูกโป่ง
+  weapons: <!i>สกินอาวุธ
+weapon:
+  sword: <!i>ดาบ
+  bow: <!i>ธนู
+  axe: <!i>ขวาน
+  pickaxe: <!i>อีเต้อ
+  crossbow: <!i>หน้าไม้
+  mace: <!i>กระบอง
+  spear: <!i>หอก
+  trident: <!i>ตรีศูล
+  shield: <!i>โล่
+skin-ownership:
+  owned: <!i>เป็นเจ้าของ
+  unowned: <!i>ยังไม่มี
+  selected: <!i>สวมอยู่
+  open: <!i>ดูสกิน
+  collection: <!i>เป็นเจ้าของ {owned}/{total}
+feedback:
+  concurrent-update: <!i>กำลังอัปเดตชุด โปรดลองอีกครั้ง
+  equipped: <!i>สวม {cosmetic} แล้ว
+  unequipped: <!i>ถอดของแต่งช่อง {target} แล้ว
+  locked: <!i>คุณยังไม่มีชุดนี้
+  hidden: <!i>ประเภทนี้ถูกซ่อนไว้
+  storage-error: <!i>บันทึกไม่สำเร็จ ยกเลิกการเปลี่ยนแปลงแล้ว
+  expired: <!i>{cosmetic} หมดอายุและถูกถอดออกแล้ว
+navigation:
+  back: <!i>ย้อนกลับ
+  main: <!i>ตู้เสื้อผ้า
+  weapons: <!i>อาวุธ
+  legendary: <!i>อาวุธตำนาน
+  category-previous: <!i>หมวดก่อน
+  category-next: <!i>หมวดถัดไป
+  reset: <!i>คืนค่าเริ่มต้น
+  default-selected: <!i>ใช้ค่าเริ่มต้นอยู่
+cosmetic:
+  hidden:
+    action: <!i><gray>ประเภทนี้ถูกซ่อนไว้
+trim-menu:
+  empty-colors: "<!i><gray>เซิร์ฟเวอร์นี้ไม่มีสีลวดลายให้เลือก"
+  applied: "<!i><green>ใช้ <pattern> · <color> กับ <slot> แล้ว"
+  cleared: "<!i><green>คืนค่าลวดลายเดิมของ <slot> แล้ว"
+  sets: "<!i>ชุด"
+  trims: "<!i>ลวดลายชุดเกราะ"
+  apply: "<!i><green>ใช้สีนี้"
+  open-colors: "<!i><yellow>คลิกเพื่อเลือกสีลวดลาย"
+  draft: "<!i><yellow>เลือกสีแล้ว คลิกใช้สีนี้เพื่อบันทึก"
+  empty: "<!i><gray>ไม่มีลวดลายที่ตรงกับตัวกรอง"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>กำลังใช้ · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
+set-menu:
+  category: <!i>ชุดและลวดลาย
+  list-title: <!i>ชุดและลวดลาย · <page>/<pages>
+  empty: "<!i>ไม่มีไอเทมเซ็ตที่ตรงกับตัวกรองนี้"

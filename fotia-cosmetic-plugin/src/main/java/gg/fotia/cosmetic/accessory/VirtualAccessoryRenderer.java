@@ -1,8 +1,7 @@
 package gg.fotia.cosmetic.accessory;
 
 import com.github.retrooper.packetevents.PacketEvents;
-import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
-import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
+import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
@@ -12,8 +11,6 @@ import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAttachEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
@@ -259,21 +256,9 @@ public final class VirtualAccessoryRenderer {
             org.bukkit.Location anchorPosition
     ) {
         if (instance.anchorId != null) {
-            send(viewer, spawnPacket(
-                    instance.anchorId,
-                    instance.anchorUuid,
-                    EntityTypes.PUFFERFISH,
-                    anchorPosition
-            ));
-            send(viewer, new WrapperPlayServerEntityMetadata(instance.anchorId, copyMetadata()));
+            spawnEntity(viewer, instance.anchorId, instance.anchorUuid, EntityTypes.PUFFERFISH, anchorPosition);
         }
-        send(viewer, spawnPacket(
-                instance.carrierId,
-                instance.carrierUuid,
-                EntityTypes.ARMOR_STAND,
-                carrierPosition
-        ));
-        send(viewer, new WrapperPlayServerEntityMetadata(instance.carrierId, copyMetadata()));
+        spawnEntity(viewer, instance.carrierId, instance.carrierUuid, EntityTypes.ARMOR_STAND, carrierPosition);
         send(viewer, new WrapperPlayServerEntityEquipment(
                 instance.carrierId,
                 List.of(new Equipment(EquipmentSlot.HELMET, instance.item.copy()))
@@ -286,21 +271,10 @@ public final class VirtualAccessoryRenderer {
         }
     }
 
-    private WrapperPlayServerSpawnEntity spawnPacket(
-            int entityId,
-            UUID entityUuid,
-            com.github.retrooper.packetevents.protocol.entity.type.EntityType type,
-            org.bukkit.Location location
-    ) {
-        return new WrapperPlayServerSpawnEntity(
-                entityId,
-                entityUuid,
-                type,
-                protocolLocation(location),
-                location.getYaw(),
-                0,
-                Vector3d.zero()
-        );
+    private void spawnEntity(Player viewer, int entityId, UUID uuid, EntityType type, org.bukkit.Location position) {
+        for (var packet : VirtualAccessorySpawnPackets.create(entityId, uuid, type, protocolLocation(position))) {
+            send(viewer, packet);
+        }
     }
 
     private void move(Player viewer, int entityId, VirtualPositionTracker.Movement movement) {
@@ -352,13 +326,6 @@ public final class VirtualAccessoryRenderer {
                 location.getZ(),
                 location.getYaw(),
                 location.getPitch()
-        );
-    }
-
-    private List<EntityData<?>> copyMetadata() {
-        return List.of(
-                new EntityData<>(0, EntityDataTypes.BYTE, (byte) 0x20),
-                new EntityData<>(5, EntityDataTypes.BOOLEAN, true)
         );
     }
 

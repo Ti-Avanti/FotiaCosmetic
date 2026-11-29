@@ -33,11 +33,13 @@ public final class CosmeticCommand implements TabExecutor {
     private final FotiaCosmeticPlugin plugin;
     private final CosmeticMenuService menus;
     private final BulkGrantService bulkGrants;
+    private final TrimCommand trim;
     private final CommandPlayerResolver playerTargets = new CommandPlayerResolver();
 
     public CosmeticCommand(FotiaCosmeticPlugin plugin, CosmeticMenuService menus) {
         this.plugin = plugin;
         this.menus = menus;
+        this.trim = new TrimCommand(plugin, this, playerTargets);
         this.bulkGrants = new BulkGrantService(plugin.profiles(), plugin.mutations());
     }
 
@@ -54,6 +56,8 @@ public final class CosmeticCommand implements TabExecutor {
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         if (subcommand.equals("help")) {
             locales().send(sender, "command.management-help");
+            if (sender.hasPermission("fotiacosmetic.command.grant") || sender.hasPermission("fotiacosmetic.command.equip"))
+                locales().send(sender, "trim-menu.usage");
             return true;
         }
         if (subcommand.equals("reload")) {
@@ -63,7 +67,17 @@ public final class CosmeticCommand implements TabExecutor {
             locales().send(sender, "general.not-ready");
             return true;
         }
+        if (trim.matches(args)) return trim.run(sender, args);
         return switch (subcommand) {
+            case "wardrobe-tab" -> {
+                if (sender instanceof Player player && player.hasPermission("fotiacosmetic.use") && args.length==2)
+                    menus.wardrobeTab(player,args[1]);
+                yield true;
+            }
+            case "wardrobe" -> {
+                if (sender instanceof Player player && args.length == 3) menus.wardrobeAction(player, args[1], args[2]);
+                yield true;
+            }
             case "layout" -> layout(sender,args);
             case "legendary" -> legendary(sender, args);
             case "open" -> open(sender, args);
@@ -159,7 +173,7 @@ public final class CosmeticCommand implements TabExecutor {
             return true;
         }
         if (grant && input.player().equals("*")) {
-            return grantAll(sender, input.cosmeticId(), deadline);
+            return grantAll(sender, input.cosmeticId(), deadline, false);
         }
         Optional<CommandPlayerResolver.PlayerTarget> target = playerTargets.resolve(input.player());
         if (target.isEmpty()) {
@@ -198,17 +212,17 @@ public final class CosmeticCommand implements TabExecutor {
                 : plugin.mutations().grantUntil(playerId, cosmeticId, deadline.expiresAt());
     }
 
-    private boolean grantAll(
+    boolean grantAll(
             CommandSender sender,
             String cosmeticId,
-            GrantDeadlineParser.Deadline deadline
+            GrantDeadlineParser.Deadline deadline, boolean trimGrant
     ) {
-        if (plugin.content().catalog().find(cosmeticId).isEmpty()) {
+        if (trimGrant ? plugin.content().armorTrims().pattern(cosmeticId) == null : plugin.content().catalog().find(cosmeticId).isEmpty()) {
             locales().send(sender, "general.cosmetic-not-found", Map.of("cosmetic", cosmeticId));
             return true;
         }
 
-        if (!plugin.content().catalog().find(cosmeticId).orElseThrow().obtainable()) {
+        if (!trimGrant && !plugin.content().catalog().find(cosmeticId).orElseThrow().obtainable()) {
             locales().send(sender, "command.cosmetic-unavailable"); return true;
         }
 
@@ -221,7 +235,7 @@ public final class CosmeticCommand implements TabExecutor {
         bulkGrants.grant(
                 players,
                 cosmeticId,
-                deadline.permanentGrant() ? null : deadline.expiresAt()
+                deadline.permanentGrant() ? null : deadline.expiresAt(), trimGrant
         ).whenComplete((result, throwable) -> runMain(() -> {
             if (throwable != null) {
                 locales().send(
@@ -397,7 +411,7 @@ public final class CosmeticCommand implements TabExecutor {
         return true;
     }
 
-    private void completeMutation(
+    void completeMutation(
             CommandSender sender,
             CompletableFuture<CosmeticOperationResult> future,
             String successKey,
@@ -488,8 +502,9 @@ public final class CosmeticCommand implements TabExecutor {
         }
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 3 && List.of("grant", "revoke", "equip", "unequip").contains(subcommand)) {
-            return filter(List.of("slot", "weapon"), args[2]);
+            return filter(List.of("slot", "weapon", "trim"), args[2]);
         }
+        if (trim.matches(args)) return filter(trim.suggestions(args), args[args.length - 1]);
         if (args.length == 4 && List.of("grant", "revoke", "equip", "unequip").contains(subcommand)) {
             return filter(targetTypes(args[2]), args[3]);
         }

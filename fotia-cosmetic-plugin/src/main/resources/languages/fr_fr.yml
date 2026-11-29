@@ -164,9 +164,24 @@ ownership-filter:
   cycle: '<!i>Clic : Tous → Possédés → Non possédés'
   locked: <!i>L’administrateur autorise uniquement l’affichage des éléments possédés.
 
+trim-menu:
+  empty-colors: "<!i><gray>Aucune couleur disponible sur ce serveur"
+  applied: "<!i><green><pattern> · <color> appliqué à <slot>"
+  cleared: "<!i><green>Ornement d’origine rétabli sur <slot>"
+  sets: "<!i>Ensembles"
+  trims: "<!i>Ornements d’armure"
+  apply: "<!i><green>Appliquer la couleur"
+  open-colors: "<!i><yellow>Cliquer pour choisir une couleur"
+  draft: "<!i><yellow>Couleur choisie. Cliquer sur Appliquer la couleur pour enregistrer."
+  empty: "<!i><gray>Aucun motif pour ce filtre"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>Équipé · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>Ensembles
-  list-title: <!i>Ensembles · <page>/<pages>
+  empty: "<!i>Aucun élément de tenue pour ce filtre"
+  category: <!i>Ensembles et ornements
+  list-title: <!i>Ensembles et ornements · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: '<!i>Possédés : <owned>/<total>'

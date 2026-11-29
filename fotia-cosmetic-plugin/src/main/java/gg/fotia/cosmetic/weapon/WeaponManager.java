@@ -2,6 +2,7 @@ package gg.fotia.cosmetic.weapon;
 
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
@@ -19,6 +20,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
     private final WeaponItemCodec codec;
     private final WeaponAppearanceApplier appearances;
     private final WeaponResolver resolver;
+    private final BoundWeaponSkins boundSkins;
     private final ActualEquipmentManager actualEquipment;
     private final VirtualProjectileCodec projectiles;
 
@@ -32,6 +34,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         this.codec = codec;
         this.appearances = appearances;
         this.resolver = resolver;
+        this.boundSkins = new BoundWeaponSkins(codec, resolver, appearances);
         this.actualEquipment = actualEquipment;
         this.projectiles = projectiles;
     }
@@ -58,7 +61,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             return Optional.empty();
         }
         ItemStack original = codec.tagged(item) ? codec.original(item) : item.clone();
-        return resolver.selected(profile, content.catalog(), original).flatMap(resolved ->
+        return resolver.selected(player, profile, content, original).flatMap(resolved ->
                 content.itemFactory().build(resolved.definition().visualItem(), player)
                         .map(template -> new WeaponSelection(
                                 resolved.weaponType(),
@@ -68,7 +71,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
                                 content.displayPolicy().weaponMode(
                                         content.settings().serverId(),
                                         player.getWorld().getName(),
-                                        resolved.weaponType()
+                                        (WeaponTarget) resolved.definition().target()
                                 )
                         ))
         );
@@ -81,10 +84,11 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         );
     }
 
-    public ItemStack applyActualSkin(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content, ItemStack original) {
-        if (codec.currentCarrier(original)) return original.clone();
-        return selection(player, profile, content, original).filter(selected -> selected.mode() == RenderMode.ACTUAL)
-                .map(selected -> activateActual(content, selected)).orElseGet(original::clone);
+    public ItemStack applyActualSkin(Player player, Optional<PlayerCosmeticSnapshot> profile, ContentSnapshot content, ItemStack original) {
+        ItemStack checked = boundSkins.reconcile(player, profile, content, original, false);
+        if (profile.isEmpty() || codec.currentCarrier(checked)) return checked.clone();
+        return selection(player, profile.get(), content, checked).filter(selected -> selected.mode() == RenderMode.ACTUAL)
+                .map(selected -> activateActual(content, selected)).orElseGet(checked::clone);
     }
 
     ItemStack activateActual(ContentSnapshot content, WeaponSelection selection) {
@@ -104,33 +108,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             ItemStack item
     ) {
         ItemStack candidate = projectiles.tagged(item) ? projectiles.original(item) : item;
-        if (!codec.tagged(candidate)) {
-            return candidate;
-        }
-        Optional<WeaponType> weaponType = codec.weaponType(candidate);
-        Optional<String> skinId = codec.skinId(candidate);
-        if (weaponType.isEmpty() || skinId.isEmpty()) {
-            return codec.original(candidate);
-        }
-        RenderMode mode = content.displayPolicy().weaponMode(
-                content.settings().serverId(),
-                player.getWorld().getName(),
-                weaponType.get()
-        );
-        if (mode == RenderMode.ACTUAL && codec.currentCarrier(candidate)) {
-            return candidate;
-        }
-        if (profile.isEmpty()) {
-            return codec.original(candidate);
-        }
-        PlayerCosmeticSnapshot snapshot = profile.get();
-        String selectedSkin = content.catalog().find(skinId.get())
-                .filter(definition -> definition.target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget)
-                .map(definition -> snapshot.weaponSkin((gg.fotia.cosmetic.api.model.WeaponTarget) definition.target())).orElse(null);
-        if (!skinId.get().equals(selectedSkin) || !snapshot.ownedCosmetics().contains(skinId.get())) {
-            return codec.original(candidate);
-        }
-        return mode == RenderMode.ACTUAL ? candidate : codec.original(candidate);
+        return boundSkins.reconcile(player, profile, content, candidate, true);
     }
 
     public ItemStack restoreOriginal(ItemStack item) {
@@ -160,37 +138,13 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         if (codec.currentCarrier(current)) {
             return;
         }
-        Optional<WeaponSelection> selected = selection(player, profile, content, current);
-        WeaponType storedType = codec.weaponType(current).orElse(null);
-        WeaponType effectiveType = selected.map(WeaponSelection::weaponType).orElse(storedType);
-        if (effectiveType == null) {
-            return;
-        }
-        RenderMode mode = content.displayPolicy().weaponMode(
-                content.settings().serverId(),
-                player.getWorld().getName(),
-                effectiveType
-        );
-
-        if (mode == RenderMode.ACTUAL) {
-            if (selected.isPresent()) {
-                WeaponSelection value = selected.get();
-                if (!codec.matches(current, value.definition().id(), value.weaponType(), true)) {
-                    ItemStack activated = activateActual(content, value);
-                    setHandItem(player, hand, activated);
-                }
+        selection(player, profile, content, current).ifPresent(selected -> {
+            if (selected.mode() == RenderMode.ACTUAL) {
+                setHandItem(player, hand, activateActual(content, selected));
+            } else if (selected.mode() == RenderMode.VIRTUAL) {
+                overrides.put(hand, selected.appearance());
             }
-            return;
-        }
-
-        ItemStack normalized = current;
-        if (codec.tagged(current) && codec.active(current)) {
-            normalized = codec.dormant(current);
-            setHandItem(player, hand, normalized);
-        }
-        if (mode == RenderMode.VIRTUAL && selected.isPresent()) {
-            overrides.put(hand, selected.get().appearance());
-        }
+        });
     }
 
     private void reconcileStoredWeapons(
@@ -223,47 +177,7 @@ public final class WeaponManager implements EquipmentOverrideContributor {
         if (item != null && projectiles.tagged(item)) {
             return projectiles.original(item);
         }
-        if (item == null || !codec.tagged(item)) {
-            return item;
-        }
-        Optional<WeaponType> type = codec.weaponType(item);
-        if (type.isEmpty()) {
-            return codec.original(item);
-        }
-        Optional<String> storedSkin = codec.skinId(item);
-        if (storedSkin.isEmpty()) {
-            return codec.original(item);
-        }
-        Optional<CosmeticDefinition> storedDefinition = storedSkin.flatMap(content.catalog()::find);
-        if (storedDefinition.isEmpty()) {
-            return codec.original(item);
-        }
-        RenderMode mode = content.displayPolicy().weaponMode(
-                content.settings().serverId(),
-                player.getWorld().getName(),
-                type.get()
-        );
-        if (mode == RenderMode.ACTUAL && codec.currentCarrier(item)) {
-            return item;
-        }
-        String selectedSkin = storedDefinition.get().target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget target ? profile.weaponSkin(target) : null;
-        if (!storedSkin.get().equals(selectedSkin)) {
-            return codec.original(item);
-        }
-        if (mode != RenderMode.ACTUAL) {
-            return codec.active(item) ? codec.dormant(item) : item;
-        }
-        ItemStack original = codec.original(item);
-        Optional<ItemStack> template = content.itemFactory().build(storedDefinition.get().visualItem(), player);
-        if (template.isEmpty()) {
-            return item;
-        }
-        ItemStack appearance = appearances.apply(original, template.get(), storedDefinition.get());
-        ItemStack carrier = content.itemFactory().prepareServerCarrier(
-                storedDefinition.get().visualItem(),
-                appearance
-        );
-        return codec.reactivate(item, carrier);
+        return boundSkins.reconcile(player, Optional.of(profile), content, item, false);
     }
 
     private ItemStack handItem(Player player, EquipmentSlot hand) {

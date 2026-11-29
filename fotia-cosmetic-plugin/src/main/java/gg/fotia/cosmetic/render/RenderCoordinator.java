@@ -39,6 +39,7 @@ public final class RenderCoordinator {
     private BukkitTask joinTask;
     private final Set<UUID> joiningPlayers = ConcurrentHashMap.newKeySet();
     private TemporaryHeadCosmetics temporaryHeads;
+    private final ArmorTrimProjection trims;
 
     public void temporaryHeads(TemporaryHeadCosmetics value) { temporaryHeads = value; }
 
@@ -56,10 +57,13 @@ public final class RenderCoordinator {
         this.actualEquipment = actualEquipment;
         this.packetEquipment = packetEquipment;
         this.viewerResolver = viewerResolver;
+        this.trims = new ArmorTrimProjection(plugin, new CreativeSlotUpdates(plugin, packetEquipment::synchronizeOwnSlot)::queue);
     }
 
     public void start() {
-        packetEquipment.start(new InventorySynchronizer(plugin, this::synchronizeViewers)::refresh);
+        Bukkit.getPluginManager().registerEvents(trims, plugin);
+        packetEquipment.start(new InventorySynchronizer(task -> Bukkit.getScheduler().runTask(plugin, task),
+                this::synchronizeViewers, packetEquipment::synchronizeOwnEquipment)::refresh);
         visibilityTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshViewerSets, 20L, 20L);
         reconciliationTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshAll, 200L, 200L);
     }
@@ -129,6 +133,7 @@ public final class RenderCoordinator {
         dirtyPlayers.remove(player.getUniqueId());
         joiningPlayers.remove(player.getUniqueId());
         viewerResolver.clear();
+        trims.forget(player.getUniqueId());
         packetEquipment.forget(player);
     }
 
@@ -184,7 +189,9 @@ public final class RenderCoordinator {
                 plugin.getLogger().severe("装备渲染贡献器执行失败：" + exception.getMessage());
             }
         }
+        boolean changedTrim = trims.apply(player, profile.armorTrims(), current.armorTrims(), overrides);
         packetEquipment.publish(player, overrides, viewers);
+        if (changedTrim) packetEquipment.synchronizeOwnEquipment(player);
     }
     void movableHead(UUID playerId, org.bukkit.inventory.ItemStack fallback) {
         Player player = Bukkit.getPlayer(playerId);

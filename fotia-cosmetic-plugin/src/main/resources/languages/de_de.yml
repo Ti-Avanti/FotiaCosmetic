@@ -163,9 +163,24 @@ ownership-filter:
   cycle: '<!i>Klicken: Alle → Im Besitz → Nicht im Besitz'
   locked: <!i>Der Administrator erlaubt nur die Anzeige eigener Inhalte.
 
+trim-menu:
+  empty-colors: "<!i><gray>Auf diesem Server sind keine Farben verfügbar"
+  applied: "<!i><green><pattern> · <color> für <slot> angewendet"
+  cleared: "<!i><green>Ursprüngliche Verzierung für <slot> wiederhergestellt"
+  sets: "<!i>Sets"
+  trims: "<!i>Rüstungsverzierungen"
+  apply: "<!i><green>Farbe anwenden"
+  open-colors: "<!i><yellow>Klicken, um eine Farbe zu wählen"
+  draft: "<!i><yellow>Farbe gewählt. Zum Speichern auf Farbe anwenden klicken."
+  empty: "<!i><gray>Keine Muster für diesen Filter"
+  pair: "<!i><pattern> · <color>"
+  wearing: "<!i><green>Aktiv · <slot> · <color>"
+  usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
+
 set-menu:
-  category: <!i>Sets
-  list-title: <!i>Sets · <page>/<pages>
+  empty: "<!i>Keine Setteile für diesen Filter"
+  category: <!i>Sets und Verzierungen
+  list-title: <!i>Sets und Verzierungen · <page>/<pages>
   detail-title: <!i><set> · <page>/<pages>
   name: <!i><name>
   collection: '<!i>Im Besitz: <owned>/<total>'

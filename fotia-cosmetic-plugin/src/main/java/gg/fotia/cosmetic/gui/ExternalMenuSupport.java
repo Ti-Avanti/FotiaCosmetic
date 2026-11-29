@@ -56,6 +56,10 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
     }
 
     boolean available() { return registration() != null; }
+    boolean presentMenu(Player player, String category) {
+        var active = registration();
+        return active != null && active.provider().presentMenu(active.owner(), player, category);
+    }
     boolean matches(String id) { return available() && content.get().menu().external().provider().equals(id); }
     private Registration registration() {
         var config = content.get().menu().external();

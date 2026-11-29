@@ -2,6 +2,7 @@ package gg.fotia.cosmetic.weapon;
 
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
+import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.catalog.CosmeticCatalog;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
@@ -11,6 +12,7 @@ import gg.fotia.cosmetic.config.PluginSettings;
 import gg.fotia.cosmetic.item.ItemFactory;
 import gg.fotia.cosmetic.policy.DisplayPolicy;
 import gg.fotia.cosmetic.render.ActualEquipmentManager;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -163,7 +165,6 @@ class WeaponManagerActualItemTest {
         PlayerInventory inventory = mock(PlayerInventory.class);
         PlayerCosmeticSnapshot profile = profile(Set.of(), Map.of());
         ContentSnapshot content = actualPolicy(WeaponType.TRIDENT, "world");
-        CosmeticCatalog catalog = mock(CosmeticCatalog.class);
 
         when(player.getInventory()).thenReturn(inventory);
         when(inventory.getStorageContents()).thenReturn(new ItemStack[]{actualTrident});
@@ -172,12 +173,29 @@ class WeaponManagerActualItemTest {
         when(codec.weaponType(actualTrident)).thenReturn(Optional.of(WeaponType.TRIDENT));
         when(codec.skinId(actualTrident)).thenReturn(Optional.of("poseidon"));
         when(codec.currentCarrier(actualTrident)).thenReturn(true);
-        when(content.catalog()).thenReturn(catalog);
-        when(catalog.find("poseidon")).thenReturn(Optional.of(mock(CosmeticDefinition.class)));
 
         manager.contribute(player, profile, content, new java.util.HashMap<>());
 
         verify(codec, never()).original(actualTrident);
+    }
+
+    @Test
+    void aForbiddenOriginalMaterialHidesAnAlreadyBoundSkinEvenBeforeThePickupProfileLoads() {
+        WeaponItemCodec codec = mock(WeaponItemCodec.class);
+        WeaponManager manager = manager(codec, mock(VirtualProjectileCodec.class));
+        ItemStack carrier = mock(ItemStack.class), hidden = mock(ItemStack.class);
+        ContentSnapshot content = actualPolicy(WeaponType.SWORD, "world");
+        when(content.displayPolicy().weaponMaterials("default", "world", WeaponType.SWORD))
+                .thenReturn(Optional.of(Set.of(Material.DIAMOND_SWORD)));
+        when(codec.tagged(carrier)).thenReturn(true);
+        when(codec.currentCarrier(carrier)).thenReturn(true);
+        when(codec.weaponType(carrier)).thenReturn(Optional.of(WeaponType.SWORD));
+        when(codec.skinId(carrier)).thenReturn(Optional.of("poseidon"));
+        when(codec.originalMaterial(carrier)).thenReturn(Material.IRON_SWORD);
+        when(codec.withOriginalMaterial(carrier)).thenReturn(carrier);
+        when(codec.hideByMaterial(carrier)).thenReturn(hidden);
+
+        assertSame(hidden, manager.normalizePickup(playerIn("world"), Optional.empty(), content, carrier));
     }
 
     @Test
@@ -196,7 +214,7 @@ class WeaponManagerActualItemTest {
         return new WeaponManager(
                 codec,
                 null,
-                mock(WeaponResolver.class),
+                new WeaponResolver((player, id) -> false),
                 mock(ActualEquipmentManager.class),
                 projectiles
         );
@@ -226,10 +244,16 @@ class WeaponManagerActualItemTest {
         when(settings.serverId()).thenReturn("default");
         DisplayPolicy policy = mock(DisplayPolicy.class);
         when(policy.weaponMode("default", worldName, weaponType)).thenReturn(mode);
+        when(policy.weaponMode("default", worldName, new WeaponTarget(weaponType))).thenReturn(mode);
         ContentSnapshot content = mock(ContentSnapshot.class);
         when(content.settings()).thenReturn(settings);
         when(content.displayPolicy()).thenReturn(policy);
-        when(content.catalog()).thenReturn(mock(CosmeticCatalog.class));
+        String skin = weaponType == WeaponType.SHIELD ? "shield_skin" : "poseidon";
+        CosmeticDefinition definition = mock(CosmeticDefinition.class);
+        when(definition.target()).thenReturn(new WeaponTarget(weaponType));
+        CosmeticCatalog catalog = mock(CosmeticCatalog.class);
+        when(catalog.find(skin)).thenReturn(Optional.of(definition));
+        when(content.catalog()).thenReturn(catalog);
         return content;
     }
 }

@@ -42,6 +42,12 @@ final class CosmeticMenuData {
 
     static MenuState normalize(ContentSnapshot c, MenuState requested) {
         MenuState state = requested == null ? initial(c, MenuView.MAIN) : requested;
+        if (state.trimming()) {
+            var trim = state.set().trim();
+            if (!c.armorTrims().enabled()) state = state.setOverviewState();
+            else if (trim.colors() && c.armorTrims().pattern(trim.pattern()) == null)
+                state = state.withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage());
+        }
         if (state.setDetail() && (!SetMenuData.enabled(c) || c.sets().find(state.set().id()).isEmpty()))
             state = state.setOverviewState();
         var categories = categories(c, state.view());
@@ -67,6 +73,7 @@ final class CosmeticMenuData {
     }
 
     static List<CosmeticDefinition> entries(ContentSnapshot c, PlayerCosmeticSnapshot profile, MenuState state) {
+        if (state.trimming()) return List.of();
         if (state.sets()) return state.setOverview() ? List.of() : SetMenuData.entries(c, profile, state);
         CosmeticTarget target = state.target(c);
         if (target == null) return List.of();

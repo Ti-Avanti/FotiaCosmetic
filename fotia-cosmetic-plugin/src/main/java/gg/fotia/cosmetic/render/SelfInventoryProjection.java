@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 
 final class SelfInventoryProjection {
@@ -41,6 +42,13 @@ final class SelfInventoryProjection {
             Map<EquipmentSlot, T> overrides,
             UnaryOperator<T> copyOverride
     ) {
+        return projectedItems(windowId, items, overrides, copyOverride, item -> false);
+    }
+
+    static <T> List<T> projectedItems(
+            int windowId, List<T> items, Map<EquipmentSlot, T> overrides,
+            UnaryOperator<T> copyOverride, Predicate<T> preserve
+    ) {
         if (windowId != PLAYER_WINDOW || overrides.isEmpty()) {
             return items;
         }
@@ -50,7 +58,7 @@ final class SelfInventoryProjection {
                 continue;
             }
             T override = projectedItem(PLAYER_WINDOW, slot, overrides).orElse(null);
-            if (override == null) {
+            if (override == null || preserve.test(items.get(slot))) {
                 continue;
             }
             if (projected == null) {

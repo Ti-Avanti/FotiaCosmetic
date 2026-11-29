@@ -32,17 +32,22 @@ final class CosmeticMenuRenderer {
         var categories = CosmeticMenuData.categories(c, requested.view());
         var entries = CosmeticMenuData.entries(c, profile, requested);
         var sets = requested.setOverview() ? SetMenuData.covers(c, profile, requested) : java.util.List.<gg.fotia.cosmetic.sets.CosmeticSetDefinition>of();
-        int count = CosmeticMenuData.entryCount(c, profile, requested);
+        var trimLayout = c.armorTrims() != null && c.armorTrims().enabled() && c.setMenu().trimControls() != null
+                && requested.sets() ? new TrimMenuLayout(menu, c.setMenu().trimControls(), requested.trimming()) : null;
+        var slots = trimLayout == null ? menu.contentSlots() : trimLayout.entries;
+        var trims = requested.trimming() ? TrimMenuContents.entries(c, profile, requested) : java.util.List.<String>of();
+        int count = requested.trimming() ? trims.size() : CosmeticMenuData.entryCount(c, profile, requested);
         int categoryPage = CosmeticMenuData.page(requested.weaponTypePage(), categories.size(), nav.categorySlots().size());
-        int page = CosmeticMenuData.page(requested.page(), count, menu.contentSlots().size());
+        int page = CosmeticMenuData.page(requested.page(), count, slots.size());
         MenuState state = requested.withPage(page).withCategoryPage(categoryPage);
         var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
         var title = c.locales().component(appearance.locale(player), menu.titleKey(),
-                Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, menu.contentSlots().size()))),
+                Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, slots.size()))),
                 Map.of("set", state.setDetail() ? c.sets().find(state.set().id()).map(d -> SetMenuAppearance.name(c, player, d)).orElse(net.kyori.adventure.text.Component.empty()) : net.kyori.adventure.text.Component.empty()));
         var inventory = Bukkit.createInventory(holder, menu.size(), title);
         holder.inventory(inventory);
         holder.profile(profile);
+        if (state.trimming()) holder.trimPage = new WardrobeTrims(state, profile.armorTrims(), count, slots.size());
         holder.renderedTitle(title);
         ItemStack filler = items.build(player, menu.filler().item(), null, Map.of(), Map.of()).orElse(null);
         for (int slot : menu.filler().slots()) inventory.setItem(slot, filler);
@@ -62,9 +67,23 @@ final class CosmeticMenuRenderer {
         var target = state.target(c);
         String selected = CosmeticMenuData.selected(profile, target);
         var templates = state.view() == MenuView.MAIN ? menu.cosmeticStates() : c.weaponMenu().cosmeticStates();
-        int start = page * menu.contentSlots().size();
-        for (int index = 0; index < menu.contentSlots().size() && start + index < count; index++) {
-            int slot = menu.contentSlots().get(index);
+        if (state.sets() && count == 0 && !slots.isEmpty()) {
+            var empty = items.build(player,c.setMenu().unselected(),null,Map.of(),Map.of())
+                    .orElseGet(() -> new org.bukkit.inventory.ItemStack(org.bukkit.Material.CHEST));
+            empty.editMeta(meta -> {
+                meta.displayName(c.locales().component(appearance.locale(player),state.trimming() ? (state.set().trim().colors() ? "trim-menu.empty-colors" : "trim-menu.empty") : "set-menu.empty",Map.of(),Map.of()));
+                meta.lore(null);
+            });
+            holder.informationSlot = slots.getFirst();
+            inventory.setItem(holder.informationSlot,empty);
+        }
+        int start = page * slots.size();
+        for (int index = 0; index < slots.size() && start + index < count; index++) {
+            int slot = slots.get(index);
+            if (state.trimming()) {
+                TrimMenuContents.entry(c, player, state, profile.armorTrims(), holder, slot, trims.get(start + index));
+                continue;
+            }
             if (state.setOverview()) {
                 var set = sets.get(start + index);
                 var cover = SetMenuAppearance.cover(c, player, profile, set, items);
@@ -94,8 +113,8 @@ final class CosmeticMenuRenderer {
             holder.action(slot, new MenuAction.SelectCosmetic(definition.id()));
         }
         buttons.render(inventory, holder, player, menu.buttons(), new MenuButtonStateResolver.Context(
-                state.view(), page > 0, start + menu.contentSlots().size() < count,
-                categoryPage > 0, categoryStart + nav.categorySlots().size() < categories.size(), selected != null && (!state.sets() || selected.equals(state.set().focused())),
+                state.view(), page > 0, start + slots.size() < count,
+                categoryPage > 0, categoryStart + nav.categorySlots().size() < categories.size(), state.trimming() ? profile.armorTrims().selections().containsKey(state.set().trim().slot()) : selected != null && (!state.sets() || selected.equals(state.set().focused())),
                 external.available(), state.ownership() != OwnershipFilter.ALL, false,
                 !state.legendaryOverview(), !CosmeticMenuData.showUnowned(c, state)),
                 MenuFilterText.variables(c, player, state));
@@ -109,6 +128,11 @@ final class CosmeticMenuRenderer {
                 }
             }
         }
+        if (state.trimming() && state.set().trim().colors()) {
+            for (var button : menu.buttons()) if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.OWNED_FILTER)
+                for (int slot : button.slots()) { inventory.setItem(slot, null); holder.action(slot, null); }
+        }
+        if (trimLayout != null) TrimMenuContents.controls(c, player, profile, holder, trimLayout, items);
         return inventory;
     }
 }
