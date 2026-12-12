@@ -44,8 +44,10 @@ database:
     connection-timeout-ms: 10000
 
 profile:
-  # 玩家加入后加载资料的最长等待时间。
+  # 玩家加入后每次加载资料的最长等待时间。
   load-timeout-seconds: 10
+  # 首次加载失败后的重试次数，0 至 20。间隔从 1 秒逐次翻倍，最长 16 秒，离线后停止。
+  load-retries: 3
   # 在线资料定时落库间隔，单位为秒；设置为 0 可关闭定时保存。
   autosave-seconds: 120
   # 每 tick 最多检查并提交的玩家资料数量；仅保存发生变化的资料，首次会话保存会登记玩家。
@@ -56,12 +58,21 @@ profile:
 render:
   # 背饰、气球和主动装备刷新只发送给此距离内的观察者。
   view-distance: 64.0
-  # 背饰和气球位置更新间隔，单位为 tick。
+  # 气球位置的更新间隔，单位为 tick。
   accessory-update-ticks: 2
+  backpack:
+    # 原版盔甲架的位置、朝向和挂载关系定期同步间隔。-1 仅关闭定期同步。
+    refresh-ticks: 20
+    # 定期向已看到背饰的玩家补发挂载关系。
+    force-riding-packet: true
+    # 防止背饰在方块下方发黑，使用 HMC 的亮度标志。
+    prevent-darkness: true
+    # 第三方插件改写玩家乘客时，是否将普通背饰补入该乘客包。
+    intercept-passenger-packets: false
   # 玩家不可见时是否同时隐藏时装。
   respect-player-visibility: true
   actual-equipment:
-    # 死亡后保留选择，并在重生后重新穿戴实际时装。
+    # 死亡后是否自动重穿实际时装。关闭时暂停该部位原选择，直至更换、卸下或重新登录。
     re-equip-after-death: true
     # 退出服务器前恢复被实际时装暂存的原装备。
     restore-on-quit: true

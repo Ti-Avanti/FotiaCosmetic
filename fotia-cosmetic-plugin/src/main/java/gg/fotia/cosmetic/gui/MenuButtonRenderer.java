@@ -1,5 +1,6 @@
 package gg.fotia.cosmetic.gui;
 
+import gg.fotia.cosmetic.gui.config.MenuButtonAction;
 import gg.fotia.cosmetic.gui.config.MenuButtonDefinition;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,8 @@ final class MenuButtonRenderer {
                 List<MenuButtonDefinition> buttons, MenuButtonStateResolver.Context context,
                 Map<String, net.kyori.adventure.text.Component> variables) {
         for (MenuButtonDefinition button : buttons) {
-            if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.EFFECTS_MENU && !context.effectsAvailable()) continue;
+            if ((button.action() == MenuButtonAction.EFFECTS_MENU || button.action() == MenuButtonAction.SPAWN_MENU)
+                    && !context.effectsAvailable()) continue;
             if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.OWNED_FILTER && !context.ownershipAvailable()) continue;
             if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.QUALITY_FILTER && context.view() != MenuView.EFFECTS) continue;
             var state = MenuButtonStateResolver.resolve(button.action(), context);

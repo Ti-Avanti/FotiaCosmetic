@@ -54,6 +54,7 @@ category:
   back: <!i><gold>背中
   off_hand: <!i><gold>オフハンド
   balloon: <!i><gold>風船
+  parachute: "<!i><gold>パラシュート"
   weapons: <!i><gold>武器スキン
 weapon:
   sword: 剣
@@ -136,6 +137,9 @@ skin-ownership:
   collection: "<!i><gray>所有スキン：{owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>エフェクト"
   kill: "<!i>キル"
   teleport: "<!i>テレポート"

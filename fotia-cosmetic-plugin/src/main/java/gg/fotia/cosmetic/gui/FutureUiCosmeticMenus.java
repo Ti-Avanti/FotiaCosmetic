@@ -69,21 +69,23 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
         FutureUiCosmeticSession session=current(context);Player player=context.player();
         var profile=profiles.onlineSnapshot(player.getUniqueId());
         if(session==null||profile.isEmpty()||!player.hasPermission("fotiacosmetic.use"))return CompletableFuture.completedFuture(List.of());
-        ContentSnapshot c=content.get();session.lastProfile=profile.get();FutureUiCosmeticData.normalize(session,c,profile.get());
+        ContentSnapshot c=content.get();
+        session.lastProfile=profile.get();
+        var listing = FutureUiCosmeticData.normalize(session, c, profile.get());
         session.nextSetExpiration=SetMenuData.nextExpiration(profile.get(),System.currentTimeMillis());
         String view=options.text("view","page");
         List<Node> rows=switch(view) {
             case "filter-ownership" -> FutureUiFilterData.ownership(c,player,session.state);
             case "filter-rarities" -> FutureUiFilterData.rarities(c,player,session.state);
             case "categories" -> FutureUiCosmeticData.categories(c,player,session,appearance);
-            case "entries" -> FutureUiCosmeticData.entries(c,player,profile.get(),session,options,appearance).stream().map(row->thumbnail(player,session,row,options)).toList();
+            case "entries" -> FutureUiCosmeticData.entries(c,player,profile.get(),session,options,appearance,listing).stream().map(row->thumbnail(player,session,row,options)).toList();
             case "equipment" -> FutureUiCosmeticData.equipment(c,player,profile.get(),session,appearance).stream()
                     .map(row -> thumbnail(player,session,row,options)).toList();
             default -> {
                 double yaw=-25;try{yaw=Double.parseDouble(Objects.toString(context.variables().get("wardrobe.yaw"),"-25"));}catch(NumberFormatException ignored){}
                 if(!Double.isFinite(yaw))yaw=-25;
                 prepare(player,session,FutureUiCosmeticData.preview(c,player,profile.get(),session,yaw%360));
-                yield List.of(FutureUiCosmeticData.page(c,player,profile.get(),session));
+                yield List.of(FutureUiCosmeticData.page(c,player,profile.get(),session,listing.count()));
             }
         };
         return CompletableFuture.completedFuture(rows);

@@ -40,11 +40,11 @@ public final class AccessoryManager {
         actual.recoverOrphans();
         virtual.start();
         movementTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            int interval = Math.max(1, content.get().settings().render().accessoryUpdateTicks());
+            ContentSnapshot current = content.get();
+            int interval = Math.max(1, current.settings().render().accessoryUpdateTicks());
             if (ticks++ % interval != 0L) {
                 return;
             }
-            ContentSnapshot current = content.get();
             for (Player player : Bukkit.getOnlinePlayers()) {
                 tickPlayer(player, current);
             }
@@ -71,8 +71,33 @@ public final class AccessoryManager {
         virtual.remove(playerId);
     }
 
-    public void forgetViewer(UUID playerId) {
-        actual.forgetViewer(playerId);
+    public void forgetViewer(Player viewer) {
+        actual.forgetViewer(viewer.getUniqueId());
+        resetClientView(viewer);
+    }
+
+    public void resetClientView(Player viewer) {
+        virtual.forgetViewer(viewer);
+    }
+
+    public void trackingChanged(Player owner, Player viewer, boolean tracking) {
+        virtual.backs().trackingChanged(owner, viewer, tracking);
+    }
+
+    void finishBackpackTick() {
+        virtual.backs().heartbeat(content.get(), ticks);
+    }
+
+    WearerBodyRotation wearerBody() {
+        return virtual.backs().wearer();
+    }
+
+    void backpackMoved(Player player, org.bukkit.Location to) {
+        virtual.backs().move(player, to);
+    }
+
+    void backpackStateChanged(Player owner, boolean remount) {
+        virtual.backs().changed(owner, remount);
     }
 
     public void resynchronizeBack(UUID playerId) {
@@ -85,7 +110,7 @@ public final class AccessoryManager {
         }
         Player player = Bukkit.getPlayer(playerId);
         if (player != null && !player.isDead()) {
-            virtual.resynchronizeBack(player);
+            backpackStateChanged(player, true);
         }
     }
 

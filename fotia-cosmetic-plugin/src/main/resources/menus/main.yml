@@ -6,7 +6,7 @@
 # material/id 为原版材质；item-model 必须为命名空间键，如 fotia:menu/selected，客户端需安装对应资源包。
 # 独立按钮：在 buttons 下用单个字符定义，再把该字符放入 layout；不能与 roles 的字符冲突。
 # 不同字符可绑定相同 action；重复同一字符表示重复同一个外观实例。
-# action 可用 main-menu、weapon-menu、legendary-menu、effects-menu、owned-filter、quality-filter、previous、next、category-previous、category-next、unequip、reset、back、close。
+# action 可用 main-menu、weapon-menu、legendary-menu、effects-menu、spawn-menu、owned-filter、quality-filter、previous、next、category-previous、category-next、unequip、reset、back、close。
 # 外观按“原功能状态 → item → 当前状态”覆盖；分类使用 selected/unselected，操作使用 enabled/disabled。
 # 翻页、脱下和重置可单独设置 hide-when-disabled；back 仍沿用 controls.back.action。
 # 示例（取消注释后，把第一行改成 abMWWWGGG）：
@@ -116,6 +116,10 @@ categories:
     unselected:
       id: LEAD
       name-key: category.balloon
+  parachute:
+    target: slot:parachute
+    selected: {id: ELYTRA, glow: true, name-key: category.parachute}
+    unselected: {id: ELYTRA, name-key: category.parachute}
 weapon-menu:
   selected:
     material: NETHERITE_SWORD
@@ -273,6 +277,9 @@ legendary-menu:
 external-menu:
   enabled: true
   provider: fotiakilleffect
+  # false 将出生点底座和出生点特效一起放入特效页，隐藏旧布局中的独立入口。
+  # true 单独显示出生点入口。已有位置会保留，未设置时自动寻找可用位置。
+  split-spawn-tab: false
   # 特效页独立使用的二级分类格；必须属于 layout 中的 category，顺序即排列顺序。
   # 空列表沿用所有分类格；间隔一格示例：[10, 12, 14, 16]。其他一级分类不受影响。
   category-slots: []
@@ -303,10 +310,21 @@ external-menu:
       item: {material: ENDER_EYE, name-key: external-menu.join}
       selected: {glow: true}
       unselected: {glow: false}
+    spawn_skin:
+      item: {material: YELLOW_STAINED_GLASS, name-key: external-menu.spawn-skin}
+      selected: {glow: true}
+      unselected: {glow: false}
+    spawn_effect:
+      item: {material: FIREWORK_ROCKET, name-key: external-menu.spawn-effect}
+      selected: {glow: true}
+      unselected: {glow: false}
     respawn:
       item: {material: TOTEM_OF_UNDYING, name-key: external-menu.respawn}
       selected: {glow: true}
       unselected: {glow: false}
+spawn-menu:
+  selected: {material: BEACON, name-key: external-menu.spawn-title, glow: true}
+  unselected: {material: BEACON, name-key: external-menu.spawn-title, glow: false}
 effects-menu:
   selected: {material: FIREWORK_STAR, name-key: external-menu.title, glow: true}
   unselected: {material: FIREWORK_STAR, name-key: external-menu.title, glow: false}

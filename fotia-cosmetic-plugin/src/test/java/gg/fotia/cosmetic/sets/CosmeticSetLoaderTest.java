@@ -15,6 +15,8 @@ class CosmeticSetLoaderTest {
     @Test void isolatesInvalidReferencesDuplicateIdsAndEmptySetsWithTheirPaths() throws Exception {
         var hat = mock(CosmeticDefinition.class); when(hat.id()).thenReturn("hat"); when(hat.category()).thenReturn("head");
         var sword = mock(CosmeticDefinition.class); when(sword.id()).thenReturn("sword"); when(sword.category()).thenReturn("weapons");
+        when(hat.target()).thenReturn(CosmeticTargets.parse("slot:head"));
+        when(sword.target()).thenReturn(CosmeticTargets.parse("weapon:sword"));
         var sources = mock(ItemSourceRegistry.class); var source = mock(ItemSource.class);
         when(sources.source(ItemSourceType.VANILLA)).thenReturn(Optional.of(source)); when(source.valid(anyString())).thenReturn(true);
         String good = "    name: {zh_cn: '&6骑士套装', en_us: Knight}\n    icon: {source: VANILLA, id: CHEST}\n";

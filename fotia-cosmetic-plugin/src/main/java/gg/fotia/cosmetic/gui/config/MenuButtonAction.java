@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** 独立按钮可绑定的现有菜单功能。 */
 public enum MenuButtonAction {
-    MAIN_MENU(Kind.TAB), WEAPON_MENU(Kind.TAB), LEGENDARY_MENU(Kind.TAB), EFFECTS_MENU(Kind.TAB),
+    MAIN_MENU(Kind.TAB), WEAPON_MENU(Kind.TAB), LEGENDARY_MENU(Kind.TAB), EFFECTS_MENU(Kind.TAB), SPAWN_MENU(Kind.TAB),
     OWNED_FILTER(Kind.CONTROL), QUALITY_FILTER(Kind.CONTROL),
     PREVIOUS(Kind.CONTROL), NEXT(Kind.CONTROL),
     CATEGORY_PREVIOUS(Kind.CONTROL), CATEGORY_NEXT(Kind.CONTROL),

@@ -18,7 +18,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -27,12 +26,10 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class ActualAccessoryRenderer {
-    private static final CosmeticSlot[] ACCESSORY_SLOTS = {CosmeticSlot.BACK, CosmeticSlot.BALLOON};
-
     private final Plugin plugin;
     private final PluginKeys keys;
     private final ViewerResolver viewerResolver;
-    private final Map<UUID, EnumMap<CosmeticSlot, ActualInstance>> instances = new HashMap<>();
+    private final Map<UUID, ActualInstance> instances = new HashMap<>();
     private final Map<UUID, Set<UUID>> hiddenViewers = new HashMap<>();
     private final Map<UUID, Integer> visibilityCountdowns = new HashMap<>();
 
@@ -53,58 +50,49 @@ public final class ActualAccessoryRenderer {
     }
 
     public void reconcile(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content) {
-        for (CosmeticSlot slot : ACCESSORY_SLOTS) {
-            RenderMode mode = content.displayPolicy().mode(
-                    content.settings().serverId(),
-                    player.getWorld().getName(),
-                    slot
-            );
-            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, content);
-            if (mode != RenderMode.ACTUAL || definition.isEmpty()) {
-                remove(player.getUniqueId(), slot);
-                continue;
-            }
-            ensure(player, slot, definition.get(), content);
+        RenderMode mode = content.displayPolicy().mode(
+                content.settings().serverId(), player.getWorld().getName(), CosmeticSlot.BALLOON);
+        Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, CosmeticSlot.BALLOON, content);
+        if (mode != RenderMode.ACTUAL || definition.isEmpty()) {
+            remove(player.getUniqueId());
+            return;
         }
+        ensure(player, definition.get(), content);
     }
 
     public boolean tick(Player player, ContentSnapshot content) {
-        EnumMap<CosmeticSlot, ActualInstance> playerInstances = instances.get(player.getUniqueId());
-        if (playerInstances == null) {
+        ActualInstance instance = instances.get(player.getUniqueId());
+        if (instance == null) {
             return false;
         }
-        boolean invalidInstanceRemoved = false;
-        for (ActualInstance instance : playerInstances.values().toArray(ActualInstance[]::new)) {
-            Entity carrierEntity = Bukkit.getEntity(instance.carrierId());
-            if (!(carrierEntity instanceof ArmorStand carrier)
-                    || !carrier.isValid()
-                    || !carrier.getWorld().equals(player.getWorld())) {
-                remove(player.getUniqueId(), instance.slot());
-                invalidInstanceRemoved = true;
-                continue;
-            }
-            Location location = AccessoryPosition.resolve(player, instance.definition());
-            teleport(carrier, location);
-            if (instance.anchorId() != null) {
-                Entity anchorEntity = Bukkit.getEntity(instance.anchorId());
-                if (anchorEntity instanceof PufferFish anchor && anchor.isValid()) {
-                    teleport(anchor, AccessoryPosition.resolveBalloonLead(player, instance.definition()));
-                    if (anchor.getLeashHolder() != player) {
-                        anchor.setLeashHolder(player);
-                    }
+        Entity carrierEntity = Bukkit.getEntity(instance.carrierId());
+        if (!(carrierEntity instanceof ArmorStand carrier)
+                || !carrier.isValid()
+                || !carrier.getWorld().equals(player.getWorld())) {
+            remove(player.getUniqueId());
+            return true;
+        }
+        Location location = AccessoryPosition.resolve(player, instance.definition());
+        teleport(carrier, location);
+        if (instance.anchorId() != null) {
+            Entity anchorEntity = Bukkit.getEntity(instance.anchorId());
+            if (anchorEntity instanceof PufferFish anchor && anchor.isValid()) {
+                teleport(anchor, AccessoryPosition.resolveBalloonLead(player, instance.definition()));
+                if (anchor.getLeashHolder() != player) {
+                    anchor.setLeashHolder(player);
                 }
             }
-            if (shouldRefreshVisibility(carrier.getUniqueId(), content)) {
-                updateVisibility(player, carrier, instance.anchorId(), content);
-            }
         }
-        return invalidInstanceRemoved;
+        if (shouldRefreshVisibility(carrier.getUniqueId(), content)) {
+            updateVisibility(player, carrier, instance.anchorId(), content);
+        }
+        return false;
     }
 
     public void remove(UUID playerId) {
-        EnumMap<CosmeticSlot, ActualInstance> removed = instances.remove(playerId);
+        ActualInstance removed = instances.remove(playerId);
         if (removed != null) {
-            removed.values().forEach(this::removeEntities);
+            removeEntities(removed);
         }
     }
 
@@ -120,15 +108,10 @@ public final class ActualAccessoryRenderer {
 
     private void ensure(
             Player player,
-            CosmeticSlot slot,
             CosmeticDefinition definition,
             ContentSnapshot content
     ) {
-        EnumMap<CosmeticSlot, ActualInstance> playerInstances = instances.computeIfAbsent(
-                player.getUniqueId(),
-                ignored -> new EnumMap<>(CosmeticSlot.class)
-        );
-        ActualInstance current = playerInstances.get(slot);
+        ActualInstance current = instances.get(player.getUniqueId());
         if (current != null
                 && current.definition().equals(definition)
                 && player.getWorld().getUID().equals(current.worldId())
@@ -143,20 +126,19 @@ public final class ActualAccessoryRenderer {
                 .orElseThrow(() -> new IllegalStateException("无法构建配饰物品：" + definition.id()));
         Location location = AccessoryPosition.resolve(player, definition);
         ArmorStand carrier = player.getWorld().spawn(location, ArmorStand.class, stand -> {
-            configureCarrier(stand, player.getUniqueId(), slot);
+            configureCarrier(stand, player.getUniqueId(), CosmeticSlot.BALLOON);
             stand.getEquipment().setHelmet(item);
         });
         UUID anchorId = null;
-        if (slot == CosmeticSlot.BALLOON && definition.balloonLead()) {
+        if (definition.balloonLead()) {
             Location anchorLocation = AccessoryPosition.resolveBalloonLead(player, definition);
             PufferFish anchor = player.getWorld().spawn(anchorLocation, PufferFish.class, fish ->
-                    configureAnchor(fish, player.getUniqueId(), slot)
+                    configureAnchor(fish, player.getUniqueId(), CosmeticSlot.BALLOON)
             );
             anchor.setLeashHolder(player);
             anchorId = anchor.getUniqueId();
         }
-        playerInstances.put(slot, new ActualInstance(
-                slot,
+        instances.put(player.getUniqueId(), new ActualInstance(
                 definition,
                 player.getWorld().getUID(),
                 carrier.getUniqueId(),
@@ -267,20 +249,6 @@ public final class ActualAccessoryRenderer {
         return true;
     }
 
-    private void remove(UUID playerId, CosmeticSlot slot) {
-        EnumMap<CosmeticSlot, ActualInstance> playerInstances = instances.get(playerId);
-        if (playerInstances == null) {
-            return;
-        }
-        ActualInstance removed = playerInstances.remove(slot);
-        if (removed != null) {
-            removeEntities(removed);
-        }
-        if (playerInstances.isEmpty()) {
-            instances.remove(playerId);
-        }
-    }
-
     private void removeEntities(ActualInstance instance) {
         hiddenViewers.remove(instance.carrierId());
         visibilityCountdowns.remove(instance.carrierId());
@@ -297,7 +265,6 @@ public final class ActualAccessoryRenderer {
     }
 
     private record ActualInstance(
-            CosmeticSlot slot,
             CosmeticDefinition definition,
             UUID worldId,
             UUID carrierId,

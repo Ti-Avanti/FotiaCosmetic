@@ -24,19 +24,22 @@ final class CosmeticMenuRenderer {
         buttons = new MenuButtonRenderer(items);
     }
 
+    Inventory renderEffects(Player player, ContentSnapshot content, MenuState state, ExternalMenuSupport.Model model) {
+        return externalRenderer.render(player, content, state, model);
+    }
+
     Inventory render(Player player, ContentSnapshot c, MenuState requested, PlayerCosmeticSnapshot profile) {
-        if (requested.view() == MenuView.EFFECTS) return externalRenderer.render(player, c, requested);
+        if (requested.view() == MenuView.EFFECTS) return renderEffects(player, c, requested, external.model(player, requested));
         requested = requested.closeFilters();
         var menu = SetMenuData.layout(c, requested);
         var nav = menu.navigation();
         var categories = CosmeticMenuData.categories(c, requested.view());
-        var entries = CosmeticMenuData.entries(c, profile, requested);
-        var sets = requested.setOverview() ? SetMenuData.covers(c, profile, requested) : java.util.List.<gg.fotia.cosmetic.sets.CosmeticSetDefinition>of();
+        var listing = CosmeticMenuData.listing(c, profile, requested);
         var trimLayout = c.armorTrims() != null && c.armorTrims().enabled() && c.setMenu().trimControls() != null
                 && requested.sets() ? new TrimMenuLayout(menu, c.setMenu().trimControls(), requested.trimming()) : null;
         var slots = trimLayout == null ? menu.contentSlots() : trimLayout.entries;
         var trims = requested.trimming() ? TrimMenuContents.entries(c, profile, requested) : java.util.List.<String>of();
-        int count = requested.trimming() ? trims.size() : CosmeticMenuData.entryCount(c, profile, requested);
+        int count = requested.trimming() ? trims.size() : listing.count();
         int categoryPage = CosmeticMenuData.page(requested.weaponTypePage(), categories.size(), nav.categorySlots().size());
         int page = CosmeticMenuData.page(requested.page(), count, slots.size());
         MenuState state = requested.withPage(page).withCategoryPage(categoryPage);
@@ -85,7 +88,7 @@ final class CosmeticMenuRenderer {
                 continue;
             }
             if (state.setOverview()) {
-                var set = sets.get(start + index);
+                var set = listing.covers().get(start + index);
                 var cover = SetMenuAppearance.cover(c, player, profile, set, items);
                 MenuRarity.append(c, player, set.rarity(), cover);
                 inventory.setItem(slot, cover);
@@ -98,7 +101,7 @@ final class CosmeticMenuRenderer {
                 holder.action(slot, new MenuAction.SelectLegendary(weapon.id()));
                 continue;
             }
-            var definition = entries.get(start + index);
+            var definition = listing.items().get(start + index);
             boolean owned = SetMenuData.owned(profile, definition.id());
             boolean equipped = owned && definition.id().equals(CosmeticMenuData.selected(profile, definition.target()));
             boolean hidden = CosmeticMenuData.hidden(c, player, definition.target());
@@ -116,7 +119,7 @@ final class CosmeticMenuRenderer {
                 state.view(), page > 0, start + slots.size() < count,
                 categoryPage > 0, categoryStart + nav.categorySlots().size() < categories.size(), state.trimming() ? profile.armorTrims().selections().containsKey(state.set().trim().slot()) : selected != null && (!state.sets() || selected.equals(state.set().focused())),
                 external.available(), state.ownership() != OwnershipFilter.ALL, false,
-                !state.legendaryOverview(), !CosmeticMenuData.showUnowned(c, state)),
+                !state.legendaryOverview(), !CosmeticMenuData.showUnowned(c, state), false),
                 MenuFilterText.variables(c, player, state));
         if (c.filterMenu() != null && !state.legendaryOverview()) for (var button : menu.buttons()) {
             if (button.action() == gg.fotia.cosmetic.gui.config.MenuButtonAction.OWNED_FILTER) {

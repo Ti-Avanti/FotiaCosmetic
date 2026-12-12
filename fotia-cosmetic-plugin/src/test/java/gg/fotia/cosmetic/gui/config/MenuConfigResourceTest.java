@@ -11,12 +11,61 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class MenuConfigResourceTest {
+    @Test
+    void mergedAndSplitTabsRespectExistingMarkersAndConfiguredSlots() throws Exception {
+        var file = resource("menus/main.yml");
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        var loader = new MenuConfigLoader(file, sources());
+        var rows = new java.util.ArrayList<>(yaml.getStringList("layout"));
+        rows.set(0, "MMWWZGGEE");
+        yaml.set("layout", rows);
+        yaml.set("roles.spawn-menu", "Z");
+        yaml.set("external-menu.category-slots", List.of(10, 12, 14, 16));
+        var merged = loader.load(yaml);
+        assertEquals(List.of(10, 12, 14, 16), merged.external().categorySlots());
+        assertEquals(6, merged.external().categories().keySet().stream()
+                .filter(id -> merged.external().sameTab(id, "spawn_effect")).count());
+        assertFalse(merged.external().usesSpawnTab("spawn_skin"));
+        assertFalse(merged.buttons().stream().anyMatch(b -> b.action() == MenuButtonAction.SPAWN_MENU));
+        assertEquals(rows, yaml.getStringList("layout"));
+
+        yaml.set("external-menu.split-spawn-tab", true);
+        var split = loader.load(yaml);
+        assertEquals(4, split.external().categories().keySet().stream()
+                .filter(id -> split.external().sameTab(id, "kill")).count());
+        assertEquals(2, split.external().categories().keySet().stream()
+                .filter(id -> split.external().sameTab(id, "spawn_effect")).count());
+        assertTrue(split.external().usesSpawnTab("spawn_skin"));
+        assertEquals(List.of(4), split.buttons().stream().filter(b -> b.action() == MenuButtonAction.SPAWN_MENU)
+                .findFirst().orElseThrow().slots());
+    }
+
+    @Test
+    void customSpawnButtonIsHiddenWhenMergedAndReusedWhenSplit() throws Exception {
+        var file = resource("menus/main.yml");
+        var yaml = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(file);
+        var rows = new java.util.ArrayList<>(yaml.getStringList("layout"));
+        rows.set(0, "MMWWgGGEE");
+        yaml.set("layout", rows);
+        yaml.set("buttons.g.action", "spawn-menu");
+        var loader = new MenuConfigLoader(file, sources());
+        assertFalse(loader.load(yaml).buttons().stream().anyMatch(b -> b.action() == MenuButtonAction.SPAWN_MENU));
+        yaml.set("external-menu.split-spawn-tab", true);
+        var split = loader.load(yaml);
+        assertEquals(List.of(4), split.buttons().stream().filter(b -> b.action() == MenuButtonAction.SPAWN_MENU)
+                .flatMap(b -> b.slots().stream()).toList());
+        assertEquals(rows, yaml.getStringList("layout"));
+        assertFalse(yaml.contains("roles.spawn-menu"));
+    }
+
     @Test
     void weaponTabsUseConfiguredFallbackOnlyWhenTheMaterialIsUnavailable() throws Exception {
         ItemSourceRegistry registry = mock(ItemSourceRegistry.class);
@@ -80,7 +129,8 @@ class MenuConfigResourceTest {
         MenuConfig menu = new MenuConfigLoader(resource("menus/main.yml"), sources()).load();
 
         assertEquals(54, menu.size());
-        assertEquals(7, menu.categories().size());
+        assertEquals(8, menu.categories().size());
+        assertEquals("slot:parachute", menu.categories().get("parachute").target());
         assertEquals(List.of(2, 3), menu.weaponMenu().slots());
         assertEquals(List.of(0, 1), menu.navigation().main().slots());
         assertEquals(List.of(5, 6), menu.navigation().legendary().slots());

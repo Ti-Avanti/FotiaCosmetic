@@ -3,10 +3,9 @@ package gg.fotia.cosmetic.accessory;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
+import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
-import com.github.retrooper.packetevents.protocol.world.Location;
-import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAttachEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
@@ -16,407 +15,181 @@ import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
-import gg.fotia.cosmetic.render.ViewerResolver;
 import gg.fotia.cosmetic.render.CosmeticSelectionResolver;
+import gg.fotia.cosmetic.render.ViewerResolver;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 public final class VirtualAccessoryRenderer {
-    private static final CosmeticSlot[] ACCESSORY_SLOTS = {CosmeticSlot.BACK, CosmeticSlot.BALLOON};
     private final VirtualEntityIdAllocator ids = new VirtualEntityIdAllocator();
-    private final VirtualPassengerAdapter passengers = new VirtualPassengerAdapter();
-    private final Map<UUID, EnumMap<CosmeticSlot, VirtualInstance>> instances = new HashMap<>();
+    private final MountedBackRenderer backs;
     private final ViewerResolver viewerResolver;
+    private final Map<UUID, Balloon> balloons = new HashMap<>();
 
     public VirtualAccessoryRenderer(ViewerResolver viewerResolver) {
         this.viewerResolver = viewerResolver;
+        this.backs = new MountedBackRenderer(viewerResolver);
+    }
+
+    MountedBackRenderer backs() {
+        return backs;
     }
 
     public void start() {
-        passengers.start();
+        backs.start();
     }
 
-    public void reconcile(Player player, PlayerCosmeticSnapshot profile, ContentSnapshot content) {
-        for (CosmeticSlot slot : ACCESSORY_SLOTS) {
-            RenderMode mode = content.displayPolicy().mode(
-                    content.settings().serverId(),
-                    player.getWorld().getName(),
-                    slot
-            );
-            Optional<CosmeticDefinition> definition = CosmeticSelectionResolver.resolve(profile, slot, content);
-            if (mode != RenderMode.VIRTUAL || definition.isEmpty()) {
-                remove(player.getUniqueId(), slot);
-                continue;
-            }
-            ensure(player, slot, definition.get(), content);
+    public void reconcile(Player owner, PlayerCosmeticSnapshot profile, ContentSnapshot content) {
+        backs.reconcile(owner, profile, content);
+        var mode = content.displayPolicy().mode(content.settings().serverId(), owner.getWorld().getName(), CosmeticSlot.BALLOON);
+        var definition = CosmeticSelectionResolver.resolve(profile, CosmeticSlot.BALLOON, content).orElse(null);
+        if (mode != RenderMode.VIRTUAL || definition == null) {
+            removeBalloon(owner.getUniqueId());
+            return;
         }
+        var current = balloons.get(owner.getUniqueId());
+        if (current != null && current.matches(owner) && current.definition.equals(definition)) return;
+        var item = content.itemFactory().build(definition.visualItem(), owner)
+                .orElseThrow(() -> new IllegalStateException("无法构建虚拟气球物品：" + definition.id()));
+        removeBalloon(owner.getUniqueId());
+        balloons.put(owner.getUniqueId(), new Balloon(owner, definition, SpigotConversionUtil.fromBukkitItemStack(item).copy(), ids));
     }
 
     public boolean tick(Player owner, ContentSnapshot content) {
-        EnumMap<CosmeticSlot, VirtualInstance> ownerInstances = instances.get(owner.getUniqueId());
-        if (ownerInstances == null) {
-            return false;
+        Balloon balloon = balloons.get(owner.getUniqueId());
+        if (balloon == null) return false;
+        if (!balloon.matches(owner)) {
+            removeBalloon(owner.getUniqueId());
+            return true;
         }
-        boolean invalidInstanceRemoved = false;
-        for (VirtualInstance instance : ownerInstances.values().toArray(VirtualInstance[]::new)) {
-            if (!instance.worldId.equals(owner.getWorld().getUID())) {
-                remove(owner.getUniqueId(), instance.slot);
-                invalidInstanceRemoved = true;
-                continue;
-            }
-            boolean passengerBack = instance.passengerBack();
-            org.bukkit.Location carrierTarget = passengerBack
-                    ? AccessoryPosition.resolveMountedBack(owner)
-                    : AccessoryPosition.resolve(owner, instance.definition);
-            VirtualPositionTracker.Movement carrierMovement = passengerBack
-                    ? null
-                    : advance(instance.carrierPosition, carrierTarget);
-            boolean refreshViewers = instance.viewers.isEmpty() || instance.viewerRefreshCountdown-- <= 0;
-            boolean backOrientationDue = passengerBack
-                    && instance.backOrientation.shouldSynchronize(carrierTarget.getYaw(), refreshViewers);
-            org.bukkit.Location anchorTarget = instance.anchorId == null
-                    ? null
-                    : AccessoryPosition.resolveBalloonLead(owner, instance.definition);
-            VirtualPositionTracker.Movement anchorMovement = anchorTarget == null
-                    ? null
-                    : advance(instance.anchorPosition, anchorTarget);
-            Set<UUID> desired = null;
-            if (refreshViewers) {
-                int updateTicks = Math.max(1, content.settings().render().accessoryUpdateTicks());
-                instance.viewerRefreshCountdown = Math.max(0, (20 + updateTicks - 1) / updateTicks - 1);
-                desired = desiredViewers(owner, content);
-                List<UUID> removedViewers = new ArrayList<>();
-                Iterator<UUID> previousViewers = instance.viewers.iterator();
-                while (previousViewers.hasNext()) {
-                    UUID previousViewer = previousViewers.next();
-                    if (!desired.contains(previousViewer)) {
-                        previousViewers.remove();
-                        removedViewers.add(previousViewer);
-                    }
-                }
-                if (!removedViewers.isEmpty()) {
-                    if (passengerBack) {
-                        passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
-                    }
-                    for (UUID removedViewer : removedViewers) {
-                        Player viewer = Bukkit.getPlayer(removedViewer);
-                        if (viewer != null) {
-                            if (passengerBack) {
-                                passengers.synchronize(viewer, owner);
-                            }
-                            destroy(viewer, instance);
-                        }
-                    }
-                }
-            }
-
-            boolean carrierMoved = carrierMovement != null && carrierMovement.sent();
-            if (carrierMoved || backOrientationDue || (anchorMovement != null && anchorMovement.sent())) {
-                for (UUID viewerId : instance.viewers) {
-                    Player viewer = Bukkit.getPlayer(viewerId);
-                    if (viewer != null) {
-                        if (carrierMoved) {
-                            move(viewer, instance.carrierId, carrierMovement);
-                        } else if (backOrientationDue) {
-                            orientBack(viewer, instance.carrierId, carrierTarget);
-                        }
-                        if (instance.anchorId != null) {
-                            move(viewer, instance.anchorId, anchorMovement);
-                        }
-                    }
-                }
-            }
-
-            if (desired != null) {
-                List<UUID> addedViewers = new ArrayList<>();
-                for (UUID desiredViewer : desired) {
-                    if (instance.viewers.add(desiredViewer)) {
-                        addedViewers.add(desiredViewer);
-                    }
-                }
-                if (!addedViewers.isEmpty()) {
-                    if (passengerBack) {
-                        passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
-                    }
-                    for (UUID addedViewer : addedViewers) {
-                        Player viewer = Bukkit.getPlayer(addedViewer);
-                        if (viewer != null) {
-                            spawn(
-                                    viewer,
-                                    owner,
-                                    instance,
-                                    passengerBack
-                                            ? carrierTarget
-                                            : trackedLocation(carrierTarget, instance.carrierPosition),
-                                    anchorTarget == null
-                                            ? null
-                                            : trackedLocation(anchorTarget, instance.anchorPosition)
-                            );
-                        }
-                    }
+        var target = AccessoryPosition.resolve(owner, balloon.definition);
+        var movement = balloon.carrier.advance(target);
+        var anchorTarget = balloon.anchor != null ? AccessoryPosition.resolveBalloonLead(owner, balloon.definition) : null;
+        var anchorMovement = anchorTarget != null ? balloon.anchor.advance(anchorTarget) : null;
+        Set<UUID> desired = null;
+        if (--balloon.viewerCountdown <= 0) {
+            int interval = Math.max(1, content.settings().render().accessoryUpdateTicks());
+            balloon.viewerCountdown = Math.max(1, (20 + interval - 1) / interval);
+            desired = viewerResolver.resolve(owner, content).ids();
+            var previous = balloon.viewers.iterator();
+            while (previous.hasNext()) {
+                UUID id = previous.next();
+                if (!desired.contains(id)) {
+                    previous.remove();
+                    balloon.destroy(Bukkit.getPlayer(id));
                 }
             }
         }
-        return invalidInstanceRemoved;
+        if (movement.sent() || (anchorMovement != null && anchorMovement.sent())) {
+            for (UUID id : balloon.viewers) {
+                Player viewer = Bukkit.getPlayer(id);
+                if (viewer == null) continue;
+                if (movement.sent()) send(viewer, VirtualMovementPacketFactory.create(balloon.carrier.id, movement));
+                if (anchorMovement != null && anchorMovement.sent()) send(viewer, VirtualMovementPacketFactory.create(balloon.anchor.id, anchorMovement));
+            }
+        }
+        if (desired != null) {
+            for (UUID id : desired) {
+                Player viewer = Bukkit.getPlayer(id);
+                if (viewer != null && balloon.viewers.add(id)) balloon.spawn(viewer, owner, target, anchorTarget);
+            }
+        }
+        return false;
     }
 
     public void remove(UUID ownerId) {
-        EnumMap<CosmeticSlot, VirtualInstance> removed = instances.remove(ownerId);
-        if (removed != null) {
-            removed.values().forEach(this::destroyAll);
+        backs.remove(ownerId);
+        removeBalloon(ownerId);
+    }
+
+    private void removeBalloon(UUID ownerId) {
+        var balloon = balloons.remove(ownerId);
+        if (balloon != null) {
+            for (UUID id : balloon.viewers) balloon.destroy(Bukkit.getPlayer(id));
         }
     }
 
-    public void resynchronizeBack(Player owner) {
-        EnumMap<CosmeticSlot, VirtualInstance> ownerInstances = instances.get(owner.getUniqueId());
-        if (ownerInstances == null) {
-            return;
-        }
-        VirtualInstance back = ownerInstances.get(CosmeticSlot.BACK);
-        if (back == null || !back.worldId.equals(owner.getWorld().getUID())) {
-            return;
-        }
-        passengers.publish(back.ownerEntityId, back.carrierId, back.viewers);
-        org.bukkit.Location carrierTarget = AccessoryPosition.resolveMountedBack(owner);
-        for (UUID viewerId : back.viewers) {
-            Player viewer = Bukkit.getPlayer(viewerId);
-            if (viewer != null && viewer.getWorld().equals(owner.getWorld())) {
-                passengers.synchronize(viewer, owner);
-                orientBack(viewer, back.carrierId, carrierTarget);
+    public void forgetViewer(Player viewer) {
+        backs.forgetViewer(viewer);
+        for (var balloon : balloons.values()) {
+            if (balloon.viewers.remove(viewer.getUniqueId())) {
+                balloon.destroy(viewer);
+                balloon.viewerCountdown = 0;
             }
         }
     }
 
     public void shutdown() {
-        for (UUID ownerId : instances.keySet().toArray(UUID[]::new)) {
-            remove(ownerId);
-        }
-        passengers.close();
+        backs.close();
+        for (UUID id : Set.copyOf(balloons.keySet())) removeBalloon(id);
     }
 
-    private void ensure(
-            Player player,
-            CosmeticSlot slot,
-            CosmeticDefinition definition,
-            ContentSnapshot content
-    ) {
-        EnumMap<CosmeticSlot, VirtualInstance> ownerInstances = instances.computeIfAbsent(
-                player.getUniqueId(),
-                ignored -> new EnumMap<>(CosmeticSlot.class)
-        );
-        VirtualInstance current = ownerInstances.get(slot);
-        if (current != null
-                && current.definition.equals(definition)
-                && current.worldId.equals(player.getWorld().getUID())) {
-            return;
-        }
-        if (current != null) {
-            destroyAll(current);
-        }
-
-        ItemStack item = content.itemFactory().build(definition.visualItem(), player)
-                .orElseThrow(() -> new IllegalStateException("无法构建虚拟配饰物品：" + definition.id()));
-        boolean anchor = slot == CosmeticSlot.BALLOON && definition.balloonLead();
-        ownerInstances.put(slot, new VirtualInstance(
-                slot,
-                definition,
-                player.getWorld().getUID(),
-                player.getUniqueId(),
-                player.getEntityId(),
-                ids.nextId(),
-                UUID.randomUUID(),
-                anchor ? ids.nextId() : null,
-                anchor ? UUID.randomUUID() : null,
-                SpigotConversionUtil.fromBukkitItemStack(item).copy()
-        ));
-    }
-
-    private Set<UUID> desiredViewers(Player owner, ContentSnapshot content) {
-        return viewerResolver.resolve(owner, content).ids();
-    }
-
-    private void spawn(
-            Player viewer,
-            Player owner,
-            VirtualInstance instance,
-            org.bukkit.Location carrierPosition,
-            org.bukkit.Location anchorPosition
-    ) {
-        if (instance.anchorId != null) {
-            spawnEntity(viewer, instance.anchorId, instance.anchorUuid, EntityTypes.PUFFERFISH, anchorPosition);
-        }
-        spawnEntity(viewer, instance.carrierId, instance.carrierUuid, EntityTypes.ARMOR_STAND, carrierPosition);
-        send(viewer, new WrapperPlayServerEntityEquipment(
-                instance.carrierId,
-                List.of(new Equipment(EquipmentSlot.HELMET, instance.item.copy()))
-        ));
-        if (instance.passengerBack()) {
-            passengers.synchronize(viewer, owner);
-            orientBack(viewer, instance.carrierId, carrierPosition);
-        } else if (instance.anchorId != null) {
-            send(viewer, new WrapperPlayServerAttachEntity(instance.anchorId, owner.getEntityId(), true));
-        }
-    }
-
-    private void spawnEntity(Player viewer, int entityId, UUID uuid, EntityType type, org.bukkit.Location position) {
-        for (var packet : VirtualAccessorySpawnPackets.create(entityId, uuid, type, protocolLocation(position))) {
-            send(viewer, packet);
-        }
-    }
-
-    private void move(Player viewer, int entityId, VirtualPositionTracker.Movement movement) {
-        if (!movement.sent()) {
-            return;
-        }
-        send(viewer, VirtualMovementPacketFactory.create(entityId, movement));
-    }
-
-    private void orientBack(Player viewer, int entityId, org.bukkit.Location location) {
-        Vector3d position = new Vector3d(location.getX(), location.getY(), location.getZ());
-        for (PacketWrapper<?> packet : BackOrientationPacketFactory.create(
-                entityId,
-                position,
-                location.getYaw()
-        )) {
-            send(viewer, packet);
-        }
-    }
-
-    private VirtualPositionTracker.Movement advance(
-            VirtualPositionTracker tracker,
-            org.bukkit.Location target
-    ) {
-        return tracker.advance(
-                target.getX(),
-                target.getY(),
-                target.getZ(),
-                target.getYaw(),
-                target.getPitch()
-        );
-    }
-
-    private org.bukkit.Location trackedLocation(
-            org.bukkit.Location target,
-            VirtualPositionTracker tracker
-    ) {
-        org.bukkit.Location tracked = target.clone();
-        tracked.setX(tracker.x());
-        tracked.setY(tracker.y());
-        tracked.setZ(tracker.z());
-        return tracked;
-    }
-
-    private Location protocolLocation(org.bukkit.Location location) {
-        return new Location(
-                location.getX(),
-                location.getY(),
-                location.getZ(),
-                location.getYaw(),
-                location.getPitch()
-        );
-    }
-
-    private void remove(UUID ownerId, CosmeticSlot slot) {
-        EnumMap<CosmeticSlot, VirtualInstance> ownerInstances = instances.get(ownerId);
-        if (ownerInstances == null) {
-            return;
-        }
-        VirtualInstance removed = ownerInstances.remove(slot);
-        if (removed != null) {
-            destroyAll(removed);
-        }
-        if (ownerInstances.isEmpty()) {
-            instances.remove(ownerId);
-        }
-    }
-
-    private void destroyAll(VirtualInstance instance) {
-        Set<UUID> previousViewers = Set.copyOf(instance.viewers);
-        instance.viewers.clear();
-        Player owner = Bukkit.getPlayer(instance.ownerId);
-        if (instance.passengerBack()) {
-            passengers.publish(instance.ownerEntityId, instance.carrierId, instance.viewers);
-        }
-        for (UUID viewerId : previousViewers) {
-            Player viewer = Bukkit.getPlayer(viewerId);
-            if (viewer != null) {
-                if (instance.passengerBack() && owner != null) {
-                    passengers.synchronize(viewer, owner);
-                }
-                destroy(viewer, instance);
-            }
-        }
-    }
-
-    private void destroy(Player viewer, VirtualInstance instance) {
-        if (instance.anchorId == null) {
-            send(viewer, new WrapperPlayServerDestroyEntities(instance.carrierId));
-        } else {
-            send(viewer, new WrapperPlayServerDestroyEntities(instance.carrierId, instance.anchorId));
-        }
-    }
-
-    private void send(Player viewer, PacketWrapper<?> packet) {
+    private static void send(Player viewer, PacketWrapper<?> packet) {
         PacketEvents.getAPI().getPlayerManager().sendPacket(viewer, packet);
     }
 
-    private static final class VirtualInstance {
-        private final CosmeticSlot slot;
-        private final CosmeticDefinition definition;
-        private final UUID worldId;
-        private final UUID ownerId;
-        private final int ownerEntityId;
-        private final int carrierId;
-        private final UUID carrierUuid;
-        private final Integer anchorId;
-        private final UUID anchorUuid;
-        private final com.github.retrooper.packetevents.protocol.item.ItemStack item;
-        private final Set<UUID> viewers = new HashSet<>();
-        private final VirtualPositionTracker carrierPosition = new VirtualPositionTracker();
-        private final VirtualPositionTracker anchorPosition;
-        private final BackOrientationTracker backOrientation = new BackOrientationTracker();
-        private int viewerRefreshCountdown;
+    private static final class Balloon {
+        final CosmeticDefinition definition;
+        final UUID world;
+        final int vehicle;
+        final Part carrier, anchor;
+        final ItemStack item;
+        final Set<UUID> viewers = new HashSet<>();
+        int viewerCountdown;
 
-        private VirtualInstance(
-                CosmeticSlot slot,
-                CosmeticDefinition definition,
-                UUID worldId,
-                UUID ownerId,
-                int ownerEntityId,
-                int carrierId,
-                UUID carrierUuid,
-                Integer anchorId,
-                UUID anchorUuid,
-                com.github.retrooper.packetevents.protocol.item.ItemStack item
-        ) {
-            this.slot = slot;
+        Balloon(Player owner, CosmeticDefinition definition, ItemStack item, VirtualEntityIdAllocator ids) {
             this.definition = definition;
-            this.worldId = worldId;
-            this.ownerId = ownerId;
-            this.ownerEntityId = ownerEntityId;
-            this.carrierId = carrierId;
-            this.carrierUuid = carrierUuid;
-            this.anchorId = anchorId;
-            this.anchorUuid = anchorUuid;
-            this.item = item.copy();
-            this.anchorPosition = anchorId == null ? null : new VirtualPositionTracker();
+            this.world = owner.getWorld().getUID();
+            this.vehicle = owner.getEntityId();
+            this.carrier = new Part(ids.nextId());
+            this.anchor = definition.balloonLead() ? new Part(ids.nextId()) : null;
+            this.item = item;
         }
 
-        private boolean passengerBack() {
-            return slot == CosmeticSlot.BACK;
+        boolean matches(Player owner) {
+            return vehicle == owner.getEntityId() && world.equals(owner.getWorld().getUID());
+        }
+
+        void spawn(Player viewer, Player player, Location target, Location anchorTarget) {
+            if (anchor != null) anchor.spawn(viewer, EntityTypes.PUFFERFISH, anchorTarget);
+            carrier.spawn(viewer, EntityTypes.ARMOR_STAND, target);
+            send(viewer, new WrapperPlayServerEntityEquipment(carrier.id, List.of(new Equipment(EquipmentSlot.HELMET, item.copy()))));
+            if (anchor != null) send(viewer, new WrapperPlayServerAttachEntity(anchor.id, player.getEntityId(), true));
+        }
+
+        void destroy(Player viewer) {
+            if (viewer == null) return;
+            send(viewer, anchor == null ? new WrapperPlayServerDestroyEntities(carrier.id)
+                    : new WrapperPlayServerDestroyEntities(carrier.id, anchor.id));
+        }
+    }
+
+    private static final class Part {
+        final int id;
+        final UUID uuid = UUID.randomUUID();
+        final VirtualPositionTracker position = new VirtualPositionTracker();
+
+        Part(int id) {
+            this.id = id;
+        }
+
+        VirtualPositionTracker.Movement advance(Location to) {
+            return position.advance(to.getX(), to.getY(), to.getZ(), to.getYaw(), to.getPitch());
+        }
+
+        void spawn(Player viewer, EntityType type, Location target) {
+            var at = new com.github.retrooper.packetevents.protocol.world.Location(
+                    position.x(), position.y(), position.z(), target.getYaw(), target.getPitch());
+            for (var packet : VirtualAccessorySpawnPackets.create(id, uuid, type, at)) send(viewer, packet);
         }
     }
 }

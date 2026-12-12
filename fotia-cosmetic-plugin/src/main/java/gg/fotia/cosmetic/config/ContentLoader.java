@@ -137,7 +137,7 @@ public final class ContentLoader {
     private boolean requiresActualItem(CosmeticSlot slot) {
         return switch (slot) {
             case HEAD, CHEST, LEGS, FEET, OFF_HAND -> true;
-            case BACK, BALLOON -> false;
+            case BACK, BALLOON, PARACHUTE -> false;
         };
     }
 

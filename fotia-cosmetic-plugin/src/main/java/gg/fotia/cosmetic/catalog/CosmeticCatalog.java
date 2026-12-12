@@ -3,7 +3,6 @@ package gg.fotia.cosmetic.catalog;
 import gg.fotia.cosmetic.api.model.CosmeticTarget;
 import gg.fotia.cosmetic.api.model.CosmeticView;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -12,9 +11,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class CosmeticCatalog {
     private final Map<String, CosmeticDefinition> definitions;
+    private final Map<CosmeticTarget, List<CosmeticDefinition>> byTarget;
     private final List<CosmeticView> views;
     private final java.util.Set<String> weaponItemIds;
 
@@ -29,6 +30,8 @@ public final class CosmeticCatalog {
                     }
                 });
         this.definitions = Collections.unmodifiableMap(new LinkedHashMap<>(byId));
+        this.byTarget = byId.values().stream()
+                .collect(Collectors.groupingBy(CosmeticDefinition::target, Collectors.toUnmodifiableList()));
         this.views = byId.values().stream().map(CosmeticDefinition::view).toList();
         this.weaponItemIds = byId.values().stream().map(CosmeticDefinition::target)
                 .filter(gg.fotia.cosmetic.api.model.WeaponTarget.class::isInstance)
@@ -55,12 +58,6 @@ public final class CosmeticCatalog {
     }
 
     public List<CosmeticDefinition> forTarget(CosmeticTarget target) {
-        ArrayList<CosmeticDefinition> matches = new ArrayList<>();
-        for (CosmeticDefinition definition : definitions.values()) {
-            if (definition.target().equals(target)) {
-                matches.add(definition);
-            }
-        }
-        return List.copyOf(matches);
+        return byTarget.getOrDefault(target, List.of());
     }
 }

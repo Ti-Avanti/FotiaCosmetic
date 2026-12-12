@@ -83,8 +83,14 @@ public final class PlayerProfile {
                 expired.add(cosmeticId);
             }
         });
-        externalOwnership.forEach((id, expiry) -> { if (expiry > 0 && expiry <= now && !owns(id) && !expired.contains(id)) expired.add(id); });
         return List.copyOf(expired);
+    }
+
+    boolean hasExpiredRewards(long now) {
+        for (long expiry : externalOwnership.values()) {
+            if (expiry > 0 && expiry <= now) return true;
+        }
+        return false;
     }
 
     public long expirationEpochMillis(String cosmeticId) {

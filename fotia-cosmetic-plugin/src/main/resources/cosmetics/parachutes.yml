@@ -1,0 +1,123 @@
+# 降落伞只在大逃杀开伞时显示，不占用头饰和背饰。各服使用相同 ID 和共享库存。
+# 示例模型来自配套的 fotia_parachutes 资源包。可复制条目增加自己的皮肤。
+# icon 为菜单图标，visual-item 为实际伞。支持 VANILLA 的 item-model 或 CRAFTENGINE 的物品 ID。
+# 授权示例 /fc grant 玩家名 slot parachute parachute_ember 7d
+# 玩家在时装的降落伞分类选择，卸下后沿用游戏服 match/parachute.yml 的默认伞。
+cosmetics:
+  parachute_ember:
+    enabled: true
+    obtainable: true
+    target: slot:parachute
+    category: parachute
+    sort-order: 10
+    rarity: rare
+    icon:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/ember
+      name:
+        zh_cn: "<!i><red>赤焰"
+        zh_tw: "<!i><red>赤焰"
+        en_us: "<!i><red>Ember"
+        ja_jp: "<!i><red>紅炎"
+        ko_kr: "<!i><red>불꽃"
+        de_de: "<!i><red>Glut"
+        fr_fr: "<!i><red>Braise"
+        es_es: "<!i><red>Brasa"
+        pt_br: "<!i><red>Brasa"
+        th_th: "<!i><red>เพลิงแดง"
+        vi_vn: "<!i><red>Lửa đỏ"
+      lore:
+        zh_cn: ["<!i><gray>大逃杀开伞时显示，卸下后恢复默认伞。"]
+        zh_tw: ["<!i><gray>大逃殺開傘時顯示，卸下後恢復預設降落傘。"]
+        en_us: ["<!i><gray>Shown when gliding in Battle Royale. Unequip to restore the default."]
+        ja_jp: ["<!i><gray>バトルロイヤルで開傘時に表示。外すと標準の傘に戻ります。"]
+        ko_kr: ["<!i><gray>배틀로얄에서 펼칠 때 표시됩니다. 해제하면 기본 낙하산으로 돌아갑니다."]
+        de_de: ["<!i><gray>Beim Gleiten in Battle Royale sichtbar. Ablegen stellt den Standard wieder her."]
+        fr_fr: ["<!i><gray>Visible en vol dans Battle Royale. Retirez-le pour retrouver le modèle par défaut."]
+        es_es: ["<!i><gray>Se muestra al planear en Battle Royale. Quítalo para volver al modelo original."]
+        pt_br: ["<!i><gray>Aparece ao planar no Battle Royale. Desequipe para voltar ao modelo padrão."]
+        th_th: ["<!i><gray>แสดงเมื่อกางร่มในแบทเทิลรอยัล ถอดเพื่อใช้ร่มเริ่มต้น"]
+        vi_vn: ["<!i><gray>Hiện khi mở dù trong Battle Royale. Tháo để dùng dù mặc định."]
+    visual-item:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/ember
+  parachute_glacier:
+    enabled: true
+    obtainable: true
+    target: slot:parachute
+    category: parachute
+    sort-order: 20
+    rarity: rare
+    icon:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/glacier
+      name:
+        zh_cn: "<!i><aqua>冰川"
+        zh_tw: "<!i><aqua>冰川"
+        en_us: "<!i><aqua>Glacier"
+        ja_jp: "<!i><aqua>氷河"
+        ko_kr: "<!i><aqua>빙하"
+        de_de: "<!i><aqua>Gletscher"
+        fr_fr: "<!i><aqua>Glacier"
+        es_es: "<!i><aqua>Glaciar"
+        pt_br: "<!i><aqua>Geleira"
+        th_th: "<!i><aqua>ธารน้ำแข็ง"
+        vi_vn: "<!i><aqua>Sông băng"
+      lore:
+        zh_cn: ["<!i><gray>大逃杀开伞时显示，卸下后恢复默认伞。"]
+        zh_tw: ["<!i><gray>大逃殺開傘時顯示，卸下後恢復預設降落傘。"]
+        en_us: ["<!i><gray>Shown when gliding in Battle Royale. Unequip to restore the default."]
+        ja_jp: ["<!i><gray>バトルロイヤルで開傘時に表示。外すと標準の傘に戻ります。"]
+        ko_kr: ["<!i><gray>배틀로얄에서 펼칠 때 표시됩니다. 해제하면 기본 낙하산으로 돌아갑니다."]
+        de_de: ["<!i><gray>Beim Gleiten in Battle Royale sichtbar. Ablegen stellt den Standard wieder her."]
+        fr_fr: ["<!i><gray>Visible en vol dans Battle Royale. Retirez-le pour retrouver le modèle par défaut."]
+        es_es: ["<!i><gray>Se muestra al planear en Battle Royale. Quítalo para volver al modelo original."]
+        pt_br: ["<!i><gray>Aparece ao planar no Battle Royale. Desequipe para voltar ao modelo padrão."]
+        th_th: ["<!i><gray>แสดงเมื่อกางร่มในแบทเทิลรอยัล ถอดเพื่อใช้ร่มเริ่มต้น"]
+        vi_vn: ["<!i><gray>Hiện khi mở dù trong Battle Royale. Tháo để dùng dù mặc định."]
+    visual-item:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/glacier
+  parachute_starfall:
+    enabled: true
+    obtainable: true
+    target: slot:parachute
+    category: parachute
+    sort-order: 30
+    rarity: epic
+    icon:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/starfall
+      name:
+        zh_cn: "<!i><light_purple>星夜"
+        zh_tw: "<!i><light_purple>星夜"
+        en_us: "<!i><light_purple>Starfall"
+        ja_jp: "<!i><light_purple>星夜"
+        ko_kr: "<!i><light_purple>별밤"
+        de_de: "<!i><light_purple>Sternennacht"
+        fr_fr: "<!i><light_purple>Nuit étoilée"
+        es_es: "<!i><light_purple>Noche estrellada"
+        pt_br: "<!i><light_purple>Noite estrelada"
+        th_th: "<!i><light_purple>ราตรีดวงดาว"
+        vi_vn: "<!i><light_purple>Đêm sao"
+      lore:
+        zh_cn: ["<!i><gray>大逃杀开伞时显示，卸下后恢复默认伞。"]
+        zh_tw: ["<!i><gray>大逃殺開傘時顯示，卸下後恢復預設降落傘。"]
+        en_us: ["<!i><gray>Shown when gliding in Battle Royale. Unequip to restore the default."]
+        ja_jp: ["<!i><gray>バトルロイヤルで開傘時に表示。外すと標準の傘に戻ります。"]
+        ko_kr: ["<!i><gray>배틀로얄에서 펼칠 때 표시됩니다. 해제하면 기본 낙하산으로 돌아갑니다."]
+        de_de: ["<!i><gray>Beim Gleiten in Battle Royale sichtbar. Ablegen stellt den Standard wieder her."]
+        fr_fr: ["<!i><gray>Visible en vol dans Battle Royale. Retirez-le pour retrouver le modèle par défaut."]
+        es_es: ["<!i><gray>Se muestra al planear en Battle Royale. Quítalo para volver al modelo original."]
+        pt_br: ["<!i><gray>Aparece ao planar no Battle Royale. Desequipe para voltar ao modelo padrão."]
+        th_th: ["<!i><gray>แสดงเมื่อกางร่มในแบทเทิลรอยัล ถอดเพื่อใช้ร่มเริ่มต้น"]
+        vi_vn: ["<!i><gray>Hiện khi mở dù trong Battle Royale. Tháo để dùng dù mặc định."]
+    visual-item:
+      source: VANILLA
+      id: PAPER
+      item-model: fotia:parachute/starfall

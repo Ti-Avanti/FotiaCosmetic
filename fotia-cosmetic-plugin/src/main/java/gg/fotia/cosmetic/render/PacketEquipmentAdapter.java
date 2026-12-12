@@ -142,7 +142,20 @@ public final class PacketEquipmentAdapter {
         return snapshots.containsKey(wearer.getEntityId());
     }
 
-    /** 主线程在交互后补发完整装备，修正旁观端预测及换手状态；保留日常刷新按差异发送的优化。 */
+    /** 交互只需要修复投影槽。替代原版换手状态包时，必须同时校正另一只手的真实物品。 */
+    void repairProjections(Player wearer, Collection<Player> viewers) {
+        EquipmentSnapshot snapshot = snapshots.get(wearer.getEntityId());
+        if (snapshot == null) return;
+        var slots = new ArrayList<EquipmentSlot>(snapshot.overrides().size());
+        boolean hands = snapshot.handSlot() >= 0 || snapshot.overrides().containsKey(protocolSlot(EquipmentSlot.OFF_HAND));
+        for (var slot : EquipmentSlots.standard()) {
+            boolean hand = slot == EquipmentSlot.HAND || slot == EquipmentSlot.OFF_HAND;
+            if (hand ? hands : snapshot.overrides().containsKey(protocolSlot(slot))) slots.add(slot);
+        }
+        sendEquipment(wearer, snapshot.overrides(), slots, viewers);
+    }
+
+    /** 新观察者开始追踪时补齐所有装备。 */
     public void resynchronize(Player wearer, Collection<Player> viewers) {
         EquipmentSnapshot snapshot = snapshots.get(wearer.getEntityId());
         if (snapshot != null) {

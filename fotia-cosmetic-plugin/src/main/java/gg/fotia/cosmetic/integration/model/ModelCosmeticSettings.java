@@ -14,7 +14,7 @@ import java.util.Map;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-record ModelCosmeticSettings(boolean enabled,int updateTicks,Path directory,Map<String,Map<String,Part>> cosmetics) {
+record ModelCosmeticSettings(boolean enabled,int updateTicks,int rescanTicks,Path directory,Map<String,Map<String,Part>> cosmetics) {
     record Part(String model,EquipmentAnchor anchor,ModelTransform transform,String animation,boolean loop,double speed) {}
     static ModelCosmeticSettings load(Path root) throws IOException {
         var yaml=new YamlConfiguration();try(var reader=Files.newBufferedReader(root.resolve("fotiamodel.yml"),StandardCharsets.UTF_8)){yaml.load(reader);}catch(org.bukkit.configuration.InvalidConfigurationException error){throw new IOException(error);}
@@ -35,7 +35,7 @@ record ModelCosmeticSettings(boolean enabled,int updateTicks,Path directory,Map<
             }
             if(compiled.isEmpty())throw new IllegalArgumentException("Empty model parts: "+id);result.put(id,Map.copyOf(compiled));
         }
-        return new ModelCosmeticSettings(yaml.getBoolean("enabled",true),Math.clamp(yaml.getInt("update-ticks",10),1,100),directory,Map.copyOf(result));
+        return new ModelCosmeticSettings(yaml.getBoolean("enabled",true),Math.clamp(yaml.getInt("update-ticks",10),1,100), Math.clamp(yaml.getInt("rescan-ticks", 100), 10, 1200), directory,Map.copyOf(result));
     }
     private static ModelPoint point(ConfigurationSection node,String key) {
         List<Double> values=node.getDoubleList(key);if(values.isEmpty()&&!node.contains(key))return ModelPoint.ZERO;

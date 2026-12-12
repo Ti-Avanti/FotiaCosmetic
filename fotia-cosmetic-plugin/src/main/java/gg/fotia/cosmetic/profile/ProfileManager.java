@@ -38,6 +38,7 @@ public final class ProfileManager {
     private final MainThreadExecutor mainThread;
     private final Supplier<LocaleManager> locales;
     private final Duration loadTimeout;
+    private final int loadRetries;
     private final Duration autosaveInterval;
     private final Duration expirationCheckInterval;
     private final int autosaveBatchSize;
@@ -82,6 +83,7 @@ public final class ProfileManager {
         this.mainThread = mainThread;
         this.locales = locales;
         this.loadTimeout = settings.loadTimeout();
+        this.loadRetries = settings.loadRetries();
         this.autosaveInterval = settings.autosaveInterval();
         this.expirationCheckInterval = settings.expirationCheckInterval();
         this.autosaveBatchSize = settings.autosaveBatchSize();
@@ -265,11 +267,24 @@ public final class ProfileManager {
         if (onlineProfiles.containsKey(playerId) || loadTokens.containsKey(playerId)) {
             return;
         }
-        long token = nextToken(playerId);
+        attemptOnlineLoad(player, nextToken(playerId), 0);
+    }
+
+    private void attemptOnlineLoad(Player player, long token, int attempt) {
+        UUID playerId = player.getUniqueId();
+        if (!ready.get() || !player.isOnline() || currentToken(playerId) != token) return;
         repository.load(playerId)
                 .orTimeout(loadTimeout.toMillis(), TimeUnit.MILLISECONDS)
                 .whenComplete((data, throwable) -> mainThread.run(() -> {
                     if (!ready.get() || !player.isOnline() || currentToken(playerId) != token) {
+                        return;
+                    }
+                    if (throwable != null && attempt < loadRetries) {
+                        long delay = 20L << Math.min(attempt, 4);
+                        plugin.getLogger().warning("加载玩家 " + playerId + " 的资料失败，将在 " + delay
+                                + " tick 后重试：" + rootMessage(throwable));
+                        Bukkit.getScheduler().runTaskLater(plugin,
+                                () -> attemptOnlineLoad(player, token, attempt + 1), delay);
                         return;
                     }
                     loadTokens.remove(playerId);
@@ -341,7 +356,13 @@ public final class ProfileManager {
             long now = System.currentTimeMillis();
             for (PlayerProfile profile : onlineProfiles.values()) {
                 UUID player = profile.playerId();
-                if (rewardLoads.add(player)) refreshLevelRewards(player).whenComplete((v, error) -> mainThread.run(() -> rewardLoads.remove(player)));
+                // 跨服修改由版本同步处理。时间自然到期不会增加版本，仅重读到期的外部奖励。
+                if (profile.hasExpiredRewards(now) && rewardLoads.add(player)) {
+                    refreshLevelRewards(player).whenComplete((ignored, error) -> mainThread.run(() -> {
+                        rewardLoads.remove(player);
+                        if (error != null) plugin.getLogger().warning("刷新玩家 " + player + " 的到期奖励失败：" + rootMessage(error));
+                    }));
+                }
                 expireTrims(profile, now);
                 for (String cosmeticId : profile.expiredCosmetics(now)) {
                     expirationListener.accept(profile.playerId(), cosmeticId);

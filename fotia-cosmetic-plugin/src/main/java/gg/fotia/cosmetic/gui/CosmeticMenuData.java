@@ -5,6 +5,7 @@ import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.catalog.CosmeticTargets;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.gui.config.MenuItemTemplate;
+import gg.fotia.cosmetic.sets.CosmeticSetDefinition;
 import java.util.List;
 import org.bukkit.entity.Player;
 
@@ -93,9 +94,17 @@ final class CosmeticMenuData {
         };
     }
 
-    static int entryCount(ContentSnapshot c, PlayerCosmeticSnapshot profile, MenuState state) {
-        if (state.setOverview()) return SetMenuData.covers(c, profile, state).size();
-        return state.legendaryOverview() ? c.legendaryMenu().weapons().size() : entries(c, profile, state).size();
+    /** 页数和槽位取同一份筛选结果，避免限时条目恰好到期时数量与列表不一致。 */
+    record Listing(List<CosmeticDefinition> items, List<CosmeticSetDefinition> covers, int count) {}
+
+    static Listing listing(ContentSnapshot c, PlayerCosmeticSnapshot profile, MenuState state) {
+        if (state.setOverview()) {
+            var covers = SetMenuData.covers(c, profile, state);
+            return new Listing(List.of(), covers, covers.size());
+        }
+        if (state.legendaryOverview()) return new Listing(List.of(), List.of(), c.legendaryMenu().weapons().size());
+        var items = entries(c, profile, state);
+        return new Listing(items, List.of(), items.size());
     }
 
     static String selected(PlayerCosmeticSnapshot p, CosmeticTarget target) {

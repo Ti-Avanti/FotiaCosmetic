@@ -106,14 +106,15 @@ public record ProfileData(
 
     public PlayerCosmeticSnapshot snapshot() {
         Map<String, Instant> expirations = new HashMap<>();
-        effectiveOwnership().forEach((cosmeticId, expiresAt) -> {
+        var ownership = effectiveOwnership();
+        ownership.forEach((cosmeticId, expiresAt) -> {
             if (expiresAt > 0L) {
                 expirations.put(cosmeticId, Instant.ofEpochMilli(expiresAt));
             }
         });
         return new PlayerCosmeticSnapshot(
                 playerId,
-                ownedCosmetics(),
+                ownership.keySet(),
                 expirations,
                 equippedCosmetics,
                 selectedWeaponSkins,

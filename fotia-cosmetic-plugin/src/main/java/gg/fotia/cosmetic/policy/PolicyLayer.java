@@ -19,6 +19,8 @@ public record PolicyLayer(
     public PolicyLayer {
         EnumMap<CosmeticSlot, RenderMode> slotCopy = new EnumMap<>(CosmeticSlot.class);
         slotCopy.putAll(slots);
+        slotCopy.computeIfPresent(CosmeticSlot.BACK, (slot, mode) ->
+                mode == RenderMode.HIDDEN ? RenderMode.HIDDEN : RenderMode.VIRTUAL);
         slots = Map.copyOf(slotCopy);
         EnumMap<WeaponType, RenderMode> weaponCopy = new EnumMap<>(WeaponType.class);
         weaponCopy.putAll(weapons);

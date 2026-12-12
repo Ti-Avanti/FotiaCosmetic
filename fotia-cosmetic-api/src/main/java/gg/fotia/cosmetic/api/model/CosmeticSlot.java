@@ -7,5 +7,6 @@ public enum CosmeticSlot {
     FEET,
     BACK,
     OFF_HAND,
-    BALLOON
+    BALLOON,
+    PARACHUTE
 }

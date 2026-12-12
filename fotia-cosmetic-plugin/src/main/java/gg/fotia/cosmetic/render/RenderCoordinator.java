@@ -71,7 +71,7 @@ public final class RenderCoordinator {
     private void synchronizeViewers(Player wearer) {
         List<Player> visible = viewers(wearer, content.get());
         packetEquipment.updateViewers(wearer, visible);
-        packetEquipment.resynchronize(wearer, visible);
+        packetEquipment.repairProjections(wearer, visible);
     }
 
     /** 等实体生成包发送后再补外观，快速重连或重新进入区块时不能只依赖 UUID 名单差异。 */
@@ -165,7 +165,7 @@ public final class RenderCoordinator {
 
     private void refreshNow(UUID playerId) {
         Player player = Bukkit.getPlayer(playerId);
-        if (player == null || !player.isOnline()) {
+        if (player == null || !player.isOnline() || player.isDead()) {
             return;
         }
         ContentSnapshot current = content.get();

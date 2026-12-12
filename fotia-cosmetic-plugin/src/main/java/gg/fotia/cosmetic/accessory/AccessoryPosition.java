@@ -23,21 +23,20 @@ public final class AccessoryPosition {
         ));
     }
 
-    public static Location resolveMountedBack(Player player) {
-        Location location = player.getLocation().clone().add(0.0D, player.getHeight(), 0.0D);
+    private static Location resolve(Player player, Vector3d offset) {
+        Location location = player.getLocation().clone();
+        Vector3d worldOffset = rotateOffset(offset, location.getYaw());
+        location.add(worldOffset.x(), worldOffset.y(), worldOffset.z());
         location.setPitch(0.0F);
         return location;
     }
 
-    private static Location resolve(Player player, Vector3d offset) {
-        double radians = Math.toRadians(-player.getLocation().getYaw());
+    static Vector3d rotateOffset(Vector3d offset, float yaw) {
+        double radians = Math.toRadians(-yaw);
         double cosine = Math.cos(radians);
         double sine = Math.sin(radians);
         double x = offset.x() * cosine - offset.z() * sine;
         double z = offset.x() * sine + offset.z() * cosine;
-        Location location = player.getLocation().clone().add(x, offset.y(), z);
-        location.setYaw(player.getLocation().getYaw());
-        location.setPitch(0.0F);
-        return location;
+        return new Vector3d(x, offset.y(), z);
     }
 }

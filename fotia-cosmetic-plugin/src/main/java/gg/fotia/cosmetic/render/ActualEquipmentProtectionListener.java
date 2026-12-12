@@ -97,6 +97,8 @@ public final class ActualEquipmentProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onDeath(PlayerDeathEvent event) {
+        equipment.onDeath(event.getEntity(), event.getKeepInventory(),
+                content.get().settings().render().reEquipAfterDeath());
         if (event.getKeepInventory()) {
             return;
         }
@@ -113,7 +115,6 @@ public final class ActualEquipmentProtectionListener implements Listener {
                 iterator.set(original);
             }
         }
-        equipment.clearEscrow(event.getEntity().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -145,8 +146,6 @@ public final class ActualEquipmentProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent event) {
-        if (content.get().settings().render().restoreOnQuit()) {
-            equipment.restoreAll(event.getPlayer());
-        }
+        equipment.onQuit(event.getPlayer(), content.get().settings().render().restoreOnQuit());
     }
 }

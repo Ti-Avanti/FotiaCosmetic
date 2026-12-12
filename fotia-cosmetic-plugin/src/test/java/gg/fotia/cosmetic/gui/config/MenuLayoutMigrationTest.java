@@ -30,6 +30,10 @@ class MenuLayoutMigrationTest {
         var migrated = YamlConfiguration.loadConfiguration(file.toFile());
         assertEquals(3, migrated.getInt("menu-version"));
         assertEquals("MMWW.GGEE", migrated.getStringList("layout").getFirst());
+        assertFalse(migrated.contains("roles.spawn-menu"));
+        assertFalse(migrated.getBoolean("external-menu.split-spawn-tab"));
+        assertTrue(migrated.contains("external-menu.categories.spawn_skin"));
+        assertTrue(migrated.contains("external-menu.categories.spawn_effect"));
         assertEquals("PBFQU...N", migrated.getStringList("layout").getLast());
         assertEquals("futureui", migrated.getString("ui-engine"));
         assertEquals("<!i>自定义武器入口", migrated.getString("weapon-menu.item.name"));
@@ -52,6 +56,39 @@ class MenuLayoutMigrationTest {
         assertEquals(".", migrated.getString("roles.empty"));
         assertEquals("CLOSE", migrated.getString("controls.back.action.type"));
         assertNotNull(migrated.getString("controls.back.item.name-key"));
+    }
+
+    @Test
+    void mergedMigrationKeepsCustomLayoutAndDoesNotReinsertSpawnOnRestart() throws Exception {
+        var rows = List.of("MMWW.GGEE", "LCCCCCCCR", "SSSSSSSSS", "SSSSSSSSS", "SSSSSSSSS", "PBFQU...N");
+        Path file = prepare(rows);
+        Files.createDirectories(directory.resolve("languages"));
+        var yaml = YamlConfiguration.loadConfiguration(file.toFile());
+        yaml.set("menu-version", 3);
+        yaml.set("roles.empty", ".");
+        yaml.set("external-menu.split-spawn-tab", null);
+        yaml.set("external-menu.categories.spawn_skin.item.material", "DIAMOND");
+        Files.writeString(file, yaml.saveToString());
+        JavaPlugin plugin = plugin();
+
+        ExternalMenuMigration.migrate(plugin);
+        var merged = YamlConfiguration.loadConfiguration(file.toFile());
+        assertTrue(merged.isBoolean("external-menu.split-spawn-tab"));
+        assertFalse(merged.getBoolean("external-menu.split-spawn-tab"));
+        assertEquals(rows, merged.getStringList("layout"));
+        assertFalse(merged.contains("roles.spawn-menu"));
+        assertEquals("DIAMOND", merged.getString("external-menu.categories.spawn_skin.item.material"));
+        String once = Files.readString(file);
+        ExternalMenuMigration.migrate(plugin);
+        assertEquals(once, Files.readString(file));
+
+        merged.set("external-menu.split-spawn-tab", true);
+        Files.writeString(file, merged.saveToString());
+        ExternalMenuMigration.migrate(plugin);
+        var split = YamlConfiguration.loadConfiguration(file.toFile());
+        assertEquals("Z", split.getString("roles.spawn-menu"));
+        assertEquals("MMWWZGGEE", split.getStringList("layout").getFirst());
+        assertFalse(ExternalMenuMigration.ensureSpawnTab(split));
     }
 
     private Path prepare(List<String> layout) throws Exception {

@@ -55,6 +55,7 @@ category:
   back: <!i><gold>Dos
   off_hand: <!i><gold>Main secondaire
   balloon: <!i><gold>Ballons
+  parachute: "<!i><gold>Parachutes"
   weapons: <!i><gold>Skins d'arme
 weapon:
   sword: Épée
@@ -137,6 +138,9 @@ skin-ownership:
   collection: "<!i><gray>Apparences possédées : {owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>Effets"
   kill: "<!i>Élimination"
   teleport: "<!i>Téléportation"

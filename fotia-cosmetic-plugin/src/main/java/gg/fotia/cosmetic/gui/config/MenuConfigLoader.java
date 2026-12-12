@@ -41,6 +41,7 @@ public final class MenuConfigLoader {
         if (version < 3) throw new IllegalArgumentException("旧版菜单需要重启服务器以自动备份并升级，当前配置未生效");
         if (version > 3) throw new IllegalArgumentException("不支持的 menu-version");
         if (yaml.getStringList("layout").isEmpty()) throw new IllegalArgumentException("layout 不能为空");
+        ExternalMenuMigration.ensureSpawnTab(yaml);
         return loadLayout(yaml);
     }
 
@@ -196,7 +197,7 @@ public final class MenuConfigLoader {
         LinkedHashMap<String, Character> result = new LinkedHashMap<>();
         HashSet<Character> seen = new HashSet<>();
         var names = new java.util.ArrayList<>(java.util.List.of(keys));
-        for (String optional : java.util.List.of("effects-menu", "owned-filter", "quality-filter"))
+        for (String optional : java.util.List.of("effects-menu", "spawn-menu", "owned-filter", "quality-filter"))
             if (section.contains(optional)) names.add(optional);
         for (String key : names) {
             String value = requiredString(section, key, "roles." + key);

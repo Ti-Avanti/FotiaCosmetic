@@ -52,8 +52,13 @@ cosmetics:
       source: "VANILLA"
       id: "PAPER"
       item-model: "example:backpack"
-    transform:
-      offset: [0.0, 1.45, 0.15]
+    # 背饰由隐形盔甲架头戴。位置和大小在资源包物品模型的 display.head 中调整。
+    # 可选：给佩戴者使用 HMC 第一人称专用模型；其他玩家仍看 visual-item。
+    # firstperson-item:
+    #   source: "VANILLA"
+    #   id: "PAPER"
+    #   item-model: "example:backpack_firstperson"
+    # height: 5  # 专用模型使用的隐形区域效果云层数，默认 5。
 
   example_balloon:
     enabled: false

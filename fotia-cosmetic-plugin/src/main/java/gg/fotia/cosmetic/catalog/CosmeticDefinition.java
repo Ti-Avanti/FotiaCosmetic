@@ -21,8 +21,16 @@ public record CosmeticDefinition(
         boolean balloonLead,
         Vector3d balloonLeadOffset,
         boolean obtainable,
-        String rarity
+        String rarity,
+        FirstPersonBackpack firstPersonBackpack
 ) {
+    public CosmeticDefinition(String id, CosmeticTarget target, String category, int sortOrder,
+                              ItemSpec icon, ItemSpec visualItem, ItemSpec actualItem, VisualTransform transform,
+                              Set<String> compatibleMaterials, boolean replaceWeaponMaterial, boolean balloonLead,
+                              Vector3d balloonLeadOffset, boolean obtainable, String rarity) {
+        this(id, target, category, sortOrder, icon, visualItem, actualItem, transform, compatibleMaterials,
+                replaceWeaponMaterial, balloonLead, balloonLeadOffset, obtainable, rarity, null);
+    }
     public CosmeticDefinition(String id, CosmeticTarget target, String category, int sortOrder,
                               ItemSpec icon, ItemSpec visualItem, ItemSpec actualItem, VisualTransform transform,
                               Set<String> compatibleMaterials, boolean replaceWeaponMaterial, boolean balloonLead,

@@ -93,15 +93,20 @@ public record PluginSettings(
                         config.getLong("profile.expiration-check-seconds", 30L),
                         "profile.expiration-check-seconds"
                 )),
-                positive(config.getInt("profile.autosave-batch-size", 20), "profile.autosave-batch-size")
+                positive(config.getInt("profile.autosave-batch-size", 20), "profile.autosave-batch-size"),
+                config.getInt("profile.load-retries", 3)
         );
 
+        if (config.contains("render.back-rotation-interpolation-ticks", true)) {
+            plugin.getLogger().warning("背饰已使用原版盔甲架转向，可移除 render.back-rotation-interpolation-ticks。");
+        }
         Render render = new Render(
                 positive(config.getDouble("render.view-distance", 64.0D), "render.view-distance"),
                 positive(config.getInt("render.accessory-update-ticks", 2), "render.accessory-update-ticks"),
                 config.getBoolean("render.respect-player-visibility", true),
                 config.getBoolean("render.actual-equipment.re-equip-after-death", true),
-                config.getBoolean("render.actual-equipment.restore-on-quit", true)
+                config.getBoolean("render.actual-equipment.restore-on-quit", true),
+                BackpackSettings.load(config)
         );
 
         Gui gui = new Gui(nonNegative(
@@ -212,8 +217,14 @@ public record PluginSettings(
             Duration loadTimeout,
             Duration autosaveInterval,
             Duration expirationCheckInterval,
-            int autosaveBatchSize
+            int autosaveBatchSize,
+            int loadRetries
     ) {
+        public Profile {
+            if (loadRetries < 0 || loadRetries > 20) {
+                throw new IllegalArgumentException("profile.load-retries 必须为 0 至 20");
+            }
+        }
     }
 
     public record Render(
@@ -221,8 +232,14 @@ public record PluginSettings(
             int accessoryUpdateTicks,
             boolean respectPlayerVisibility,
             boolean reEquipAfterDeath,
-            boolean restoreOnQuit
+            boolean restoreOnQuit,
+            BackpackSettings backpack
     ) {
+        public Render(double viewDistance, int accessoryUpdateTicks, boolean respectPlayerVisibility,
+                      boolean reEquipAfterDeath, boolean restoreOnQuit) {
+            this(viewDistance, accessoryUpdateTicks, respectPlayerVisibility, reEquipAfterDeath, restoreOnQuit,
+                    BackpackSettings.DEFAULT);
+        }
     }
 
     public record Gui(long clickCooldownMillis) {

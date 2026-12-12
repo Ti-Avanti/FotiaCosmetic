@@ -3,7 +3,7 @@ package gg.fotia.cosmetic.gui;
 import gg.fotia.cosmetic.api.model.WeaponType;
 
 public sealed interface MenuAction permits
-        MenuAction.SelectSection,
+        MenuAction.SelectSection, MenuAction.OpenSpawn,
         MenuAction.SelectExternalCategory,
         MenuAction.SelectExternal,
         MenuAction.OwnedFilter,
@@ -24,6 +24,7 @@ public sealed interface MenuAction permits
         MenuAction.Back,
         MenuAction.Close {
 
+    record OpenSpawn() implements MenuAction {}
     record SelectSection(MenuView view) implements MenuAction {}
     record SelectExternalCategory(String id) implements MenuAction {}
     record SelectExternal(String id) implements MenuAction {}

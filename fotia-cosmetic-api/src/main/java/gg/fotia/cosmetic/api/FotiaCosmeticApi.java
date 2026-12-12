@@ -29,6 +29,11 @@ public interface FotiaCosmeticApi {
     java.util.Optional<org.bukkit.inventory.ItemStack> createHeadItem(org.bukkit.entity.Player owner, org.bukkit.inventory.ItemStack base, String cosmeticId, boolean followSelection);
     /** 向可移动头盔应用调用方提供的完整外观，保留原始装备，供临时皇冠等外观回退。 */
     org.bukkit.inventory.ItemStack applyHeadAppearance(org.bukkit.inventory.ItemStack base, org.bukkit.inventory.ItemStack appearance, String appearanceKey);
+    /** 主线程读取有效的降落伞预选。仅生成展示物品，未选择、过期或隐藏时由玩法使用默认伞。 */
+    default Optional<org.bukkit.inventory.ItemStack> createParachuteItem(org.bukkit.entity.Player owner) {
+        return Optional.empty();
+    }
+
     Collection<CosmeticView> cosmetics();
 
     Optional<CosmeticView> cosmetic(String cosmeticId);

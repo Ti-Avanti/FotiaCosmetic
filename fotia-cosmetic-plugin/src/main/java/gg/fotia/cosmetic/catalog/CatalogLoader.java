@@ -116,7 +116,23 @@ public final class CatalogLoader {
         ConfigurationSection actualSection = section.getConfigurationSection("actual-item");
         ItemSpec actual = actualSection == null ? null : parseItem(actualSection, path + ".actual-item", previewOnlyAllowed);
 
-        VisualTransform transform = parseTransform(section.getConfigurationSection("transform"));
+        boolean backpack = target instanceof SlotTarget slot && slot.slot() == CosmeticSlot.BACK;
+        if (backpack && section.contains("transform.offset")) {
+            plugin.getLogger().warning(path + " 的背饰使用原版盔甲架挂载，请将旧 transform.offset 调整到资源包模型的 display.head 中。");
+        }
+        VisualTransform transform = backpack ? VisualTransform.IDENTITY
+                : parseTransform(section.getConfigurationSection("transform"), VisualTransform.IDENTITY);
+        FirstPersonBackpack firstPerson = null;
+        if (section.contains("firstperson-item")) {
+            if (!backpack) {
+                throw new IllegalArgumentException("firstperson-item 和 height 仅用于背饰");
+            }
+            if (section.contains("height") && !section.isInt("height")) {
+                throw new IllegalArgumentException("背饰 height 必须为整数");
+            }
+            ItemSpec item = parseItem(requiredSection(section, "firstperson-item"), path + ".firstperson-item", false);
+            firstPerson = new FirstPersonBackpack(item, section.getInt("height", 5));
+        }
         Set<String> compatibleMaterials = parseCompatibleMaterials(section, target);
         boolean replaceMaterial = section.getBoolean("weapon.replace-material", false);
         boolean lead = section.getBoolean("balloon.lead", true);
@@ -141,7 +157,8 @@ public final class CatalogLoader {
                 lead,
                 leadOffset,
                 section.getBoolean("obtainable", defaultObtainable),
-                rarities.require(section.getString("rarity", "none"), path + ".rarity")
+                rarities.require(section.getString("rarity", "none"), path + ".rarity"),
+                firstPerson
         );
     }
 
@@ -173,9 +190,9 @@ public final class CatalogLoader {
         return normalized;
     }
 
-    private VisualTransform parseTransform(ConfigurationSection section) {
+    private VisualTransform parseTransform(ConfigurationSection section, VisualTransform fallback) {
         if (section == null) {
-            return VisualTransform.IDENTITY;
+            return fallback;
         }
         if (section.contains("rotation") || section.contains("scale")) {
             throw new IllegalArgumentException("transform 仅支持真实生效的 offset 字段");
@@ -183,7 +200,7 @@ public final class CatalogLoader {
         return new VisualTransform(vector(
                 section,
                 "offset",
-                new Vector3d(0.0D, 0.0D, 0.0D),
+                fallback.offset(),
                 "transform.offset"
         ));
     }

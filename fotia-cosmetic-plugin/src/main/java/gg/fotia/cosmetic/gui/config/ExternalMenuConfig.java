@@ -9,7 +9,7 @@ import java.util.Map;
 import org.bukkit.configuration.ConfigurationSection;
 
 /** 外部分类的导航、筛选默认值和刷新频率由菜单宿主配置。 */
-public record ExternalMenuConfig(boolean enabled, String provider, boolean showUnowned,
+public record ExternalMenuConfig(boolean enabled, String provider, boolean splitSpawnTab, boolean showUnowned,
                                  boolean defaultOwnedOnly, int refreshTicks, Map<String, Category> categories,
                                  Map<org.bukkit.event.inventory.ClickType, gg.fotia.cosmetic.api.menu.ExternalMenuAction> clickActions,
                                  MenuItemTemplate unavailable, MenuItemTemplate empty, boolean equippedGlow,
@@ -20,7 +20,23 @@ public record ExternalMenuConfig(boolean enabled, String provider, boolean showU
         clickActions = Map.copyOf(clickActions);
         categorySlots = List.copyOf(categorySlots);
     }
-    public static ExternalMenuConfig disabled() { return new ExternalMenuConfig(false, "", true, false, 20, Map.of(), Map.of(), null, null, true, List.of()); }
+    public static ExternalMenuConfig disabled() { return new ExternalMenuConfig(false, "", false, true, false, 20, Map.of(), Map.of(), null, null, true, List.of()); }
+    static boolean splitSpawnTab(ConfigurationSection root) {
+        return root != null && root.getBoolean("split-spawn-tab", false);
+    }
+
+    public static boolean spawnCategory(String id) {
+        return "spawn_skin".equals(id) || "spawn_effect".equals(id);
+    }
+
+    public boolean usesSpawnTab(String category) {
+        return splitSpawnTab && spawnCategory(category);
+    }
+
+    public boolean sameTab(String category, String selected) {
+        return !splitSpawnTab || spawnCategory(category) == spawnCategory(selected);
+    }
+
     static ExternalMenuConfig parse(ConfigurationSection root, MenuTemplateParser parser, List<Integer> availableSlots) {
         if (root == null) return disabled();
         String provider = root.getString("provider", "").trim();
@@ -44,7 +60,7 @@ public record ExternalMenuConfig(boolean enabled, String provider, boolean showU
         var unavailable = root.getConfigurationSection("unavailable");
         var empty = root.getConfigurationSection("empty");
         if (unavailable == null || empty == null) throw new IllegalArgumentException("external-menu 缺少 unavailable/empty 物品配置");
-        return new ExternalMenuConfig(root.getBoolean("enabled", true), provider, root.getBoolean("show-unowned", true),
+        return new ExternalMenuConfig(root.getBoolean("enabled", true), provider, splitSpawnTab(root), root.getBoolean("show-unowned", true),
                 root.getBoolean("default-owned-only", false), refresh, categories, actions, parser.parse(unavailable, true), parser.parse(empty, true),
                 root.getBoolean("equipped-glow", true), categorySlots(root, availableSlots));
     }

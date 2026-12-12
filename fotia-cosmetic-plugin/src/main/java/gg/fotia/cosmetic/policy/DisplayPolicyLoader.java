@@ -35,7 +35,7 @@ public final class DisplayPolicyLoader {
         }
 
         ConfigurationSection globalSection = requireSection(yaml, "global", "global");
-        PolicyLayer global = parseLayer(globalSection, "global");
+        PolicyLayer global = parseLayer(globalSection, "global", Map.of(CosmeticSlot.BACK, RenderMode.VIRTUAL, CosmeticSlot.PARACHUTE, RenderMode.VIRTUAL));
         for (CosmeticSlot slot : CosmeticSlot.values()) {
             if (!global.slots().containsKey(slot)) {
                 throw new IllegalArgumentException("global.slots 缺少 " + slot.name().toLowerCase(Locale.ROOT));
@@ -52,7 +52,7 @@ public final class DisplayPolicyLoader {
         if (serverRoot != null) {
             for (String serverId : serverRoot.getKeys(false)) {
                 ConfigurationSection serverSection = requireSection(serverRoot, serverId, "servers." + serverId);
-                PolicyLayer serverLayer = parseLayer(serverSection, "servers." + serverId);
+                PolicyLayer serverLayer = parseLayer(serverSection, "servers." + serverId, Map.of());
                 LinkedHashMap<String, PolicyLayer> worlds = new LinkedHashMap<>();
                 ConfigurationSection worldRoot = serverSection.getConfigurationSection("worlds");
                 if (worldRoot != null) {
@@ -64,7 +64,7 @@ public final class DisplayPolicyLoader {
                         );
                         worlds.put(worldName, parseLayer(
                                 worldSection,
-                                "servers." + serverId + ".worlds." + worldName
+                                "servers." + serverId + ".worlds." + worldName, Map.of()
                         ));
                     }
                 }
@@ -74,8 +74,9 @@ public final class DisplayPolicyLoader {
         return new DisplayPolicy(global, servers);
     }
 
-    private PolicyLayer parseLayer(ConfigurationSection section, String path) {
+    private PolicyLayer parseLayer(ConfigurationSection section, String path, Map<CosmeticSlot, RenderMode> defaults) {
         EnumMap<CosmeticSlot, RenderMode> slots = new EnumMap<>(CosmeticSlot.class);
+        slots.putAll(defaults);
         ConfigurationSection slotSection = section.getConfigurationSection("slots");
         if (slotSection != null) {
             for (String key : slotSection.getKeys(false)) {
@@ -85,7 +86,13 @@ public final class DisplayPolicyLoader {
                 } catch (IllegalArgumentException exception) {
                     throw new IllegalArgumentException(path + ".slots." + key + " 的部位无效", exception);
                 }
-                slots.put(slot, parseMode(slotSection.getString(key), path + ".slots." + key));
+                String setting = slotSection.getString(key);
+                RenderMode mode = slot == CosmeticSlot.BACK
+                        ? parseBackVisibility(setting, path + ".slots." + key)
+                        : parseMode(setting, path + ".slots." + key);
+                if (slot == CosmeticSlot.PARACHUTE && mode != RenderMode.VIRTUAL && mode != RenderMode.HIDDEN)
+                    throw new IllegalArgumentException(path + ".slots.parachute 仅支持 VIRTUAL 或 HIDDEN");
+                slots.put(slot, mode);
             }
         }
 
@@ -125,6 +132,14 @@ public final class DisplayPolicyLoader {
             result.put(type, materials);
         }
         return result;
+    }
+
+    private RenderMode parseBackVisibility(String raw, String path) {
+        return switch (raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT)) {
+            case "true", "actual", "virtual", "fotiamodel" -> RenderMode.VIRTUAL;
+            case "false", "hidden" -> RenderMode.HIDDEN;
+            default -> throw new IllegalArgumentException(path + " 必须是 true 或 false");
+        };
     }
 
     private RenderMode parseMode(String raw, String path) {

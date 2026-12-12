@@ -34,7 +34,7 @@ final class WardrobeVision implements FotiaVisionPreviewItems {
     boolean open(Player p,String tab) {
         var v = new WardrobeGrid();
         if (tab.equals("weapons")) v.section=MenuView.WEAPONS;
-        if (tab.equals("sets") || tab.equals("effects") || tab.equals("legendary")) { detail(p,v,tab); return true; }
+        if (tab.equals("spawn") || tab.equals("sets") || tab.equals("effects") || tab.equals("legendary")) { detail(p,v,tab); return true; }
         initialFilter(v);
         views.put(p.getUniqueId(), v);
         if (display(p, v)) return true;
@@ -125,7 +125,7 @@ final class WardrobeVision implements FotiaVisionPreviewItems {
                 v.section = action.equals("apparel") ? MenuView.MAIN : MenuView.WEAPONS;
                 v.resetPage();
             }
-            case "sets", "effects", "legendary" -> { detail(p, v, action); return; }
+            case "sets", "effects", "legendary", "spawn" -> { detail(p, v, action); return; }
             default -> { return; }
         }
         display(p, v);
@@ -140,6 +140,7 @@ final class WardrobeVision implements FotiaVisionPreviewItems {
         if (action.equals("effects") && !menus.external().available()) { c.locales().send(p, "external-menu.unavailable"); return; }
         switch (action) {
             case "sets" -> menus.openFocused(p, CosmeticMenuData.initial(c, MenuView.MAIN).setOverviewState());
+            case "spawn" -> menus.openSpawn(p);
             case "effects" -> menus.open(p, CosmeticMenuData.initial(c, MenuView.EFFECTS));
             case "legendary" -> menus.openLegendary(p, "");
         }

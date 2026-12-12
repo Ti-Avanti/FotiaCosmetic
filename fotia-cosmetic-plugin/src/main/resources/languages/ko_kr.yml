@@ -55,6 +55,7 @@ category:
   back: <!i><gold>등 장식
   off_hand: <!i><gold>보조 손
   balloon: <!i><gold>풍선
+  parachute: "<!i><gold>낙하산"
   weapons: <!i><gold>무기 스킨
 weapon:
   sword: 검
@@ -137,6 +138,9 @@ skin-ownership:
   collection: "<!i><gray>보유 스킨: {owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>효과"
   kill: "<!i>처치 효과"
   teleport: "<!i>순간이동 효과"

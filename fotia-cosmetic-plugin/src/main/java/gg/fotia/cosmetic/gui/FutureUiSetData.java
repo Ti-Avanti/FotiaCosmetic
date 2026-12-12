@@ -10,8 +10,8 @@ import org.bukkit.entity.Player;
 final class FutureUiSetData {
     private FutureUiSetData() { }
     static List<Node> covers(ContentSnapshot c, Player p, PlayerCosmeticSnapshot profile,
-                             FutureUiCosmeticSession session, int size) {
-        return SetMenuData.covers(c, profile, session.state).stream().skip((long) session.state.page() * size)
+                             FutureUiCosmeticSession session, int size, CosmeticMenuData.Listing listing) {
+        return listing.covers().stream().skip((long) session.state.page() * size)
                 .limit(size).map(set -> {
                     var progress = SetMenuData.progress(c, profile, set.id());
                     var row = new LinkedHashMap<String, Object>();

@@ -53,6 +53,16 @@ public final class ViewerResolver {
         return result;
     }
 
+    public Set<UUID> trackedViewers(Player owner, ContentSnapshot content) {
+        Set<UUID> tracking = new HashSet<>();
+        tracking.add(owner.getUniqueId());
+        for (Player viewer : owner.getTrackedBy()) {
+            tracking.add(viewer.getUniqueId());
+        }
+        tracking.retainAll(resolve(owner, content).ids());
+        return tracking;
+    }
+
     public void clear() {
         cached.clear();
         cacheContent = null;

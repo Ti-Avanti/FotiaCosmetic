@@ -1,0 +1,11 @@
+{
+  "parent": "fotia:item/parachute/canopy",
+  "textures": {
+    "particle": "#cloth",
+    "cord": "minecraft:block/gray_concrete",
+    "rim": "minecraft:block/blue_concrete",
+    "cloth": "minecraft:block/light_blue_wool",
+    "accent": "minecraft:block/cyan_concrete",
+    "light": "minecraft:block/white_concrete"
+  }
+}

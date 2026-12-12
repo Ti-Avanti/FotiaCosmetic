@@ -27,12 +27,14 @@ final class FutureUiCosmeticData {
     }
     static String equipped(PlayerCosmeticSnapshot p, CosmeticTarget target) { return CosmeticMenuData.selected(p,target); }
     static boolean hidden(ContentSnapshot c, Player player, CosmeticTarget target) { return CosmeticMenuData.hidden(c,player,target); }
-    static void normalize(FutureUiCosmeticSession session, ContentSnapshot c, PlayerCosmeticSnapshot p) {
+    static CosmeticMenuData.Listing normalize(FutureUiCosmeticSession session, ContentSnapshot c, PlayerCosmeticSnapshot p) {
         session.state=MenuFilterController.normalize(c, CosmeticMenuData.normalize(c,session.state), c.filterMenu().futureUiPageSize());
         var options=options(c,session.state).profile(session.compact);
         session.categoryPage=CosmeticMenuData.page(session.categoryPage,CosmeticMenuData.categories(c,session.state.view()).size(),options.categoryPageSize());
-        session.state=session.state.withPage(CosmeticMenuData.page(session.state.page(),CosmeticMenuData.entryCount(c,p,session.state),options.presentation().pageSize(session.grid)))
+        var listing = CosmeticMenuData.listing(c, p, session.state);
+        session.state=session.state.withPage(CosmeticMenuData.page(session.state.page(),listing.count(),options.presentation().pageSize(session.grid)))
                 .withCategoryPage(session.categoryPage);
+        return listing;
     }
     static List<Node> categories(ContentSnapshot c, Player player, FutureUiCosmeticSession session, MenuAppearance appearance) {
         int size=options(c,session.state).profile(session.compact).categoryPageSize();
@@ -44,13 +46,13 @@ final class FutureUiCosmeticData {
         }).toList();
     }
     static List<Node> entries(ContentSnapshot c, Player player, PlayerCosmeticSnapshot p, FutureUiCosmeticSession session,
-                              Node options, MenuAppearance appearance) {
+                              Node options, MenuAppearance appearance, CosmeticMenuData.Listing listing) {
         int size=options(c,session.state).profile(session.compact).presentation().pageSize(session.grid);
-        if (session.state.setOverview()) return FutureUiSetData.covers(c, player, p, session, size);
+        if (session.state.setOverview()) return FutureUiSetData.covers(c, player, p, session, size, listing);
         if (session.state.legendaryOverview())
             return legendaryWeapons(c, player, p, session, appearance, options, size);
         String focused = FutureUiCosmeticSelection.focused(c, p, session).map(CosmeticDefinition::id).orElse("");
-        return owned(c,p,session.state).stream().skip((long)session.state.page()*size).limit(size).map(definition->{
+        return listing.items().stream().skip((long)session.state.page()*size).limit(size).map(definition->{
             boolean owned=SetMenuData.owned(p,definition.id());
             boolean selected=owned && definition.id().equals(equipped(p,definition.target()));
             var row=new LinkedHashMap<String,Object>();
@@ -85,10 +87,10 @@ final class FutureUiCosmeticData {
                     return Node.of(row);
                 }).toList();
     }
-    static Node page(ContentSnapshot c, Player player, PlayerCosmeticSnapshot p, FutureUiCosmeticSession session) {
+    static Node page(ContentSnapshot c, Player player, PlayerCosmeticSnapshot p, FutureUiCosmeticSession session, int count) {
         var values=new LinkedHashMap<String,Object>();
         values.putAll(FutureUiFilterData.page(c,player,session.state));
-        int count=CosmeticMenuData.entryCount(c,p,session.state),size=options(c,session.state).profile(session.compact).presentation().pageSize(session.grid);
+        int size=options(c,session.state).profile(session.compact).presentation().pageSize(session.grid);
         values.put("legendary-overview",session.state.legendaryOverview());
         values.put("sets",session.state.sets());values.put("set-overview",session.state.setOverview());values.put("set-detail",session.state.setDetail());
         values.put("set-name",session.state.setDetail() ? c.sets().find(session.state.set().id())

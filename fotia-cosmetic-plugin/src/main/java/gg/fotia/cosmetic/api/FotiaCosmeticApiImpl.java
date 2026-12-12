@@ -5,6 +5,7 @@ import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.CosmeticView;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
+import gg.fotia.cosmetic.api.model.SlotTarget;
 import gg.fotia.cosmetic.api.model.WeaponType;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import gg.fotia.cosmetic.profile.ProfileManager;
@@ -63,6 +64,25 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
     @Override public org.bukkit.inventory.ItemStack applyHeadAppearance(org.bukkit.inventory.ItemStack base, org.bukkit.inventory.ItemStack appearance, String appearanceKey) {
         if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("头部装备必须在主线程生成");
         return headItems.visual(base, appearance, appearanceKey);
+    }
+
+    @Override
+    public Optional<org.bukkit.inventory.ItemStack> createParachuteItem(org.bukkit.entity.Player owner) {
+        if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("降落伞必须在主线程生成");
+        var current = content.get();
+        var slot = CosmeticSlot.PARACHUTE;
+        if (current.displayPolicy().mode(current.settings().serverId(), owner.getWorld().getName(), slot)
+                == RenderMode.HIDDEN) return Optional.empty();
+        return profiles.onlineSnapshot(owner.getUniqueId()).flatMap(profile -> {
+            String id = profile.equippedCosmetics().get(slot);
+            if (id == null || !profile.ownedCosmetics().contains(id)
+                    || profile.expiresAt(id).filter(expiry -> !expiry.isAfter(Instant.now())).isPresent())
+                return Optional.empty();
+            return current.catalog().find(id)
+                    .filter(definition -> definition.target() instanceof SlotTarget target && target.slot() == slot)
+                    .flatMap(definition -> current.itemFactory().build(definition.visualItem(), owner))
+                    .filter(item -> !item.getType().isAir());
+        });
     }
 
     public void setWeaponApplicator(java.util.function.BiFunction<org.bukkit.entity.Player, org.bukkit.inventory.ItemStack, org.bukkit.inventory.ItemStack> applicator) {

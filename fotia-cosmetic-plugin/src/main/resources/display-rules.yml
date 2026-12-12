@@ -1,5 +1,7 @@
 # 解析优先级：当前世界 > 当前服务器 > global。
-# 身体部位可设置 ACTUAL、VIRTUAL、FOTIAMODEL 或 HIDDEN。
+# 背饰默认显示；用 true 或 false 控制可见性。所有背饰均使用原版盔甲架挂载。
+# 旧版背饰值 ACTUAL、VIRTUAL、FOTIAMODEL 对应 true，HIDDEN 对应 false。
+# 其余身体部位可设置 ACTUAL、VIRTUAL、FOTIAMODEL 或 HIDDEN。
 # FOTIAMODEL 使用 fotiamodel.yml 中的多部件模型映射；武器不使用此模式。
 # weapons 和 weapon-materials 设置普通武器皮肤；传奇武器使用发放时绑定的专属外观。
 global:
@@ -8,9 +10,11 @@ global:
     chest: VIRTUAL
     legs: VIRTUAL
     feet: VIRTUAL
-    back: VIRTUAL
+    back: true
     off_hand: VIRTUAL
     balloon: VIRTUAL
+    # 仅在大逃杀开伞时显示。HIDDEN 使用游戏服默认伞。
+    parachute: VIRTUAL
   weapons:
     sword: ACTUAL
     bow: ACTUAL
@@ -37,7 +41,7 @@ servers:
     worlds:
       example_disabled_world:
         slots:
-          back: HIDDEN
+          back: false
           balloon: HIDDEN
         weapons:
           sword: HIDDEN

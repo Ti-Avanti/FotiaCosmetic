@@ -9,11 +9,11 @@ final class MenuButtonStateResolver {
     record Context(MenuView view, boolean previous, boolean next,
                    boolean categoryPrevious, boolean categoryNext, boolean selectedCosmetic,
                    boolean effectsAvailable, boolean ownedOnly, boolean qualitySelected,
-                   boolean ownershipAvailable, boolean ownershipLocked) {
+                   boolean ownershipAvailable, boolean ownershipLocked, boolean spawnTab) {
         Context(MenuView view, boolean previous, boolean next, boolean categoryPrevious, boolean categoryNext,
                 boolean selectedCosmetic, boolean effectsAvailable, boolean ownedOnly, boolean qualitySelected) {
             this(view, previous, next, categoryPrevious, categoryNext, selectedCosmetic, effectsAvailable,
-                    ownedOnly, qualitySelected, view == MenuView.EFFECTS, false);
+                    ownedOnly, qualitySelected, view == MenuView.EFFECTS, false, false);
         }
         Context(MenuView view, boolean previous, boolean next, boolean categoryPrevious, boolean categoryNext, boolean selectedCosmetic) {
             this(view, previous, next, categoryPrevious, categoryNext, selectedCosmetic, false, false, false);
@@ -26,7 +26,9 @@ final class MenuButtonStateResolver {
             case MAIN_MENU -> tab(MenuView.MAIN, context);
             case WEAPON_MENU -> tab(MenuView.WEAPONS, context);
             case LEGENDARY_MENU -> tab(MenuView.LEGENDARY, context);
-            case EFFECTS_MENU -> context.effectsAvailable() ? tab(MenuView.EFFECTS, context) : control(false, null);
+            case SPAWN_MENU -> new State(context.spawnTab(), context.effectsAvailable(), new MenuAction.OpenSpawn());
+            case EFFECTS_MENU -> new State(context.view() == MenuView.EFFECTS && !context.spawnTab(),
+                    context.effectsAvailable(), new MenuAction.SelectSection(MenuView.EFFECTS));
             case OWNED_FILTER -> new State(context.ownedOnly(), context.ownershipAvailable() && (context.view() != MenuView.EFFECTS || !context.ownershipLocked()), new MenuAction.OwnedFilter());
             case QUALITY_FILTER -> new State(context.qualitySelected(), context.view() == MenuView.EFFECTS, new MenuAction.QualityFilter());
             case PREVIOUS -> control(context.previous(), new MenuAction.PreviousPage());

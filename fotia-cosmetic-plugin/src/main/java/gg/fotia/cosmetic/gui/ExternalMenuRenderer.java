@@ -17,13 +17,12 @@ final class ExternalMenuRenderer {
         items = new MenuItemFactory(content); appearance = new MenuAppearance(content, legendary);
         buttons = new MenuButtonRenderer(items); this.external = external;
     }
-    Inventory render(Player player, ContentSnapshot content, MenuState requested) {
-        var model = external.model(player, requested);
+    Inventory render(Player player, ContentSnapshot content, MenuState requested, ExternalMenuSupport.Model model) {
         var menu = content.menu(); var categorySlots = menu.external().categorySlots();
         int size = menu.contentSlots().size(), count = model.entries().size();
         int page = CosmeticMenuData.page(model.state().page(), count, size);
         int categorySize = categorySlots.size();
-        int categoryPage = CosmeticMenuData.page(model.state().weaponTypePage(), model.categories().size(), categorySize);
+        int categoryPage = CosmeticMenuData.page(requested.weaponTypePage(), model.categories().size(), categorySize);
         var state = model.state().withPage(page).withCategoryPage(categoryPage);
         var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
         holder.effects = new WardrobeEffects(state, model.entries(), size, menu.external().equippedGlow());
@@ -57,7 +56,7 @@ final class ExternalMenuRenderer {
                 MenuView.EFFECTS, page > 0, (page + 1) * size < count, categoryPage > 0,
                 (categoryPage + 1) * categorySize < model.categories().size(), !model.selected().isEmpty(),
                 external.available(), state.external().filter() != OwnershipFilter.ALL, !state.external().quality().isEmpty(),
-                true, model.ownershipLocked()), variables);
+                true, model.ownershipLocked(), menu.external().usesSpawnTab(state.selectedCategory())), variables);
         external.remember(player, state);
         return inventory;
     }

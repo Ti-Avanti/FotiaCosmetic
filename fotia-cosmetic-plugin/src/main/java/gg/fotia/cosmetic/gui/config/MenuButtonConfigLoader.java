@@ -16,8 +16,10 @@ final class MenuButtonConfigLoader {
 
     List<MenuButtonDefinition> load(ConfigurationSection root, MenuLayout layout, Map<String, Character> roles) {
         var definitions = new ArrayList<MenuButtonDefinition>();
+        boolean splitSpawnTab = ExternalMenuConfig.splitSpawnTab(root.getConfigurationSection("external-menu"));
         var symbols = new HashSet<>(roles.values());
         for (MenuButtonAction action : MenuButtonAction.values()) {
+            if (action == MenuButtonAction.SPAWN_MENU && !splitSpawnTab) continue;
             Character symbol = roles.get(action.key());
             if (symbol != null) definitions.add(button(root, layout, symbol, action, null));
         }
@@ -30,6 +32,7 @@ final class MenuButtonConfigLoader {
             if (!symbols.add(symbol)) throw new IllegalArgumentException(path + " 与 roles 中的字符冲突");
             ConfigurationSection override = section(buttons, key, true);
             MenuButtonAction action = MenuButtonAction.parse(override.getString("action"), path + ".action");
+            if (action == MenuButtonAction.SPAWN_MENU && !splitSpawnTab) continue;
             validate(override, action);
             definitions.add(button(root, layout, symbol, action, override));
         }

@@ -3,48 +3,55 @@ package gg.fotia.cosmetic.accessory;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
+import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPassengers;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
-import java.util.Arrays;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-final class VirtualPassengerAdapter {
-    private final ConcurrentHashMap<Integer, PassengerSnapshot> snapshots = new ConcurrentHashMap<>();
-    private final PacketListenerAbstract listener = new OutgoingPassengerListener();
+final class VirtualPassengerAdapter extends PacketListenerAbstract {
+    private final ConcurrentHashMap<Integer, ConcurrentHashMap<UUID, View>> vehicles = new ConcurrentHashMap<>();
     private PacketListenerCommon registration;
 
+    VirtualPassengerAdapter() {
+        super(PacketListenerPriority.HIGHEST);
+    }
+
     void start() {
-        if (registration == null) {
-            registration = PacketEvents.getAPI().getEventManager().registerListener(listener);
-        }
+        if (registration == null) registration = PacketEvents.getAPI().getEventManager().registerListener(this);
     }
 
-    void publish(int vehicleId, int passengerId, Set<UUID> viewers) {
-        if (viewers.isEmpty()) {
-            snapshots.remove(vehicleId);
-            return;
-        }
-        snapshots.put(vehicleId, new PassengerSnapshot(passengerId, Set.copyOf(viewers)));
+    View watch(int vehicle, UUID viewer, int standId, boolean intercept) {
+        var view = new View(standId, intercept);
+        vehicles.computeIfAbsent(vehicle, ignored -> new ConcurrentHashMap<>()).put(viewer, view);
+        return view;
     }
 
-    void synchronize(Player viewer, Player vehicle) {
-        int[] serverPassengers = vehicle.getPassengers().stream()
-                .mapToInt(Entity::getEntityId)
-                .toArray();
-        PassengerSnapshot snapshot = snapshots.get(vehicle.getEntityId());
-        int[] visiblePassengers = snapshot != null && snapshot.viewers().contains(viewer.getUniqueId())
-                ? mergePassengers(serverPassengers, snapshot.passengerId())
-                : serverPassengers;
-        PacketEvents.getAPI().getPlayerManager().sendPacket(
-                viewer,
-                new WrapperPlayServerSetPassengers(vehicle.getEntityId(), visiblePassengers)
-        );
+    void forget(int vehicle, UUID viewer, View view) {
+        vehicles.computeIfPresent(vehicle, (ignored, views) -> {
+            views.remove(viewer, view);
+            return views.isEmpty() ? null : views;
+        });
+    }
+
+    @Override
+    public void onPacketSend(PacketSendEvent event) {
+        if (event.isCancelled() || event.getPacketType() != PacketType.Play.Server.SET_PASSENGERS || vehicles.isEmpty()) return;
+        var packet = new WrapperPlayServerSetPassengers(event);
+        var views = vehicles.get(packet.getEntityId());
+        UUID id = event.getUser().getUUID();
+        View view = views == null || id == null ? null : views.get(id);
+        if (view == null) return;
+        int[] original = packet.getPassengers();
+        int[] rewritten = view.observe(original);
+        if (rewritten != original) {
+            packet.setPassengers(rewritten);
+            event.markForReEncode(true);
+        }
     }
 
     void close() {
@@ -52,41 +59,40 @@ final class VirtualPassengerAdapter {
             PacketEvents.getAPI().getEventManager().unregisterListener(registration);
             registration = null;
         }
-        snapshots.clear();
+        vehicles.clear();
     }
 
-    static int[] mergePassengers(int[] passengers, int virtualPassenger) {
-        for (int passenger : passengers) {
-            if (passenger == virtualPassenger) {
-                return passengers.clone();
-            }
+    static final class View {
+        private final int standId;
+        private final boolean intercept;
+        private volatile boolean ready;
+        private volatile int[] lastExternal;
+        boolean hadChildren;
+
+        View(int standId, boolean intercept) {
+            this.standId = standId;
+            this.intercept = intercept;
         }
-        int[] merged = Arrays.copyOf(passengers, passengers.length + 1);
-        merged[passengers.length] = virtualPassenger;
-        return merged;
-    }
 
-    private final class OutgoingPassengerListener extends PacketListenerAbstract {
-        @Override
-        public void onPacketSend(PacketSendEvent event) {
-            if (event.getPacketType() != PacketType.Play.Server.SET_PASSENGERS) {
-                return;
-            }
-            WrapperPlayServerSetPassengers wrapper = new WrapperPlayServerSetPassengers(event);
-            PassengerSnapshot snapshot = snapshots.get(wrapper.getEntityId());
-            UUID viewerId = event.getUser().getUUID();
-            if (snapshot == null || viewerId == null || !snapshot.viewers().contains(viewerId)) {
-                return;
-            }
-            int[] current = wrapper.getPassengers();
-            int[] rewritten = mergePassengers(current, snapshot.passengerId());
-            if (!Arrays.equals(current, rewritten)) {
-                wrapper.setPassengers(rewritten);
-                event.markForReEncode(true);
-            }
+        void spawned() {
+            ready = true;
         }
-    }
 
-    private record PassengerSnapshot(int passengerId, Set<UUID> viewers) {
+        int[] passengers(Player vehicle) {
+            int[] last = lastExternal;
+            return last != null ? last : vehicle.getPassengers().stream().mapToInt(Entity::getEntityId).toArray();
+        }
+
+        int[] observe(int[] original) {
+            for (int id : original) {
+                if (id == standId) return original;
+            }
+            lastExternal = original.clone();
+            if (!intercept || !ready) return original;
+            int[] result = new int[original.length + 1];
+            result[0] = standId;
+            System.arraycopy(original, 0, result, 1, original.length);
+            return result;
+        }
     }
 }

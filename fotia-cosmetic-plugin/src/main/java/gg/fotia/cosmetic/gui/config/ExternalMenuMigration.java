@@ -17,6 +17,10 @@ public final class ExternalMenuMigration {
             var defaults = bundled(plugin, "menus/main.yml");
             boolean newlyAdded = !yaml.contains("external-menu");
             boolean changed = false;
+            var categories = yaml.getConfigurationSection("categories");
+            if (categories != null && !categories.contains("parachute") && categories.getKeys(false).stream()
+                    .noneMatch(id -> "slot:parachute".equalsIgnoreCase(categories.getString(id + ".target"))))
+                changed |= copyMissing(defaults, yaml, "categories.parachute");
             for (String section : List.of("external-menu", "effects-menu", "controls.owned-filter", "controls.quality-filter", "controls.effects-unequip"))
                 if (!yaml.contains(section)) changed |= copyMissing(defaults, yaml, section);
             var rows = new ArrayList<>(yaml.getStringList("layout"));
@@ -43,7 +47,16 @@ public final class ExternalMenuMigration {
                 rows.set(0, "MMWW.GG" + effects + effects);
                 rows.set(5, "PB" + yaml.getString("roles.owned-filter") + yaml.getString("roles.quality-filter") + "U...N");
             }
+            for (String section : List.of("spawn-menu", "external-menu.categories.spawn_skin", "external-menu.categories.spawn_effect"))
+                if (!yaml.contains(section)) changed |= copyMissing(defaults, yaml, section);
+            String split = "external-menu.split-spawn-tab";
+            if (!yaml.contains(split)) {
+                yaml.set(split, defaults.getBoolean(split, false));
+                yaml.setComments(split, defaults.getComments(split));
+                changed = true;
+            }
             if (!rows.equals(yaml.getStringList("layout"))) { yaml.set("layout", rows); changed = true; }
+            changed |= ensureSpawnTab(yaml);
             if (changed) {
                 var backup = path.resolveSibling("main.yml.before-effects.bak");
                 if (!Files.exists(backup)) Files.copy(path, backup);
@@ -54,6 +67,10 @@ public final class ExternalMenuMigration {
                     var language = new YamlConfiguration(); language.load(file.toFile());
                     var source = bundled(plugin, "languages/" + file.getFileName());
                     boolean languageChanged = copyMissing(source, language, "external-menu") | copyMissing(source, language, "ownership-filter");
+                    if (!language.contains("category.parachute")) {
+                        language.set("category.parachute", source.getString("category.parachute", "<!i><gold>Parachutes"));
+                        languageChanged = true;
+                    }
                     if (!language.contains("command.cosmetic-unavailable") && source.contains("command.cosmetic-unavailable")) {
                         language.set("command.cosmetic-unavailable", source.get("command.cosmetic-unavailable")); languageChanged = true;
                     }
@@ -62,6 +79,38 @@ public final class ExternalMenuMigration {
             }
         } catch (Exception error) { throw new IllegalStateException("统一特效菜单配置升级失败", error); }
     }
+    // 启动迁移和热重载共用。合并时保留原布局，切回独立入口仍可复用管理员设置的位置。
+    static boolean ensureSpawnTab(YamlConfiguration yaml) {
+        if (!ExternalMenuConfig.splitSpawnTab(yaml.getConfigurationSection("external-menu"))) return false;
+        var rows = new ArrayList<>(yaml.getStringList("layout"));
+        String layout = String.join("", rows);
+        String marker = yaml.getString("roles.spawn-menu", "");
+        if (!marker.isEmpty() && layout.contains(marker)) return false;
+        var buttons = yaml.getConfigurationSection("buttons");
+        if (buttons != null) for (String key : buttons.getKeys(false)) {
+            if (layout.contains(key) && "spawn-menu".equalsIgnoreCase(buttons.getString(key + ".action", "").trim()))
+                return false;
+        }
+        if (marker.isEmpty()) {
+            var roles = Objects.requireNonNull(yaml.getConfigurationSection("roles"), "roles 缺失");
+            Set<String> used = new HashSet<>();
+            roles.getValues(false).values().forEach(value -> used.add(String.valueOf(value)));
+            if (buttons != null) used.addAll(buttons.getKeys(false));
+            for (char ch : "Zabcdefghijklmnopqrstuvwxyz0123456789".toCharArray()) {
+                String candidate = String.valueOf(ch);
+                if (!used.contains(candidate) && !layout.contains(candidate)) { marker = candidate; break; }
+            }
+        }
+        if (marker.length() != 1 || !place(rows, yaml, marker, true)) {
+            java.util.logging.Logger.getLogger(ExternalMenuMigration.class.getName()).warning(
+                    "独立出生点入口没有可用位置，请在 layout 中配置 spawn-menu 或关闭 external-menu.split-spawn-tab");
+            return false;
+        }
+        yaml.set("roles.spawn-menu", marker);
+        yaml.set("layout", rows);
+        return true;
+    }
+
     private static boolean place(List<String> rows, YamlConfiguration yaml, String symbol, boolean tab) {
         char empty = yaml.getString("roles.empty", ".").charAt(0);
         if (tab && !rows.isEmpty()) {

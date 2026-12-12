@@ -8,8 +8,13 @@ import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.world.Location;
+import com.github.retrooper.packetevents.util.Vector3f;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityHeadLook;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
@@ -30,6 +35,25 @@ class VirtualAccessorySpawnPacketsTest {
     }
 
     @AfterAll static void restoreCodec() { PacketEvents.setAPI(previous); }
+
+    @Test void cloudMountedHelmetUsesTheLocalTorsoAngleWhileTheStandStaysLevel() {
+        var back = new BackpackPosePackets(42, true);
+        var pose = new BackpackPose(0, 64, 0, 93F, 80F, (byte) 82);
+        var packets = new ArrayList<PacketWrapper<?>>();
+        back.updatePose(packets, pose, true, true, true);
+        var teleport = assertInstanceOf(WrapperPlayServerEntityTeleport.class, packets.getFirst());
+        assertEquals(0F, teleport.getYaw());
+        assertEquals(0F, teleport.getPitch());
+        var metadata = assertInstanceOf(WrapperPlayServerEntityMetadata.class, packets.getLast()).getEntityMetadata().getFirst();
+        assertEquals(16, metadata.getIndex());
+        assertEquals(new Vector3f(0F, 80F, 0F), metadata.getValue());
+        packets.clear();
+        back.updatePose(packets, pose, true, false, true);
+        assertTrue(packets.isEmpty());
+        back.updatePose(packets, pose, false, false, true);
+        assertEquals(1, packets.size());
+        assertEquals(115.3125F, assertInstanceOf(WrapperPlayServerEntityHeadLook.class, packets.getFirst()).getHeadYaw());
+    }
 
     @Test void armorStandIsNotAnAttackTargetFromItsFirstSpawn() {
         var data = metadataFor(EntityTypes.ARMOR_STAND);

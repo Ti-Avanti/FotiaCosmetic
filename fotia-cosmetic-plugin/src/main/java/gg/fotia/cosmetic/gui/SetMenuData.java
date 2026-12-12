@@ -49,9 +49,13 @@ final class SetMenuData {
     static List<CosmeticSetDefinition> covers(ContentSnapshot c, PlayerCosmeticSnapshot p, MenuState state) {
         if (!enabled(c) || c.sets() == null) return List.of();
         var filter = CosmeticMenuData.showUnowned(c, state) ? state.ownership() : OwnershipFilter.OWNED;
-        return c.sets().definitions().stream().filter(d -> !members(c, d.id()).isEmpty())
-                .filter(d -> filter.matches(members(c, d.id()).stream().anyMatch(m -> owned(p, m.id()))))
+        return c.sets().definitions().stream()
                 .filter(d -> MenuRarity.matches(state, d.rarity()))
+                .filter(d -> {
+                    var members = members(c, d.id());
+                    return !members.isEmpty() && (filter == OwnershipFilter.ALL
+                            || filter.matches(members.stream().anyMatch(m -> owned(p, m.id()))));
+                })
                 .sorted(Comparator.comparingInt((CosmeticSetDefinition d) -> MenuRarity.catalog(c).rank(d.rarity()))
                         .thenComparingInt(CosmeticSetDefinition::sortOrder).thenComparing(CosmeticSetDefinition::id)).toList();
     }

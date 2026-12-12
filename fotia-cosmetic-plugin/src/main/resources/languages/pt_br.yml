@@ -54,6 +54,7 @@ category:
   back: <!i><gold>Costas
   off_hand: <!i><gold>Mão secundária
   balloon: <!i><gold>Balões
+  parachute: "<!i><gold>Paraquedas"
   weapons: <!i><gold>Skins de arma
 weapon:
   sword: Espada
@@ -136,6 +137,9 @@ skin-ownership:
   collection: "<!i><gray>Aparências adquiridas: {owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>Efeitos"
   kill: "<!i>Eliminação"
   teleport: "<!i>Teleporte"

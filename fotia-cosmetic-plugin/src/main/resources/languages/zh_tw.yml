@@ -53,6 +53,7 @@ category:
   back: <!i><gold>背飾
   off_hand: <!i><gold>副手
   balloon: <!i><gold>氣球
+  parachute: "<!i><gold>降落傘"
   weapons: <!i><gold>武器皮膚
 weapon:
   sword: 劍
@@ -135,6 +136,9 @@ skin-ownership:
   collection: "<!i><gray>已擁有 {owned}/{total} 款皮膚"
 
 external-menu:
+  spawn-title: "<!i>出生点特效"
+  spawn-skin: "<!i>底座时装"
+  spawn-effect: "<!i>出生特效"
   title: "<!i>特效"
   kill: "<!i>擊殺特效"
   teleport: "<!i>傳送特效"

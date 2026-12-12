@@ -67,6 +67,13 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
         return value != null && value.owner().isEnabled() ? value : null;
     }
 
+    boolean supports(MenuState state, String category) {
+        var active = registration();
+        if (active == null || !content.get().menu().external().sameTab(category, state.external().category())) return false;
+        return CosmeticMenuData.categories(content.get(), MenuView.EFFECTS).stream().anyMatch(value -> value.id().equals(category))
+            && active.provider().categories().contains(category);
+    }
+
     Model model(Player player, MenuState requested) {
         var config = content.get().menu().external();
         var registration = registration();
@@ -76,12 +83,12 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
         if (registration != null) try {
             var supported = registration.provider().categories();
             categories = CosmeticMenuData.categories(content.get(), MenuView.EFFECTS).stream()
-                    .filter(category -> supported.contains(category.id())).toList();
+                    .filter(category -> supported.contains(category.id()) && config.sameTab(category.id(), requested.external().category())).toList();
             String selected = state.external().category();
             if (!categories.isEmpty() && categories.stream().noneMatch(category -> category.id().equals(selected))) {
                 state = state.withExternal(new ExternalMenuState(categories.getFirst().id(), config.defaultOwnedOnly(), "")).withPage(0);
             }
-            if (!categories.isEmpty()) snapshot = Objects.requireNonNull(registration.provider().snapshot(player, state.external().category()));
+            if (!categories.isEmpty()) snapshot = Objects.requireNonNull(registration.provider().menuSnapshot(player, state.external().category()));
             failed.remove(config.provider());
         } catch (RuntimeException | LinkageError error) {
             if (failed.add(config.provider())) plugin.getLogger().log(java.util.logging.Level.WARNING, "外部菜单读取失败: " + config.provider(), error);

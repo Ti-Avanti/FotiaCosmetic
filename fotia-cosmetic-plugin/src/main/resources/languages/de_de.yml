@@ -54,6 +54,7 @@ category:
   back: <!i><gold>Rücken
   off_hand: <!i><gold>Nebenhand
   balloon: <!i><gold>Ballons
+  parachute: "<!i><gold>Fallschirme"
   weapons: <!i><gold>Waffenskins
 weapon:
   sword: Schwert
@@ -136,6 +137,9 @@ skin-ownership:
   collection: "<!i><gray>Skins im Besitz: {owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>Effekte"
   kill: "<!i>Abschuss"
   teleport: "<!i>Teleportation"

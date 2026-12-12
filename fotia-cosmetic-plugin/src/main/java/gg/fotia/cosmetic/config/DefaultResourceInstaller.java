@@ -15,6 +15,7 @@ public final class DefaultResourceInstaller {
             "previews/wardrobe-stage.png",
             "default-cosmetics.yml",
             "cosmetics/default.yml",
+            "cosmetics/parachutes.yml",
             "menus/main.yml",
             "menus/weapons.yml",
             "menus/legendary.yml",

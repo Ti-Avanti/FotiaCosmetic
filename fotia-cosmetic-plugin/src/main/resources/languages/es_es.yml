@@ -54,6 +54,7 @@ category:
   back: <!i><gold>Espalda
   off_hand: <!i><gold>Mano secundaria
   balloon: <!i><gold>Globos
+  parachute: "<!i><gold>Paracaídas"
   weapons: <!i><gold>Aspectos de arma
 weapon:
   sword: Espada
@@ -136,6 +137,9 @@ skin-ownership:
   collection: "<!i><gray>Aspectos obtenidos: {owned}/{total}"
 
 external-menu:
+  spawn-title: "<!i>Spawn cosmetics"
+  spawn-skin: "<!i>Platform skins"
+  spawn-effect: "<!i>Spawn effects"
   title: "<!i>Efectos"
   kill: "<!i>Eliminación"
   teleport: "<!i>Teletransporte"

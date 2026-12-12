@@ -1,8 +1,10 @@
 package gg.fotia.cosmetic.gui;
 
 import gg.fotia.vision.api.FotiaVisionMenus;
+import gg.fotia.cosmetic.gui.config.ExternalMenuConfig;
 import gg.fotia.cosmetic.api.model.CosmeticOperationResult;
 import gg.fotia.cosmetic.api.model.CosmeticTarget;
+import gg.fotia.cosmetic.api.model.CosmeticSlot;
 import gg.fotia.cosmetic.api.model.OperationStatus;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.api.model.RenderMode;
@@ -10,6 +12,7 @@ import gg.fotia.cosmetic.api.model.SlotTarget;
 import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.locale.CosmeticFeedback;
 import gg.fotia.cosmetic.profile.ProfileManager;
 import gg.fotia.cosmetic.profile.ProfileMutationService;
 import org.bukkit.Bukkit;
@@ -79,11 +82,17 @@ public final class CosmeticMenuService implements AutoCloseable {
         MenuState initial = CosmeticMenuData.initial(content.get(), MenuView.EFFECTS);
         var previous = history.getOrDefault(player.getUniqueId(), new java.util.EnumMap<>(MenuView.class)).getOrDefault(MenuView.EFFECTS, initial);
         String requestedCategory = category == null ? "" : category;
-        MenuState state = requestedCategory.isBlank() ? previous : external.select(player, previous, requestedCategory);
+        MenuState state = requestedCategory.isBlank()
+                ? (content.get().menu().external().usesSpawnTab(previous.external().category()) ? initial : previous)
+                : external.select(player, previous, requestedCategory);
         open(player, state, true, requestedCategory);
         return true;
     }
 
+    void openSpawn(Player player){
+        var initial=CosmeticMenuData.initial(content.get(),MenuView.EFFECTS);
+        openFocused(player, external.select(player, initial, "spawn_skin"));
+    }
     public void openLegendary(Player player, String itemId) {
         var snapshot = content.get();
         if ((itemId == null || itemId.isBlank()) && plugin.getServer().getPluginManager().isPluginEnabled("FotiaVision")) {
@@ -107,6 +116,8 @@ public final class CosmeticMenuService implements AutoCloseable {
         remembered.put(current.view(), current);
         MenuState next = remembered.getOrDefault(view, current.withSection(view)
                 .withOwnership(CosmeticMenuData.defaultOwnership(content.get(), view)).withFilters(MenuFilterState.empty()));
+        if (view == MenuView.EFFECTS && content.get().menu().external().usesSpawnTab(next.external().category()))
+            next=CosmeticMenuData.initial(content.get(),MenuView.EFFECTS);
         open(player, view == MenuView.LEGENDARY ? next.legendaryOverviewState() : next);
     }
 
@@ -126,6 +137,7 @@ public final class CosmeticMenuService implements AutoCloseable {
             case "sets" -> openFocused(player,CosmeticMenuData.initial(content.get(),MenuView.MAIN).setOverviewState());
             case "weapons" -> open(player,CosmeticMenuData.initial(content.get(),MenuView.WEAPONS));
             case "legendary" -> openLegendary(player,"");
+            case "spawn" -> openSpawn(player);
             case "effects" -> open(player,CosmeticMenuData.initial(content.get(),MenuView.EFFECTS));
             default -> open(player,CosmeticMenuData.initial(content.get(),MenuView.MAIN));
         }
@@ -169,9 +181,10 @@ public final class CosmeticMenuService implements AutoCloseable {
         }
 
         ContentSnapshot snapshot = content.get();
-        MenuState state = externalView ? external.model(player, requestedState).state() : CosmeticMenuData.normalize(snapshot, requestedState);
+        var externalModel = externalView ? external.model(player, requestedState) : null;
+        MenuState state = externalView ? externalModel.state() : CosmeticMenuData.normalize(snapshot, requestedState);
         if (focusCategory) {
-            var categories = externalView ? external.model(player, state).categories() : CosmeticMenuData.categories(snapshot, state.view());
+            var categories = externalView ? externalModel.categories() : CosmeticMenuData.categories(snapshot, state.view());
             int index = 0;
             for (int i = 0; i < categories.size(); i++) {
                 if (categories.get(i).id().equals(state.selectedCategory())) { index = i; break; }
@@ -180,14 +193,16 @@ public final class CosmeticMenuService implements AutoCloseable {
                     : snapshot.menu().navigation().categorySlots().size();
             state = state.withCategoryPage(index / categoryPageSize);
         }
-        if (externalRequest != null && external.presentMenu(player, externalRequest)) return;
-        if (player.getServer().getPluginManager().isPluginEnabled("FotiaVision")
+        boolean spawnCategory = externalView && ExternalMenuConfig.spawnCategory(state.external().category());
+        if (!spawnCategory && externalRequest != null && external.presentMenu(player, externalRequest)) return;
+        if (!spawnCategory && player.getServer().getPluginManager().isPluginEnabled("FotiaVision")
                 && FotiaVisionMenus.tryOpen(plugin, player, state.view().name().toLowerCase(java.util.Locale.ROOT), Integer.toString(state.page()), java.util.Objects.toString(state.selectedCategory(), ""), java.util.Objects.toString(state.legendaryId(), ""))) return;
         history.computeIfAbsent(player.getUniqueId(), ignored -> new java.util.EnumMap<>(MenuView.class)).put(state.view(), state.closeFilters().discardTrimDraft());
         external.remember(player, state);
         if (!plugin.getServer().getPluginManager().isPluginEnabled("FotiaVision") && openFutureUi(player, snapshot, state, focusCategory)) return;
         if (futureUi != null) futureUi.close(player);
-        Inventory inventory = renderer.render(player, snapshot, state, profile.orElse(null));
+        Inventory inventory = externalView ? renderer.renderEffects(player, snapshot, state, externalModel)
+                : renderer.render(player, snapshot, state, profile.orElse(null));
         showInventory(player, inventory);
     }
 
@@ -274,13 +289,15 @@ public final class CosmeticMenuService implements AutoCloseable {
         MenuState state = holder.state();
         if (!player.hasPermission("fotiacosmetic.use")) { content.get().locales().send(player, "general.no-permission"); return; }
         if (state.filtering()) return;
+        if(action instanceof MenuAction.OpenSpawn){openSpawn(player);return;}
         if (action instanceof MenuAction.Trim trim) {
             handleTrim(player, state, trim);
         } else if (action instanceof MenuAction.SelectExternalCategory category) {
-            if (external.model(player, state).categories().stream().anyMatch(value -> value.id().equals(category.id())))
-                open(player, external.select(player, state, category.id()));
+            if (external.supports(state, category.id()))
+                openFocused(player, external.select(player, state, category.id()));
         } else if (action instanceof MenuAction.SelectExternal selected) {
             var operation = content.get().menu().external().clickActions().get(click);
+            if(ExternalMenuConfig.spawnCategory(state.external().category()) && operation==gg.fotia.cosmetic.api.menu.ExternalMenuAction.PREVIEW)return;
             if (operation != null) externalAction(player, holder, selected.id(), operation);
         } else if (action instanceof MenuAction.OwnedFilter || action instanceof MenuAction.QualityFilter) {
             if (state.view() == MenuView.EFFECTS) open(player, external.filter(player, state, action instanceof MenuAction.QualityFilter));
@@ -442,6 +459,12 @@ public final class CosmeticMenuService implements AutoCloseable {
 
     void sendResult(Player player, CosmeticOperationResult result, boolean equipping, MenuState state) {
         CosmeticTarget target = state.target(content.get());
+        if (target instanceof SlotTarget slot && slot.slot() == CosmeticSlot.PARACHUTE
+                && (result.successful() || result.status() == OperationStatus.ALREADY_SELECTED)) {
+            if (equipping) CosmeticFeedback.named(content.get(), player, "feedback.equipped", result.cosmeticId());
+            else CosmeticFeedback.clearParachute(content.get(), player);
+            return;
+        }
         String targetKey = state.trimming() ? state.set().trim().slot().name().toLowerCase(java.util.Locale.ROOT)
                 : target == null ? state.selectedCategory() : target.key();
         switch (result.status()) {

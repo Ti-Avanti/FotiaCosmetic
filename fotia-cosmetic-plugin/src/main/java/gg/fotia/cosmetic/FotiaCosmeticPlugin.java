@@ -42,7 +42,7 @@ import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.command.PluginCommand;
 
-import java.util.Map;
+import gg.fotia.cosmetic.locale.CosmeticFeedback;
 import java.util.concurrent.TimeUnit;
 
 public final class FotiaCosmeticPlugin extends JavaPlugin {
@@ -101,11 +101,7 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                                 if (result.successful()) {
                                     org.bukkit.entity.Player player = Bukkit.getPlayer(playerId);
                                     if (player != null) {
-                                        content.locales().send(
-                                                player,
-                                                "feedback.expired",
-                                                Map.of("cosmetic", cosmeticId)
-                                        );
+                                        CosmeticFeedback.named(content, player, "feedback.expired", cosmeticId);
                                     }
                                 }
                             })
