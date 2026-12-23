@@ -5,6 +5,8 @@ fallback-skin: ''
 # 衣橱大预览的像素舞台背景；相对于 previews，留空可关闭。缩略图不使用背景。
 stage-background: wardrobe-stage.png
 # 每项对应一个真实时装 ID，支持 Blockbench 立方体模型或平面物品纹理。
+# 进阶外观另用“时装 ID/advanced”配置，例如 your_hat/advanced。缺失时不会套用普通版预览。
+# FutureUI 条目数据源也可在 advanced-icons 下按原时装 ID 指定进阶版图标。
 # file 与 texture 二选一；所有路径限制在 previews 目录内。
 # 示例（取消注释前先放置你自己的模型和纹理）：
 # models:

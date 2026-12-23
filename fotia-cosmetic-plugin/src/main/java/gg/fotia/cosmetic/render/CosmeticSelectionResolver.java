@@ -20,7 +20,9 @@ public final class CosmeticSelectionResolver {
             ContentSnapshot content
     ) {
         return selected(profile, slot, content)
-                .or(() -> content.defaultCosmetics().find(slot));
+                .or(() -> content.defaultCosmetics().find(slot)
+                        .filter(d -> !profile.upgradedCosmetics().contains(d.id()) || profile.ownedCosmetics().contains(d.id()))
+                        .map(d -> CosmeticDefinition.appearance(d, profile)));
     }
 
     public static String followingSelection(
@@ -39,6 +41,7 @@ public final class CosmeticSelectionResolver {
             PlayerCosmeticSnapshot profile, CosmeticSlot slot, ContentSnapshot content
     ) {
         return content.catalog().find(profile.equippedCosmetics().get(slot))
+                .map(d -> CosmeticDefinition.appearance(d, profile))
                 .filter(definition -> definition.target() instanceof SlotTarget target && target.slot() == slot);
     }
 }

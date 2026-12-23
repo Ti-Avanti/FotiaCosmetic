@@ -45,12 +45,12 @@ final class CosmeticMenuData {
         MenuState state = requested == null ? initial(c, MenuView.MAIN) : requested;
         if (state.trimming()) {
             var trim = state.set().trim();
-            if (!c.armorTrims().enabled()) state = state.setOverviewState();
+            if (c.armorTrims() == null || !c.armorTrims().enabled()) state = state.parentSetState();
             else if (trim.colors() && c.armorTrims().pattern(trim.pattern()) == null)
                 state = state.withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage());
         }
-        if (state.setDetail() && (!SetMenuData.enabled(c) || c.sets().find(state.set().id()).isEmpty()))
-            state = state.setOverviewState();
+        // 配置重载后，只保留仍然有效的上级路径，避免把已移动的套装当作原菜单的子项。
+        while (state.insideSet() && !SetMenuData.validPath(c, state)) state = state.parentSetState();
         var categories = categories(c, state.view());
         String selected = state.selectedCategory();
         if (state.view() == MenuView.LEGENDARY) {
@@ -59,8 +59,10 @@ final class CosmeticMenuData {
         } else if (!categories.isEmpty() && categories.stream().noneMatch(v -> v.id().equals(selected))) {
             state = select(state, categories.getFirst().id());
         }
-        if (state.view() != MenuView.EFFECTS && !showUnowned(c, state) && state.ownership() != OwnershipFilter.OWNED)
-            state = state.withOwnership(OwnershipFilter.OWNED);
+        if (state.view() != MenuView.EFFECTS) {
+            var allowed = MenuFilterController.ownership(c, state, state.ownership());
+            if (state.ownership() != allowed) state = state.withOwnership(allowed);
+        }
         return MenuFilterController.normalize(c, state, 1);
     }
 
@@ -78,9 +80,10 @@ final class CosmeticMenuData {
         if (state.sets()) return state.setOverview() ? List.of() : SetMenuData.entries(c, profile, state);
         CosmeticTarget target = state.target(c);
         if (target == null) return List.of();
-        OwnershipFilter filter = showUnowned(c, state) ? state.ownership() : OwnershipFilter.OWNED;
+        OwnershipFilter filter = MenuFilterController.ownership(c, state, state.ownership());
         return c.catalog().forTarget(target).stream().filter(CosmeticDefinition::obtainable)
-                .filter(v -> filter.matches(SetMenuData.owned(profile, v.id())))
+                .map(d -> CosmeticDefinition.appearance(d, profile)).filter(java.util.Objects::nonNull)
+                .filter(v -> filter.matches(profile, v.id()))
                 .filter(v -> MenuRarity.matches(state, v.rarity())).sorted(MenuRarity.order(c)).toList();
     }
 

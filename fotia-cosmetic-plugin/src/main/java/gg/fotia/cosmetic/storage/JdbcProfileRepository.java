@@ -90,9 +90,16 @@ public final class JdbcProfileRepository implements ProfileRepository {
 
     @Override
     public CompletableFuture<Void> save(ProfileData profile) {
+        return saveChanges(null, profile);
+    }
+
+    @Override
+    public CompletableFuture<Void> saveChanges(ProfileData before, ProfileData profile) {
         Objects.requireNonNull(profile, "profile");
+        if (before != null && (!before.playerId().equals(profile.playerId()) || before.revision() != profile.revision()))
+            throw new IllegalArgumentException("玩家或资料版本不匹配");
         return playerOperations.submit(profile.playerId(), () -> afterInitialization(() -> {
-                saveBlocking(profile);
+                saveBlocking(profile, before);
                 return null;
             })
         );
@@ -161,12 +168,14 @@ public final class JdbcProfileRepository implements ProfileRepository {
         Map<String, Long> external = new HashMap<>();
         long revision;
         gg.fotia.cosmetic.api.model.ArmorTrimProfile armorTrims;
+        Map<String, Long> upgrades;
 
         try (Connection connection = requireDataSource().getConnection()) {
             versions.ensurePlayer(connection, playerId);
             connection.setAutoCommit(false);
             revision = versions.read(connection, playerId);
             armorTrims = new ArmorTrimStore(tables).load(connection, uuid);
+            upgrades = new UpgradeStore(tables).load(connection, uuid);
             external.putAll(levelRewards.active(connection, playerId));
             try (PreparedStatement statement = connection.prepareStatement(
                     "SELECT cosmetic_id, expires_at FROM " + tables.name("owned_cosmetics") + " WHERE player_uuid = ?"
@@ -203,10 +212,10 @@ public final class JdbcProfileRepository implements ProfileRepository {
         } catch (SQLException exception) {
             throw databaseFailure("读取玩家资料", exception);
         }
-        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external, revision, armorTrims);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weapons, itemWeapons, external, revision, armorTrims, upgrades);
     }
 
-    private void saveBlocking(ProfileData profile) {
+    private void saveBlocking(ProfileData profile, ProfileData before) {
         String uuid = profile.playerId().toString();
         try (Connection connection = requireDataSource().getConnection()) {
             versions.ensurePlayer(connection, profile.playerId());
@@ -216,6 +225,9 @@ public final class JdbcProfileRepository implements ProfileRepository {
                 versions.advance(connection, profile.playerId(), profile.revision());
                 deltaWriter.write(connection, profile);
                 new ArmorTrimStore(tables).save(connection, uuid, profile.armorTrims());
+                if (!profile.upgrades().isEmpty() && (before == null || !before.upgrades().equals(profile.upgrades()))) {
+                    new UpgradeStore(tables).append(connection, uuid, before, profile.upgrades());
+                }
                 connection.commit();
             } catch (SQLException | RuntimeException exception) {
                 rollback(connection, exception);

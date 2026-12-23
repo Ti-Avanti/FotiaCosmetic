@@ -1,0 +1,34 @@
+# 玩家菜单示例：套装与纹理 → 神话系列 → 龙族系列 → 炎龙套装 → 选择部件。
+# 示例默认关闭。使用时将参与展示的套装设为 enabled: true，members 填本服已启用的时装 ID。
+# 如需直接体验示例，请同时在 cosmetics/default.yml 中启用下方引用的四件示例时装。
+# 允许一至三级套装共存。只需两级时可直接从神话系列引用炎龙套装。
+# children 按顺序引用 sets 目录中其他套装的 ID，允许跨文件。被引用的套装不再单独显示在首页。
+# members 只填时装或武器皮肤 ID，不能与 children 同时填写。旧的单层套装无需修改。
+# 多个父套装可以引用同一子套装，收集进度按单件 ID 去重。此处与管理员进阶分组独立。
+sets:
+  example_myth:
+    enabled: false
+    name: {zh_cn: "<!i><gold>神话系列", en_us: "<!i><gold>Mythic Collection"}
+    icon: {id: NETHER_STAR}
+    sort-order: 10
+    children: [example_dragons, example_sky]
+  example_dragons:
+    enabled: false
+    name: {zh_cn: "<!i><light_purple>龙族系列", en_us: "<!i><light_purple>Dragons"}
+    icon: {id: DRAGON_HEAD}
+    children: [example_fire_dragon, example_frost_dragon]
+  example_fire_dragon:
+    enabled: false
+    name: {zh_cn: "<!i><red>炎龙套装", en_us: "<!i><red>Fire Dragon"}
+    icon: {id: BLAZE_POWDER}
+    members: [example_hat, example_sword]
+  example_frost_dragon:
+    enabled: false
+    name: {zh_cn: "<!i><aqua>冰龙套装", en_us: "<!i><aqua>Frost Dragon"}
+    icon: {id: BLUE_ICE}
+    members: [example_back]
+  example_sky:
+    enabled: false
+    name: {zh_cn: "<!i><aqua>天空套装", en_us: "<!i><aqua>Sky"}
+    icon: {id: FEATHER}
+    members: [example_balloon]

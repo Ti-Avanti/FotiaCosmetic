@@ -56,6 +56,8 @@ public record ExternalMenuConfig(boolean enabled, String provider, boolean split
             actions.put(org.bukkit.event.inventory.ClickType.valueOf(click.toUpperCase(java.util.Locale.ROOT)),
                     gg.fotia.cosmetic.api.menu.ExternalMenuAction.valueOf(actionSection.getString(click, "").toUpperCase(java.util.Locale.ROOT)));
         }
+        if (root.getBoolean("advanced-preview", true) && !actions.isEmpty())
+            actions.putIfAbsent(org.bukkit.event.inventory.ClickType.SHIFT_RIGHT, gg.fotia.cosmetic.api.menu.ExternalMenuAction.PREVIEW_ADVANCED);
         if (actions.isEmpty()) throw new IllegalArgumentException("external-menu.click-actions 不能为空");
         var unavailable = root.getConfigurationSection("unavailable");
         var empty = root.getConfigurationSection("empty");

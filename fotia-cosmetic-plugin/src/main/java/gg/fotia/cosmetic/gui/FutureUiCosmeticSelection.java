@@ -12,11 +12,13 @@ final class FutureUiCosmeticSelection {
     static Optional<CosmeticDefinition> focused(ContentSnapshot c, PlayerCosmeticSnapshot profile,
                                                 FutureUiCosmeticSession session) {
         if (session.state.sets()) return session.state.setOverview() ? Optional.empty()
-                : SetMenuData.member(c, session.state.set().id(), session.focused.isEmpty() ? session.state.set().focused() : session.focused);
+                : SetMenuData.member(c, session.state.set().id(), session.focused.isEmpty() ? session.state.set().focused() : session.focused)
+                        .map(d -> CosmeticDefinition.appearance(d, profile));
         String id = session.focused.isEmpty()
                 ? CosmeticMenuData.selected(profile, session.state.target(c)) : session.focused;
         if (id == null || id.isEmpty()) return Optional.empty();
-        return c.catalog().find(id).filter(d -> d.target().equals(session.state.target(c)))
+        return c.catalog().find(id).map(d -> CosmeticDefinition.appearance(d, profile))
+                .filter(d -> d.target().equals(session.state.target(c)))
                 .filter(d -> session.focused.isEmpty() || d.obtainable());
     }
 

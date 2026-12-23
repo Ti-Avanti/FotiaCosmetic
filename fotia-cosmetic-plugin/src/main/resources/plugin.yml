@@ -33,6 +33,7 @@ permissions:
     children:
       fotiacosmetic.command.open.other: true
       fotiacosmetic.command.grant: true
+      fotiacosmetic.command.upgrade: true
       fotiacosmetic.command.revoke: true
       fotiacosmetic.command.equip: true
       fotiacosmetic.command.unequip: true
@@ -41,6 +42,8 @@ permissions:
   fotiacosmetic.command.open.other:
     default: op
   fotiacosmetic.command.grant:
+    default: op
+  fotiacosmetic.command.upgrade:
     default: op
   fotiacosmetic.command.revoke:
     default: op

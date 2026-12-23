@@ -2,6 +2,8 @@ package gg.fotia.cosmetic.catalog;
 
 import gg.fotia.cosmetic.api.model.CosmeticTarget;
 import gg.fotia.cosmetic.api.model.CosmeticView;
+import gg.fotia.cosmetic.upgrade.UpgradeGroup;
+import gg.fotia.cosmetic.upgrade.UpgradePlan;
 
 import java.util.Collection;
 import java.util.Collections;
@@ -18,8 +20,19 @@ public final class CosmeticCatalog {
     private final Map<CosmeticTarget, List<CosmeticDefinition>> byTarget;
     private final List<CosmeticView> views;
     private final java.util.Set<String> weaponItemIds;
+    private final Map<String, UpgradeGroup> upgradeGroups;
+    private final boolean hasUpgrades;
+
+    public boolean hasUpgrades() { return hasUpgrades; }
+
+    public Map<String, UpgradeGroup> upgradeGroups() { return upgradeGroups; }
 
     public CosmeticCatalog(Collection<CosmeticDefinition> definitions) {
+        this(definitions, Map.of());
+    }
+
+    public CosmeticCatalog(Collection<CosmeticDefinition> definitions, Map<String, UpgradeGroup> upgradeGroups) {
+        this.upgradeGroups = Map.copyOf(upgradeGroups);
         LinkedHashMap<String, CosmeticDefinition> byId = new LinkedHashMap<>();
         definitions.stream()
                 .sorted(Comparator.comparingInt(CosmeticDefinition::sortOrder)
@@ -33,6 +46,7 @@ public final class CosmeticCatalog {
         this.byTarget = byId.values().stream()
                 .collect(Collectors.groupingBy(CosmeticDefinition::target, Collectors.toUnmodifiableList()));
         this.views = byId.values().stream().map(CosmeticDefinition::view).toList();
+        this.hasUpgrades = byId.values().stream().anyMatch(UpgradePlan::eligible);
         this.weaponItemIds = byId.values().stream().map(CosmeticDefinition::target)
                 .filter(gg.fotia.cosmetic.api.model.WeaponTarget.class::isInstance)
                 .map(gg.fotia.cosmetic.api.model.WeaponTarget.class::cast)

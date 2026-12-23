@@ -1,0 +1,64 @@
+# 抽魂提灯专属皮肤。模型由 Fotia 传奇装备资源包提供，实际道具保留材质和属性。
+cosmetics:
+  legendary_soul_crown:
+    enabled: true
+    target: 'weapon:lantern:soul_lantern'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['SOUL_LANTERN']
+    icon:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:soul_lantern_crown
+      name:
+        zh_cn: "<!i><gold>抽魂提灯 <gray>· <aqua>三魂冕"
+        zh_tw: "<!i><gold>抽魂提燈 <gray>· <aqua>三魂冕"
+        en_us: "<!i><gold>Soul Lantern <gray>· <aqua>Crown of Three Souls"
+        ja_jp: "<!i><gold>魂抜きの提灯 <gray>· <aqua>三魂の冠"
+        ko_kr: "<!i><gold>영혼 등불 <gray>· <aqua>삼혼관"
+        de_de: "<!i><gold>Seelenlaterne <gray>· <aqua>Krone der drei Seelen"
+        es_es: "<!i><gold>Farol de almas <gray>· <aqua>Corona de tres almas"
+        fr_fr: "<!i><gold>Lanterne des âmes <gray>· <aqua>Couronne des trois âmes"
+        it_it: "<!i><gold>Lanterna delle anime <gray>· <aqua>Corona delle tre anime"
+        pt_pt: "<!i><gold>Lanterna de almas <gray>· <aqua>Coroa das três almas"
+        pt_br: "<!i><gold>Lanterna de almas <gray>· <aqua>Coroa das três almas"
+        th_th: "<!i><gold>Soul Lantern <gray>· <aqua>มงกุฎสามวิญญาณ"
+        vi_vn: "<!i><gold>Soul Lantern <gray>· <aqua>Vương Miện Tam Hồn"
+        es_mx: "<!i><gold>Soul Lantern <gray>· <aqua>Corona de tres almas"
+    visual-item:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:soul_lantern_crown
+    weapon:
+      replace-material: false
+  legendary_soul_bian:
+    enabled: true
+    target: 'weapon:lantern:soul_lantern'
+    category: 'legendary_weapons'
+    sort-order: 20
+    compatible-materials: ['SOUL_LANTERN']
+    icon:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:soul_lantern_bian
+      name:
+        zh_cn: "<!i><gold>抽魂提灯 <gray>· <aqua>彼岸引渡"
+        zh_tw: "<!i><gold>抽魂提燈 <gray>· <aqua>彼岸引渡"
+        en_us: "<!i><gold>Soul Lantern <gray>· <aqua>Ferryman"
+        ja_jp: "<!i><gold>魂抜きの提灯 <gray>· <aqua>彼岸の渡し"
+        ko_kr: "<!i><gold>영혼 등불 <gray>· <aqua>피안의 뱃사공"
+        de_de: "<!i><gold>Seelenlaterne <gray>· <aqua>Fährmann"
+        es_es: "<!i><gold>Farol de almas <gray>· <aqua>Barquero"
+        fr_fr: "<!i><gold>Lanterne des âmes <gray>· <aqua>Passeur"
+        it_it: "<!i><gold>Lanterna delle anime <gray>· <aqua>Traghettatore"
+        pt_pt: "<!i><gold>Lanterna de almas <gray>· <aqua>Barqueiro"
+        pt_br: "<!i><gold>Lanterna de almas <gray>· <aqua>Barqueiro"
+        th_th: "<!i><gold>Soul Lantern <gray>· <aqua>ผู้ส่งวิญญาณ"
+        vi_vn: "<!i><gold>Soul Lantern <gray>· <aqua>Người Đưa Đò"
+        es_mx: "<!i><gold>Soul Lantern <gray>· <aqua>Barquero"
+    visual-item:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:soul_lantern_bian
+    weapon:
+      replace-material: false

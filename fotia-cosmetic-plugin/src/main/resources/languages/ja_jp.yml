@@ -117,6 +117,11 @@ navigation:
   reset: <!i><gold>標準の外観に戻す
   default-selected: <!i><gold>標準の外観を選択中
 legendary:
+  jiefeng: <!i><gold>鳴鋒
+  blood_blade: <!i><gold>朱契
+  soul_lantern: <!i><gold>定影の匣
+  iron_vest: <!i><gold>残り火の炉鎧
+  mountain_cannon: <!i><gold>搬山
   lava_sword: <!i><gold>溶岩の剣
   chainsaw: <!i><gold>チェーンソー
   emerald_sword: <!i><gold>エメラルドの大剣
@@ -161,6 +166,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>強化済み"
   all: <!i>すべて
   owned: <!i>所有済み
   unowned: <!i>未所有
@@ -182,6 +188,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>クリックしてコレクション内のセットを表示"
   empty: "<!i>条件に合うセットアイテムがありません"
   category: <!i>セットと装飾
   list-title: <!i>セットと装飾 · <page>/<pages>
@@ -218,6 +225,7 @@ filter-menu:
   locked: <!i><gray>所持している外観のみ表示できます
 
 filter-controls:
+  ownership-upgraded: "<!i>所持状態を切り替え（強化済みを含む）"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>所持状態を切り替え"
   rarity: "<!i>レアリティを切り替え"
@@ -228,3 +236,35 @@ filter-controls:
     shift-left: "<!i>Shift＋左クリック"
     shift-right: "<!i>Shift＋右クリック"
     middle: "<!i>中クリック"
+
+upgrade:
+  unnamed: "<!i>名前のないコスメ"
+  available-lore: "<!i><yellow>強化可能"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [プレイヤー] [グループ] • /fc upgrade give|info [プレイヤー] [コスメ] • /fc upgrade groups"
+  groups: "<!i><aqua>強化グループ <groups>"
+  list: "<!i><aqua><player> が <id> で強化できるコスメは <items> です。"
+  upgraded: "<!i><green><player> の <cosmetic> を強化しました。"
+  granted: "<!i><green>代替報酬として <player> に通常版の <cosmetic> を付与しました。"
+  already: "<!i><aqua><player> の <cosmetic> は強化済みです。"
+  not-owned: "<!i><yellow><player> は <cosmetic> を持っていません。"
+  unavailable: "<!i><yellow><cosmetic> は入手不可、または強化版がありません。"
+  unknown-group: "<!i><yellow>グループ <id> が見つかりません。"
+  none: "<!i><yellow><player> には <id> で強化できるコスメがありません。"
+  complete: "<!i><yellow><player> は <id> の強化をすべて完了しています。"
+  failed: "<!i><yellow>強化できませんでした。プロフィールを確認するか、後でやり直してください。"
+  received: "<!i><green>コスメが <cosmetic> に強化されました。"
+  unlocked: "<!i><green>通常版の <cosmetic> を入手しました。"
+  inactive: "<!i><aqua><player> の <cosmetic> は強化済みですが、現在は利用できません。"
+  normal: "<!i><aqua><player> の <cosmetic> は通常版で、強化できます。"
+  progress: "<!i><aqua><player> · <id> · 強化済み <done>/<total> · 強化可能 <owned> 件 · 解放可能 <grants> 件"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · 強化済み <done>/<total> · 強化可能 <owned> 件 · 解放可能 <grants> 件"
+  preview-main-upgrade: "<!i><gold>メイングループのコスメを強化"
+  preview-main-grant: "<!i><gold>メイングループの通常版を解放"
+  preview-substitute-upgrade: "<!i><gold>代替グループのコスメを強化"
+  preview-substitute-grant: "<!i><gold>代替グループの通常版を解放"
+  preview-substitute-mixed: "<!i><gold>代替グループをランダムに選び、グループ内で強化を優先"
+  preview-compensation: "<!i><gold>すべて強化済みです。補償コマンドを実行します。"
+  preview-complete: "<!i><yellow>すべて強化済みです。補償は未設定です。"
+  preview-none: "<!i><yellow>現在付与できる報酬はありません。"
+  compensation: "<!i><green><player> に <id> の補償コマンドを実行しました。"
+  compensation-failed: "<!i><red><player> の <id> の補償コマンドを一部実行できませんでした。コンソールを確認してください。"

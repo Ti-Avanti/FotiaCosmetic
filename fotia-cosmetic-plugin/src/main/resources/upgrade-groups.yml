@@ -1,0 +1,72 @@
+# /fc upgrade 管理命令专用，不改变玩家菜单、套装、授权或跨服数据组。
+# 仅有 groups 时兼容旧配置。系列与基础组共用 ID，建议使用小写字母、数字、下划线或连字符。
+# 可直接抽基础组，也可按“大系列 → 子系列 → 基础组”抽取。时装本身不算一层。
+# /fc upgrade groups
+# /fc upgrade list Steve myth
+# /fc upgrade preview Steve myth
+# /fc upgrade random Steve dragon
+# /fc upgrade give Steve fire_dragon_wings
+#
+# 主组或系列先从有效拥有的普通版中随机进阶一件。没有可进阶项时，才从允许保底的成员中解锁一件普通版。
+# 每个基础组单独控制 fallback.enabled（默认 false）和 duration（默认 permanent，可用 7d、12h 等）。
+# 同一时装在一个抽取范围内只计一次。重复成员按 groups、subseries 列表顺序取首个开启保底的时长。
+# 未上架、未启用或没有有效 advanced 的成员跳过。空组、缺少时装且未开保底都不算全部进阶。
+#
+# 只有命令指定的主组全部进阶，才按它自己的 substitute 配置查找替补。目标可为任意层级，不继续跳转。
+# prefer-upgrade 默认 true：所有有普通版可进阶的替补组等概率参与，再在命中的组内等概率选一件。
+# 没有可进阶的替补时，按 mode 在能保底的目标中选择。RANDOM 等概率选组，ORDERED 取首个有效目标。
+# 关闭 prefer-upgrade 时，按 mode 在所有能发奖的目标中选择，组内仍先升级、后保底。
+# 主组及所有启用的替补都已全部进阶才执行主组 compensation.commands。每次符合条件的 random 执行一次。
+# 补偿由控制台按顺序执行。{player} 使用玩家名，{uuid} 使用 UUID。不要在补偿中再次调用进阶命令。
+# substitute 和 compensation 默认关闭，都可单独配置在 series 或 groups 的任意节点下。
+groups: {}
+series: {}
+
+# 启用示例时，用下面的配置替换上面的两个空节点，并填写本服时装 ID 和补偿命令。
+# groups:
+#   fire_dragon:
+#     name: "炎龙"
+#     cosmetics: [fire_dragon_wings, fire_dragon_sword]
+#     fallback: {enabled: true, duration: permanent}
+#   ice_dragon:
+#     name: "冰龙"
+#     cosmetics: [ice_dragon_helmet]
+#   holy_angel:
+#     name: "圣天使"
+#     cosmetics: [holy_angel_wings]
+#   fallen_angel:
+#     name: "堕天使"
+#     cosmetics: [fallen_angel_halo]
+#   demon:
+#     name: "恶魔"
+#     cosmetics: [demon_wings, demon_horns]
+#   summer:
+#     name: "夏日"
+#     cosmetics: [summer_hat]
+#     fallback: {enabled: true, duration: 30d}
+#   ocean:
+#     name: "海洋"
+#     cosmetics: [ocean_sword]
+#     fallback: {enabled: true, duration: 7d}
+# series:
+#   myth:
+#     name: "神话系列"
+#     subseries: [dragon, angel]
+#     substitute:
+#       enabled: true
+#       prefer-upgrade: true
+#       mode: RANDOM
+#       targets: [demon, summer, ocean]
+#     compensation:
+#       enabled: false
+#       commands:
+#         - "eco give {player} 1000"
+#   dragon:
+#     name: "龙族系列"
+#     groups: [fire_dragon, ice_dragon]
+#     substitute:
+#       enabled: true
+#       targets: [angel, demon]
+#   angel:
+#     name: "天使系列"
+#     groups: [holy_angel, fallen_angel]

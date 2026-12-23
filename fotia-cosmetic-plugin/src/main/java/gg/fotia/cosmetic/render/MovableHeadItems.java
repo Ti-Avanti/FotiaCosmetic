@@ -27,7 +27,7 @@ public final class MovableHeadItems {
                 ? CosmeticSelectionResolver.followingSelection(profile, CosmeticSlot.HEAD, snapshot,
                         player.getWorld().getName(), fallback)
                 : fallback;
-        return render(player, current, selected);
+        return render(player, current, gg.fotia.cosmetic.catalog.CosmeticDefinition.appearanceKey(selected, profile));
     }
 
     private Optional<ItemStack> render(Player player, ItemStack current, String selected) {
@@ -38,7 +38,9 @@ public final class MovableHeadItems {
                 || selected.isEmpty() && previous == null) return Optional.of(current.clone());
         ItemStack base = original(current);
         if (selected.isEmpty()) return Optional.of(base);
-        var definition = snapshot.catalog().find(selected).orElse(null);
+        boolean advanced = selected.endsWith("/advanced");
+        String baseId = advanced ? selected.substring(0, selected.length() - "/advanced".length()) : selected;
+        var definition = snapshot.catalog().find(baseId).map(d -> advanced ? d.advanced() : d).orElse(null);
         if (definition == null || !(definition.target() instanceof SlotTarget target) || target.slot() != CosmeticSlot.HEAD) return Optional.empty();
         var source = definition.actualItem() == null ? definition.visualItem() : definition.actualItem();
         return snapshot.itemFactory().build(source, player, definition.icon().text())

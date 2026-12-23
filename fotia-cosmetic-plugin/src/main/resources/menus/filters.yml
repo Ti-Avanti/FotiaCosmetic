@@ -6,6 +6,12 @@ click-actions:
   left: ownership
   right: rarity
   shift-left: reset
+# 进阶筛选沿用 ownership 操作。未配置进阶时装时自动跳过“已进阶”。
+upgrades:
+  # 默认顺序：已拥有 → 已进阶 → 未拥有 → 全部。禁用未拥有展示时只在前两项之间切换。
+  filter: true
+  # 在已拥有、有效且还未进阶的可进阶时装上追加语言文件中的 upgrade.available-lore。
+  show-hint: true
 # 每个已配置点击动作自动生成一行提示，支持 <click> 和 <action>。
 hint-key: filter-controls.hint
 # 保留 main.yml/buttons 中每个按钮的材质、模型和外观；此处补充统一名称与筛选状态。

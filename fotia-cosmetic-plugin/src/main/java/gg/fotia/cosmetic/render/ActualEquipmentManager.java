@@ -20,7 +20,7 @@ import java.util.UUID;
 
 public final class ActualEquipmentManager {
     private final ActualItemCodec codec;
-    private record StoredEquipment(ItemStack original, String cosmeticId, ItemFactory factory) {}
+    private record StoredEquipment(ItemStack original, String cosmeticId, ItemFactory factory, CosmeticDefinition appearance) {}
 
     private final Map<UUID, EnumMap<CosmeticSlot, StoredEquipment>> escrow = new HashMap<>();
     private final Map<UUID, EnumMap<CosmeticSlot, String>> pausedAfterDeath = new HashMap<>();
@@ -45,7 +45,7 @@ public final class ActualEquipmentManager {
             ActualEquipmentOverride override = overrides.get(slot);
             if (override != null) {
                 if (override.movable()) { releaseMovable(player, slot, override.item()); continue; }
-                ensure(player, slot, override.id(), content.itemFactory(), () -> override.item().clone());
+                ensure(player, slot, override.id(), content.itemFactory(), null, () -> override.item().clone());
                 continue;
             }
             RenderMode mode = content.displayPolicy().mode(
@@ -176,19 +176,19 @@ public final class ActualEquipmentManager {
             CosmeticDefinition definition,
             ContentSnapshot content
     ) {
-        ensure(player, slot, definition.id(), content.itemFactory(), () -> content.itemFactory().build(
+        ensure(player, slot, definition.id(), content.itemFactory(), definition, () -> content.itemFactory().build(
                 definition.actualItem(), player, definition.icon().text())
                 .orElseThrow(() -> new IllegalStateException("无法构建实际时装物品：" + definition.id())));
     }
 
     private void ensure(Player player, CosmeticSlot slot, String cosmeticId, ItemFactory factory,
-                        java.util.function.Supplier<ItemStack> appearance) {
+                        CosmeticDefinition definition, java.util.function.Supplier<ItemStack> appearance) {
         EquipmentSlot equipmentSlot = EquipmentSlots.bukkit(slot);
         PlayerInventory inventory = player.getInventory();
         ItemStack current = inventory.getItem(equipmentSlot);
         var stored = escrow.get(player.getUniqueId());
         var previous = stored == null ? null : stored.get(slot);
-        if (previous != null && previous.factory() == factory
+        if (previous != null && previous.factory() == factory && previous.appearance() == definition
                 && codec.matches(current, player.getUniqueId(), slot, cosmeticId)) {
             return;
         }
@@ -204,7 +204,7 @@ public final class ActualEquipmentManager {
         ItemStack original = current == null ? ItemStack.of(Material.AIR) : current.clone();
         ItemStack wrapped = codec.wrap(cosmetic, original, player.getUniqueId(), slot, cosmeticId);
         escrow.computeIfAbsent(player.getUniqueId(), ignored -> new EnumMap<>(CosmeticSlot.class))
-                .put(slot, new StoredEquipment(original, cosmeticId, factory));
+                .put(slot, new StoredEquipment(original, cosmeticId, factory, definition));
         inventory.setItem(equipmentSlot, wrapped);
     }
 

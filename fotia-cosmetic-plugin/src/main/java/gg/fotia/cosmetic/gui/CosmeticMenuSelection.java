@@ -17,14 +17,16 @@ final class CosmeticMenuSelection {
         if (!player.hasPermission("fotiacosmetic.use")) return fail(OperationStatus.INVALID_REQUEST, id);
         var profile = profiles.onlineSnapshot(player.getUniqueId());
         if (profile.isEmpty()) return fail(OperationStatus.NOT_READY, id);
-        var definition = remove ? java.util.Optional.<gg.fotia.cosmetic.catalog.CosmeticDefinition>empty() : c.catalog().find(id);
+        var definition = remove ? java.util.Optional.<gg.fotia.cosmetic.catalog.CosmeticDefinition>empty()
+                : c.catalog().find(id).map(d -> gg.fotia.cosmetic.catalog.CosmeticDefinition.appearance(d, profile.get()));
         if (!remove && definition.isEmpty()) return fail(OperationStatus.COSMETIC_NOT_FOUND, id);
         if (!remove && !definition.get().obtainable()) return fail(OperationStatus.COSMETIC_UNAVAILABLE, id);
         CosmeticTarget target = state.target(c);
         if (state.sets()) {
             String memberId = remove ? state.set().focused() : id;
             var member = SetMenuData.member(c, state.set().id(), memberId);
-            if (!state.setDetail() || member.isEmpty()) return fail(OperationStatus.INVALID_REQUEST, id);
+            if (!state.setDetail() || !SetMenuData.validPath(c, state) || member.isEmpty())
+                return fail(OperationStatus.INVALID_REQUEST, id);
             target = member.get().target();
             if (remove && !Objects.equals(memberId, CosmeticMenuData.selected(profile.get(), target)))
                 return fail(OperationStatus.NOT_SELECTED, memberId);

@@ -79,6 +79,7 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
                     || profile.expiresAt(id).filter(expiry -> !expiry.isAfter(Instant.now())).isPresent())
                 return Optional.empty();
             return current.catalog().find(id)
+                    .map(d -> gg.fotia.cosmetic.catalog.CosmeticDefinition.appearance(d, profile))
                     .filter(definition -> definition.target() instanceof SlotTarget target && target.slot() == slot)
                     .flatMap(definition -> current.itemFactory().build(definition.visualItem(), owner))
                     .filter(item -> !item.getType().isAir());
@@ -109,7 +110,9 @@ public final class FotiaCosmeticApiImpl implements FotiaCosmeticApi {
     public Optional<org.bukkit.inventory.ItemStack> createIcon(String cosmeticId, org.bukkit.entity.Player viewer) {
         if (!org.bukkit.Bukkit.isPrimaryThread()) throw new IllegalStateException("菜单物品必须在主线程生成");
         var snapshot = content.get();
-        return snapshot.catalog().find(cosmeticId).flatMap(definition -> {
+        var profile = viewer == null ? null : profiles.onlineSnapshot(viewer.getUniqueId()).orElse(null);
+        return snapshot.catalog().find(cosmeticId)
+                .map(d -> gg.fotia.cosmetic.catalog.CosmeticDefinition.appearance(d, profile)).flatMap(definition -> {
             var icon = snapshot.itemFactory().build(definition.icon(), viewer);
             if (icon.isPresent()) return icon;
             if (!(definition.target() instanceof gg.fotia.cosmetic.api.model.WeaponTarget target) || !target.itemScoped()) return Optional.empty();

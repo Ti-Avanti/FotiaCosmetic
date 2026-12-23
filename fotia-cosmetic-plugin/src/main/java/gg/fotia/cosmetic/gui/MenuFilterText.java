@@ -21,8 +21,11 @@ final class MenuFilterText {
         item.editMeta(meta -> {
             var lore = meta.lore() == null ? new java.util.ArrayList<Component>() : new java.util.ArrayList<>(meta.lore());
             c.filterMenu().clickActions().forEach((click, action) -> {
-                String key = action == gg.fotia.cosmetic.gui.config.FilterClickAction.OWNERSHIP && !CosmeticMenuData.showUnowned(c, state)
-                        ? "filter-menu.locked" : action.languageKey();
+                String key = action.languageKey();
+                if (action == gg.fotia.cosmetic.gui.config.FilterClickAction.OWNERSHIP) {
+                    if (MenuUpgrade.supportsFilter(c, state)) key = "filter-controls.ownership-upgraded";
+                    else if (!CosmeticMenuData.showUnowned(c, state)) key = "filter-menu.locked";
+                }
                 var variables = Map.of("click", c.locales().component(player, "filter-controls.click." + click.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'), Map.of()),
                         "action", c.locales().component(player, key, Map.of()));
                 lore.add(c.locales().component(c.locales().localeOf(player), c.filterMenu().hintKey(), Map.of(), variables));

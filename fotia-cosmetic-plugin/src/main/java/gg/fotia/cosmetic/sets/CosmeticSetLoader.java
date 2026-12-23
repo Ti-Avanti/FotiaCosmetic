@@ -27,7 +27,7 @@ public final class CosmeticSetLoader {
     public Result load() {
         var definitions = new ArrayList<CosmeticSetDefinition>();
         var errors = new ArrayList<String>();
-        var seen = new HashSet<String>();
+        var paths = new HashMap<String, String>();
         List<Path> files;
         try (var walk = Files.walk(directory)) {
             files = walk.filter(Files::isRegularFile).filter(p -> p.toString().toLowerCase(Locale.ROOT).endsWith(".yml"))
@@ -46,12 +46,13 @@ public final class CosmeticSetLoader {
                     if (section == null) throw new IllegalArgumentException("套装节点必须是对象");
                     if (!section.getBoolean("enabled", true)) continue;
                     String id = raw.toLowerCase(Locale.ROOT);
-                    if (!seen.add(id)) throw new IllegalArgumentException("套装 ID 重复：" + id);
+                    if (paths.putIfAbsent(id, path) != null) throw new IllegalArgumentException("套装 ID 重复：" + id);
                     definitions.add(parse(id, section, path));
                 } catch (IllegalArgumentException e) { errors.add(path + "：" + e.getMessage()); }
             }
         }
-        return new Result(new CosmeticSetCatalog(definitions), errors);
+        var catalog = new CosmeticSetCatalog(definitions, (id, message) -> errors.add(paths.get(id) + "：" + message));
+        return new Result(catalog, errors);
     }
     private CosmeticSetDefinition parse(String id, ConfigurationSection section, String path) {
         var names = ItemSpecParser.parseLocalizedNames(section, "name", path);
@@ -60,17 +61,28 @@ public final class CosmeticSetLoader {
         var icon = section.getConfigurationSection("icon");
         if (icon == null) throw new IllegalArgumentException("缺少 icon 节点");
         var spec = items.parse(icon, path + ".icon", false);
-        var rawMembers = section.getList("members");
-        if (rawMembers == null) throw new IllegalArgumentException("members 必须是 ID 列表");
-        var members = new ArrayList<String>();
-        for (Object value : rawMembers) {
-            if (!(value instanceof String name) || name.isBlank()) throw new IllegalArgumentException("members 包含无效 ID");
-            String member = name.trim().toLowerCase(Locale.ROOT);
+        if (section.contains("members") == section.contains("children"))
+            throw new IllegalArgumentException("members 和 children 必须且只能配置一个");
+        var members = ids(section, "members");
+        var children = ids(section, "children");
+        for (String member : members) {
             if (cosmetics.find(member).isEmpty()) throw new IllegalArgumentException("members 引用了不存在或已禁用的时装：" + member);
-            members.add(member);
         }
         String uiIcon = section.getString("futureui-icon", "golden_helmet");
         if (uiIcon.isBlank()) throw new IllegalArgumentException("futureui-icon 不能为空");
-        return new CosmeticSetDefinition(id, section.getInt("sort-order", 0), new LocalizedText(names, Map.of()), spec, uiIcon, members, rarities.require(section.getString("rarity", "none"), path + ".rarity"));
+        return new CosmeticSetDefinition(id, section.getInt("sort-order", 0), new LocalizedText(names, Map.of()),
+                spec, uiIcon, members, rarities.require(section.getString("rarity", "none"), path + ".rarity"), children);
+    }
+
+    private static List<String> ids(ConfigurationSection section, String key) {
+        if (!section.contains(key)) return List.of();
+        var values = section.getList(key);
+        if (values == null || values.isEmpty()) throw new IllegalArgumentException(key + " 必须是非空 ID 列表");
+        var result = new ArrayList<String>();
+        for (Object value : values) {
+            if (!(value instanceof String name) || name.isBlank()) throw new IllegalArgumentException(key + " 包含无效 ID");
+            result.add(name.trim().toLowerCase(Locale.ROOT));
+        }
+        return result;
     }
 }

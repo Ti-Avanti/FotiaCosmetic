@@ -128,6 +128,36 @@ class NetworkRepositoryTest {
         } finally { first.close().join(); second.close().join(); }
     }
 
+    @ParameterizedTest @MethodSource("databases")
+    void upgradesSurviveRevocationAndStayWithinDataGroup(PluginSettings.DatabaseType type) {
+        String group = "u_" + UUID.randomUUID().toString().substring(0, 8);
+        var first = repository(type, group);
+        var second = repository(type, group);
+        var isolated = repository(type, group + "_other");
+        try {
+            first.initialize().join(); second.initialize().join(); isolated.initialize().join();
+            UUID player = UUID.randomUUID();
+            var old = second.load(player).join();
+            var expiry = System.currentTimeMillis() + 60000;
+            var advanced = new ProfileData(player, Map.of("hat", expiry), Map.of(CosmeticSlot.HEAD, "hat"),
+                    Map.of(), Map.of(), Map.of(), old.revision(), old.armorTrims(), Map.of("hat", 120L));
+            first.saveChanges(old, advanced).join();
+            var remote = second.load(player).join();
+            assertEquals(advanced.withRevision(1), remote);
+            assertThrows(java.util.concurrent.CompletionException.class, () -> second.save(old).join());
+            assertTrue(isolated.load(player).join().upgrades().isEmpty());
+            var profile = new gg.fotia.cosmetic.profile.PlayerProfile(remote);
+            profile.revoke("hat");
+            second.saveChanges(remote, profile.data()).join();
+            var fresh = new gg.fotia.cosmetic.profile.PlayerProfile(first.load(player).join());
+            assertFalse(fresh.owns("hat"));
+            assertNull(fresh.equipped(CosmeticSlot.HEAD));
+            assertTrue(fresh.grant("hat", 0));
+            assertEquals(Set.of("hat"), fresh.snapshot().upgradedCosmetics());
+            assertEquals(Map.of("hat", 120L), fresh.data().upgrades());
+        } finally { first.close().join(); second.close().join(); isolated.close().join(); }
+    }
+
     @Test void legacySqliteTablesUpgradeWithoutLosingOwnership() throws Exception {
         UUID player = UUID.randomUUID();
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("network.db"));

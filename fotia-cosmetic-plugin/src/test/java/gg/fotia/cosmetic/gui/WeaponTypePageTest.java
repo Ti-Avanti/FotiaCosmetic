@@ -16,7 +16,7 @@ class WeaponTypePageTest {
 
         assertEquals(1, page.index());
         assertEquals(2, page.count());
-        assertEquals(List.of(WeaponType.TRIDENT, WeaponType.SHIELD), page.visibleTypes());
+        assertEquals(List.of(WeaponType.TRIDENT, WeaponType.SHIELD, WeaponType.CHESTPLATE, WeaponType.LANTERN), page.visibleTypes());
         assertEquals(WeaponType.TRIDENT, page.selectedType());
     }
 

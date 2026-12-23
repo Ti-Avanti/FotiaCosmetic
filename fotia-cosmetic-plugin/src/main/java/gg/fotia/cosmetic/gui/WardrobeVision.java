@@ -112,8 +112,12 @@ final class WardrobeVision implements FotiaVisionPreviewItems {
                 v.turn(page - 1);
             }
             case "filter" -> {
-                v.filter = switch(v.filter) { case ALL -> WardrobeCatalog.Filter.OWNED;
-                    case OWNED -> WardrobeCatalog.Filter.EQUIPPED; case EQUIPPED -> WardrobeCatalog.Filter.ALL; };
+                v.filter = switch (v.filter) {
+                    case ALL -> WardrobeCatalog.Filter.OWNED;
+                    case OWNED -> MenuUpgrade.enabled(c) ? WardrobeCatalog.Filter.UPGRADED : WardrobeCatalog.Filter.EQUIPPED;
+                    case UPGRADED -> WardrobeCatalog.Filter.EQUIPPED;
+                    case EQUIPPED -> WardrobeCatalog.Filter.ALL;
+                };
                 v.resetPage();
             }
             case "nav-prev", "nav-next" -> {

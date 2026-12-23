@@ -92,7 +92,8 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
     }
     private Node thumbnail(Player player,FutureUiCosmeticSession session,Node row,Node options){
         if (row.bool("weapon-entry",false) || row.bool("set-entry",false)) return row;
-        String id=row.text("id","");var result=session.thumbnails.get(id);
+        String id = row.text("id", "") + (row.bool("advanced", false) ? "/advanced" : "");
+        var result=session.thumbnails.get(id);
         if(!id.isEmpty()&&result==null&&session.pendingThumbnails.add(id)){
             var request=new CosmeticPreviewService.Request("",false,List.of(id),true,options.number("thumbnail-yaw",-25),72,72);
             var future=previews.request(request);
@@ -111,6 +112,8 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
     }
     private void prepare(Player player,FutureUiCosmeticSession session,CosmeticPreviewService.Request request) {
         if(request.equals(session.requestedPreview))return;
+        if (session.requestedPreview != null && !request.models().equals(session.requestedPreview.models()))
+            session.preview = null;
         session.requestedPreview=request;session.previewLoading=true;
         var future=previews.request(request);
         if(future.isDone()){session.preview=future.join();session.previewLoading=false;return;}
@@ -152,6 +155,13 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
             return ok();
         }
         if (session.state.filtering() && !op.equals("back")) return fail();
+        if (session.state.setOverview() && (op.equals("preview") || op.equals("select"))) {
+            var next = SetMenuData.open(c, profile.get(), session.state, id);
+            if (next.isEmpty()) return fail();
+            session.state = next.get();
+            session.focused = "";
+            return ok();
+        }
         switch(op) {
             case "back" -> { menus.back(player,session.state); return ok(); }
             case "layout" -> {
@@ -174,11 +184,6 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
             }
             case "reset-preview" -> { session.focused=""; if(session.state.setDetail()) session.state=session.state.withSetFocus(""); }
             case "preview" -> {
-                if(session.state.setOverview()) {
-                    if(SetMenuData.covers(c,profile.get(),session.state).stream().noneMatch(d -> d.id().equals(id))) return fail();
-                    session.state=session.state.withSet(id);session.focused="";
-                    return ok();
-                }
                 if (session.state.legendaryOverview()) {
                     if (!c.legendaryMenu().weapons().containsKey(id)) return fail();
                     session.state=session.state.withLegendary(id);
@@ -194,10 +199,6 @@ final class FutureUiCosmeticMenus implements AutoCloseable {
             case "categories-previous" -> session.categoryPage--;
             case "categories-next" -> session.categoryPage++;
             case "select","equip","unequip" -> {
-                if(op.equals("select") && session.state.setOverview()) {
-                    if(SetMenuData.covers(c,profile.get(),session.state).stream().noneMatch(d -> d.id().equals(id))) return fail();
-                    session.state=session.state.withSet(id);session.focused="";return ok();
-                }
                 if (op.equals("select") && session.state.legendaryOverview()) {
                     if (!c.legendaryMenu().weapons().containsKey(id)) return fail();
                     session.state=session.state.withLegendary(id);

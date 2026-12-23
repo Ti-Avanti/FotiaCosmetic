@@ -18,13 +18,22 @@ cover:
     - set-menu.collection
     - set-menu.wearing
     - set-menu.open
+# 带 children 的套装封面继承 cover，可以单独修改提示、材质或模型。
+children-cover:
+  lore-keys:
+    - set-menu.collection
+    - set-menu.wearing
+    - set-menu.open-children
 # 未填写的字段继承 menus/main.yml，保持已有布局和重复按钮。
-# list/detail 内可分别覆盖 layout、roles、buttons、controls、filler、cosmetic-states、show-unowned。
+# list/children/detail 内可分别覆盖 layout、roles、buttons、controls、filler、cosmetic-states、show-unowned。
 # layout 仍须包含导航、内容和操作角色；规则与 main.yml 相同。
 # FutureUI 共用 main.yml 的画布、卡片/网格容量；翻页按钮显示规则读取对应页面 controls。
 inventory:
   list:
     title-key: set-menu.list-title
+  # 子套装列表沿用 list 的布局，标题用 <set> 显示当前父套装的名称。
+  children:
+    title-key: set-menu.detail-title
   detail:
     title-key: set-menu.detail-title
 

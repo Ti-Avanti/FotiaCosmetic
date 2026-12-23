@@ -23,7 +23,7 @@ children:
   paginate: false
   layout:
     type: grid
-    columns: 3
+    columns: 4
     gap: 0
   item:
     id: ownership_option

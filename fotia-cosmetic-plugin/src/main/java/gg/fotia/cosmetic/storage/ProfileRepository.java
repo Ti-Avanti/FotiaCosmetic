@@ -15,6 +15,11 @@ public interface ProfileRepository {
     /** 仅在 revision 仍匹配时提交，成功后数据库版本加一；冲突时不写入任何资料。 */
     CompletableFuture<Void> save(ProfileData profile);
 
+    /** 调用方持有同版本的变更前快照时，允许数据库仅写入本次新增的进阶记录。 */
+    default CompletableFuture<Void> saveChanges(ProfileData before, ProfileData after) {
+        return save(after);
+    }
+
     CompletableFuture<java.util.Map<UUID, Long>> revisions(Set<UUID> players);
 
     CompletableFuture<Set<UUID>> knownPlayerIds();

@@ -10,6 +10,7 @@ models-directory: models
 cosmetics: {}
 
 # 映射键必须是已有 cosmetics/*.yml 的时装 ID；允许一个时装由多个模型部件组成。
+# 进阶版单独使用“时装 ID/advanced”作为映射键，例如 your_chest_cosmetic/advanced，内部仍填写 parts。
 # 一个装备部位可以由多个模型部件组成。
 # cosmetics:
 #   your_chest_cosmetic:

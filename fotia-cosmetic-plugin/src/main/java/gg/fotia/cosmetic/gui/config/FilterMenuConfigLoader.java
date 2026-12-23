@@ -40,7 +40,9 @@ public final class FilterMenuConfigLoader {
             int pageSize = yaml.getInt("futureui.page-size", 6);
             if (pageSize < 1 || pageSize > 6) throw new IllegalArgumentException("futureui.page-size 必须为 1..6");
             return new FilterMenuConfig(actions, parser.parse(section(yaml, "entry"), false), hint, pageSize,
-                    yaml.getBoolean("futureui.install-template-updates", true));
+                    yaml.getBoolean("futureui.install-template-updates", true),
+                    yaml.getBoolean("upgrades.filter", defaults.getBoolean("upgrades.filter")),
+                    yaml.getBoolean("upgrades.show-hint", defaults.getBoolean("upgrades.show-hint")));
         } catch (Exception error) { throw new IllegalArgumentException(file + "：" + error.getMessage(), error); }
     }
 

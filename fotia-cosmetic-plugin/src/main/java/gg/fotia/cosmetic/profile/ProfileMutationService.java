@@ -19,6 +19,7 @@ import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.storage.ProfileData;
 import gg.fotia.cosmetic.util.MainThreadExecutor;
 import gg.fotia.cosmetic.util.SerialOperationQueue;
+import gg.fotia.cosmetic.upgrade.UpgradePlan;
 import org.bukkit.Bukkit;
 
 import java.time.Instant;
@@ -81,45 +82,85 @@ public final class ProfileMutationService {
             return result(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
         }
         if (!definition.get().obtainable()) return result(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
+        return mutate(playerId, handle -> grantTo(handle, normalizedId, expiresAt));
+    }
+
+    private MutationDecision grantTo(ProfileHandle handle, String normalizedId, long expiresAt) {
+        UUID playerId = handle.profile().playerId();
         Instant expiration = expiration(expiresAt);
-        return mutate(playerId, handle -> {
-            // 离线资料加载期间可能重载目录，写入前重新检查当前上架状态。
-            var current = catalogs.get().find(normalizedId);
-            if (current.isEmpty()) return MutationDecision.unchanged(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
-            if (!current.get().obtainable()) return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
-            if (expiresAt > 0L && expiresAt <= System.currentTimeMillis()) {
-                return MutationDecision.unchanged(OperationStatus.INVALID_REQUEST, normalizedId);
+        // 离线资料加载期间可能重载目录，写入前重新检查当前上架状态。
+        var current = catalogs.get().find(normalizedId);
+        if (current.isEmpty()) return MutationDecision.unchanged(OperationStatus.COSMETIC_NOT_FOUND, normalizedId);
+        if (!current.get().obtainable()) return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
+        if (expiresAt > 0L && expiresAt <= System.currentTimeMillis()) {
+            return MutationDecision.unchanged(OperationStatus.INVALID_REQUEST, normalizedId);
+        }
+        if (!handle.profile().canGrant(normalizedId, expiresAt)) {
+            return MutationDecision.unchanged(OperationStatus.ALREADY_OWNED, normalizedId);
+        }
+        CosmeticOwnershipChangeEvent event = new CosmeticOwnershipChangeEvent(
+                playerId,
+                handle.player(),
+                current.get().view(),
+                OwnershipAction.GRANT,
+                expiration
+        );
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return MutationDecision.unchanged(OperationStatus.CANCELLED, normalizedId);
+        }
+        if (catalogs.get().find(normalizedId).filter(CosmeticDefinition::obtainable).isEmpty())
+            return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
+        ProfileData before = handle.profile().data();
+        if (!handle.profile().grant(normalizedId, expiresAt))
+            return MutationDecision.unchanged(OperationStatus.ALREADY_OWNED, normalizedId);
+        return MutationDecision.changed(
+                normalizedId,
+                before,
+                () -> Bukkit.getPluginManager().callEvent(new CosmeticOwnershipChangedEvent(
+                        playerId,
+                        handle.player(),
+                        current.get().view(),
+                        OwnershipAction.GRANT,
+                        expiration
+                ))
+        );
+    }
+
+    public CompletableFuture<UpgradePlan> upgrade(UUID playerId, String id, boolean random) {
+        // 计划仅属于这次请求。重试会覆盖旧计划，提交成功后再通知管理员和玩家。
+        class Attempt {
+            UpgradePlan plan;
+
+            MutationDecision apply(ProfileHandle handle) {
+                var profile = handle.profile();
+                var before = profile.data();
+                var now = System.currentTimeMillis();
+                var catalog = catalogs.get();
+                plan = random ? UpgradePlan.random(catalog, before.snapshot(), id, now)
+                        : UpgradePlan.specific(catalog, before.snapshot(), id, now);
+                if (plan.kind() == UpgradePlan.Kind.GRANTED) {
+                    return grantTo(handle, plan.id(), plan.expiresAt());
+                }
+                // 补偿也要提交版本检查。只有最终提交成功的计划才能在主线程执行控制台命令。
+                if (plan.kind() == UpgradePlan.Kind.COMPENSATION)
+                    return MutationDecision.changed(id, before, () -> {});
+                if (plan.kind() != UpgradePlan.Kind.UPGRADED)
+                    return MutationDecision.unchanged(OperationStatus.INVALID_REQUEST, plan.id());
+                if (!profile.owns(plan.id())) return MutationDecision.unchanged(OperationStatus.NOT_OWNED, plan.id());
+                profile.upgrade(plan.id(), now);
+                return MutationDecision.changed(plan.id(), before, () -> {});
             }
-            if (!handle.profile().canGrant(normalizedId, expiresAt)) {
-                return MutationDecision.unchanged(OperationStatus.ALREADY_OWNED, normalizedId);
+
+            UpgradePlan result(CosmeticOperationResult result) {
+                if (result.successful() || result.status() == OperationStatus.INVALID_REQUEST && plan != null
+                        && plan.kind() != UpgradePlan.Kind.GRANTED && plan.kind() != UpgradePlan.Kind.COMPENSATION) return plan;
+                return new UpgradePlan(result.status() == OperationStatus.CANCELLED
+                        ? UpgradePlan.Kind.CANCELLED : UpgradePlan.Kind.FAILED, id);
             }
-            CosmeticOwnershipChangeEvent event = new CosmeticOwnershipChangeEvent(
-                    playerId,
-                    handle.player(),
-                    definition.get().view(),
-                    OwnershipAction.GRANT,
-                    expiration
-            );
-            Bukkit.getPluginManager().callEvent(event);
-            if (event.isCancelled()) {
-                return MutationDecision.unchanged(OperationStatus.CANCELLED, normalizedId);
-            }
-            if (catalogs.get().find(normalizedId).filter(CosmeticDefinition::obtainable).isEmpty())
-                return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, normalizedId);
-            ProfileData before = handle.profile().data();
-            handle.profile().grant(normalizedId, expiresAt);
-            return MutationDecision.changed(
-                    normalizedId,
-                    before,
-                    () -> Bukkit.getPluginManager().callEvent(new CosmeticOwnershipChangedEvent(
-                            playerId,
-                            handle.player(),
-                            definition.get().view(),
-                            OwnershipAction.GRANT,
-                            expiration
-                    ))
-            );
-        });
+        }
+        Attempt attempt = new Attempt();
+        return mutate(playerId, attempt::apply).thenApply(attempt::result);
     }
 
     public CompletableFuture<CosmeticOperationResult> expire(UUID playerId, String cosmeticId) {
@@ -302,6 +343,8 @@ public final class ProfileMutationService {
             WeaponType requiredWeaponType
     ) {
         String cosmeticId = definition.id();
+        if (handle.profile().upgraded(cosmeticId) && definition.advanced() == null)
+            return MutationDecision.unchanged(OperationStatus.COSMETIC_UNAVAILABLE, cosmeticId);
         if (!handle.profile().owns(cosmeticId)) {
             return MutationDecision.unchanged(OperationStatus.NOT_OWNED, cosmeticId);
         }

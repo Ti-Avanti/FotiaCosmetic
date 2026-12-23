@@ -34,12 +34,14 @@ public final class CosmeticCommand implements TabExecutor {
     private final CosmeticMenuService menus;
     private final BulkGrantService bulkGrants;
     private final TrimCommand trim;
+    private final UpgradeCommand upgrades;
     private final CommandPlayerResolver playerTargets = new CommandPlayerResolver();
 
     public CosmeticCommand(FotiaCosmeticPlugin plugin, CosmeticMenuService menus) {
         this.plugin = plugin;
         this.menus = menus;
         this.trim = new TrimCommand(plugin, this, playerTargets);
+        this.upgrades = new UpgradeCommand(plugin, playerTargets);
         this.bulkGrants = new BulkGrantService(plugin.profiles(), plugin.mutations());
     }
 
@@ -56,6 +58,7 @@ public final class CosmeticCommand implements TabExecutor {
         String subcommand = args[0].toLowerCase(Locale.ROOT);
         if (subcommand.equals("help")) {
             locales().send(sender, "command.management-help");
+            if (sender.hasPermission(UpgradeCommand.PERMISSION)) locales().send(sender, "upgrade.usage");
             if (sender.hasPermission("fotiacosmetic.command.grant") || sender.hasPermission("fotiacosmetic.command.equip"))
                 locales().send(sender, "trim-menu.usage");
             return true;
@@ -67,6 +70,7 @@ public final class CosmeticCommand implements TabExecutor {
             locales().send(sender, "general.not-ready");
             return true;
         }
+        if (subcommand.equals("upgrade")) return upgrades.run(sender, args);
         if (trim.matches(args)) return trim.run(sender, args);
         return switch (subcommand) {
             case "wardrobe-tab" -> {
@@ -481,6 +485,7 @@ public final class CosmeticCommand implements TabExecutor {
             addIfPermitted(commands,sender,"fotiacosmetic.use","layout");
             addIfPermitted(commands,sender,"fotiacosmetic.use","legendary");
             addIfPermitted(commands, sender, "fotiacosmetic.command.grant", "grant");
+            addIfPermitted(commands, sender, UpgradeCommand.PERMISSION, "upgrade");
             addIfPermitted(commands, sender, "fotiacosmetic.command.revoke", "revoke");
             addIfPermitted(commands, sender, "fotiacosmetic.command.equip", "equip");
             addIfPermitted(commands, sender, "fotiacosmetic.command.unequip", "unequip");
@@ -488,6 +493,8 @@ public final class CosmeticCommand implements TabExecutor {
             addIfPermitted(commands, sender, "fotiacosmetic.command.reload", "reload");
             return filter(commands, args[0]);
         }
+        if (args[0].equalsIgnoreCase("upgrade"))
+            return filter(upgrades.suggestions(sender, args), args[args.length - 1]);
         if(args.length==2&&args[0].equalsIgnoreCase("layout")&&sender.hasPermission("fotiacosmetic.use"))return filter(List.of("standard","compact"),args[1]);
         if(args.length==2&&args[0].equalsIgnoreCase("legendary")&&sender.hasPermission("fotiacosmetic.use"))return filter(List.copyOf(plugin.content().legendaryMenu().weapons().keySet()),args[1]);
         if (args.length == 2 && List.of("open", "grant", "revoke", "equip", "unequip", "info")

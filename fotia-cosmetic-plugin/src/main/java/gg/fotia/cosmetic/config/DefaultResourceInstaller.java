@@ -10,6 +10,7 @@ public final class DefaultResourceInstaller {
     private static final List<String> RESOURCES = List.of(
             "display-rules.yml",
             "armor-trims.yml",
+            "upgrade-groups.yml",
             "fotiamodel.yml",
             "futureui-preview.yml",
             "previews/wardrobe-stage.png",
@@ -23,6 +24,7 @@ public final class DefaultResourceInstaller {
             "menus/filters.yml",
             "rarities.yml",
             "sets/default.yml",
+            "sets/series.yml",
             "languages/zh_cn.yml",
             "languages/zh_tw.yml",
             "languages/ja_jp.yml",
@@ -59,11 +61,13 @@ public final class DefaultResourceInstaller {
         // 默认目录和皮肤元数据必须能在没有实际物品插件的大厅服安装。
         {
             for (String id : List.of("lava_sword", "chainsaw", "emerald_sword", "dragon_sword", "armadillo_cannon",
-                    "toxic_crossbow", "puffer_cannon", "sonic_crossbow", "guardian_cannon", "bee_gun", "poseidon_trident")) {
+                    "toxic_crossbow", "puffer_cannon", "sonic_crossbow", "guardian_cannon", "bee_gun", "poseidon_trident",
+                    "jiefeng", "blood_blade", "soul_lantern", "iron_vest", "legendary_2026")) {
                 String resource = "cosmetics/legendary/" + id + ".yml";
                 if (!new File(plugin.getDataFolder(), resource).isFile()) plugin.saveResource(resource, false);
             }
         }
+        gg.fotia.cosmetic.gui.config.LegendaryMenuMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.TrimMenuConfig.install(plugin);
         gg.fotia.cosmetic.gui.config.UnifiedMenuMigration.migrate(plugin);
         gg.fotia.cosmetic.gui.config.MenuLayoutMigration.migrate(plugin);

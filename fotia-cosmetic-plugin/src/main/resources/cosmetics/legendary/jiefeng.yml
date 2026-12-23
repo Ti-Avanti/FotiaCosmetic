@@ -1,0 +1,33 @@
+# 回澜专属皮肤。模型由 Fotia 传奇装备资源包提供，实际道具保留材质和属性。
+cosmetics:
+  legendary_huilan_koi:
+    enabled: true
+    target: 'weapon:sword:jiefeng'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:huilan_koi
+      name:
+        zh_cn: "<!i><gold>回澜 <gray>· <aqua>赤鲤登龙"
+        zh_tw: "<!i><gold>回瀾 <gray>· <aqua>赤鯉登龍"
+        en_us: "<!i><gold>Returning Tide <gray>· <aqua>Carp Ascendant"
+        ja_jp: "<!i><gold>回瀾 <gray>· <aqua>紅鯉登龍"
+        ko_kr: "<!i><gold>회란 <gray>· <aqua>적리등룡"
+        de_de: "<!i><gold>Gezeitenkehr <gray>· <aqua>Drachenkarpfen"
+        es_es: "<!i><gold>Marea de retorno <gray>· <aqua>Carpa ascendente"
+        fr_fr: "<!i><gold>Retour des flots <gray>· <aqua>Carpe céleste"
+        it_it: "<!i><gold>Ritorno della marea <gray>· <aqua>Carpa ascendente"
+        pt_pt: "<!i><gold>Regresso da maré <gray>· <aqua>Carpa ascendente"
+        pt_br: "<!i><gold>Retorno da maré <gray>· <aqua>Carpa ascendente"
+        th_th: "<!i><gold>คลื่นหวนคืน <gray>· <aqua>ปลาคาร์ปทะยาน"
+        vi_vn: "<!i><gold>Triều Hồi <gray>· <aqua>Cá Chép Hóa Rồng"
+        es_mx: "<!i><gold>Marea de retorno <gray>· <aqua>Carpa ascendente"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:huilan_koi
+    weapon:
+      replace-material: false

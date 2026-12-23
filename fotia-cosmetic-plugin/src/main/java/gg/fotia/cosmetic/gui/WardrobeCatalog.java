@@ -3,6 +3,7 @@ package gg.fotia.cosmetic.gui;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.locale.CosmeticFeedback;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,7 +15,7 @@ import org.bukkit.entity.Player;
 
 /** 可见目录的本地化索引。翻页和选择均复用索引，只为当前页构造实际物品。 */
 final class WardrobeCatalog {
-    enum Filter { ALL, OWNED, EQUIPPED }
+    enum Filter { ALL, OWNED, UPGRADED, EQUIPPED }
     record Entry(CosmeticDefinition definition, MenuState state, String name, String keywords) {}
     private ContentSnapshot content;
     private PlayerCosmeticSnapshot profile;
@@ -37,9 +38,7 @@ final class WardrobeCatalog {
                 if (group.target() == null || !group.id().equals(category)) continue;
                 MenuState state = CosmeticMenuData.select(initial, group.id());
                 for (var d : CosmeticMenuData.entries(c, p, state)) {
-                    String title = d.icon().text().name(language, c.settings().defaultLocale())
-                            .map(raw -> PlainTextComponentSerializer.plainText().serialize(c.locales().parse(raw)))
-                            .orElse(d.id());
+                    String title = PlainTextComponentSerializer.plainText().serialize(CosmeticFeedback.name(c, language, d));
                     result.add(new Entry(d, state, title, normalize(title + " " + d.id() + " " + d.icon().id())));
                 }
             }
@@ -56,6 +55,7 @@ final class WardrobeCatalog {
                 .filter(e -> switch (filter) {
                     case ALL -> true;
                     case OWNED -> SetMenuData.owned(p, e.definition().id());
+                    case UPGRADED -> OwnershipFilter.UPGRADED.matches(p, e.definition().id());
                     case EQUIPPED -> e.definition().id().equals(CosmeticMenuData.selected(p, e.definition().target()));
                 }).filter(e -> words.stream().allMatch(e.keywords()::contains)).toList();
         lastFilter = filter; lastCategory = category; lastQuery = needle;

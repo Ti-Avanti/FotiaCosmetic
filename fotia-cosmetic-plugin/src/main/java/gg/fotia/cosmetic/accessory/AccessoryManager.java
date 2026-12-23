@@ -92,8 +92,14 @@ public final class AccessoryManager {
         return virtual.backs().wearer();
     }
 
-    void backpackMoved(Player player, org.bukkit.Location to) {
-        virtual.backs().move(player, to);
+    void teleported(Player player, org.bukkit.Location to) {
+        wearerBody().teleport(player, to);
+        virtual.resetBalloonMotion(player.getUniqueId());
+    }
+
+    void moved(Player player, org.bukkit.Location to) {
+        virtual.move(player, to);
+        actual.turn(player, to.getYaw());
     }
 
     void backpackStateChanged(Player owner, boolean remount) {

@@ -60,6 +60,10 @@ render:
   view-distance: 64.0
   # 气球位置的更新间隔，单位为 tick。
   accessory-update-ticks: 2
+  balloon:
+    # 仅为佩戴者补偿客户端的移动插值，减少跑动时气球和绳子的拖尾。范围 0 至 4，0 关闭。
+    # ACTUAL 模式下其他玩家仍看真实实体，开启时佩戴者只看同步后的虚拟副本。
+    wearer-compensation-ticks: 3
   backpack:
     # 原版盔甲架的位置、朝向和挂载关系定期同步间隔。-1 仅关闭定期同步。
     refresh-ticks: 20

@@ -93,7 +93,9 @@ public final class ContentLoader {
             validateTemplateKeys(locales, setMenu.selected(), "sets.category.selected");
             validateTemplateKeys(locales, setMenu.unselected(), "sets.category.unselected");
             validateTemplateKeys(locales, setMenu.cover(), "sets.cover");
+            validateTemplateKeys(locales, setMenu.childrenCover(), "sets.children-cover");
             validateMenuLanguageKeys(setMenu.list(), locales);
+            validateMenuLanguageKeys(setMenu.children(), locales);
             validateMenuLanguageKeys(setMenu.detail(), locales);
         }
         return new ContentSnapshot(
@@ -131,7 +133,16 @@ public final class ContentLoader {
             }
             valid.add(definition);
         }
-        return new CosmeticCatalog(valid);
+        var groups = gg.fotia.cosmetic.upgrade.UpgradeGroup.load(new File(plugin.getDataFolder(), "upgrade-groups.yml"));
+        var result = new CosmeticCatalog(valid, groups);
+        groups.forEach((groupId, group) -> {
+            if (!group.children().isEmpty()) return;
+            for (var id : group.cosmetics()) {
+                if (result.find(id).filter(gg.fotia.cosmetic.upgrade.UpgradePlan::eligible).isEmpty())
+                    plugin.getLogger().warning("进阶分组 " + groupId + " 忽略未上架、未启用或没有进阶外观的时装 " + id);
+            }
+        });
+        return result;
     }
 
     private boolean requiresActualItem(CosmeticSlot slot) {

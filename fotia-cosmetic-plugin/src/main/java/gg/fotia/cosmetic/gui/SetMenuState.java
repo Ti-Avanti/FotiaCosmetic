@@ -1,19 +1,10 @@
 package gg.fotia.cosmetic.gui;
 
-/** 详情只持有来源位置和选中成员，不保存任何拥有或穿戴副本。 */
-public record SetMenuState(String id, int overviewPage, OwnershipFilter overviewOwnership, String focused, String overviewRarity, TrimMenuState trim) {
-    public SetMenuState(String id, int overviewPage, OwnershipFilter ownership, String focused, String rarity) {
-        this(id, overviewPage, ownership, focused, rarity, null);
+/** 只保存导航信息。上级是点击时的菜单状态，包含页码和筛选，不缓存物品或玩家资料。 */
+public record SetMenuState(String id, boolean children, String focused, TrimMenuState trim, MenuState parent) {
+    public static SetMenuState empty() { return new SetMenuState("", true, "", null, null); }
+
+    SetMenuState focus(String member) {
+        return new SetMenuState(id, children, member == null ? "" : member, trim, parent);
     }
-    public SetMenuState(String id, int overviewPage, OwnershipFilter overviewOwnership, String focused) {
-        this(id, overviewPage, overviewOwnership, focused, "");
-    }
-    public SetMenuState {
-        overviewRarity = overviewRarity == null ? "" : overviewRarity;
-        id = id == null ? "" : id;
-        overviewPage = Math.max(0, overviewPage);
-        overviewOwnership = overviewOwnership == null ? OwnershipFilter.ALL : overviewOwnership;
-        focused = focused == null ? "" : focused;
-    }
-    public static SetMenuState empty() { return new SetMenuState("", 0, OwnershipFilter.ALL, ""); }
 }

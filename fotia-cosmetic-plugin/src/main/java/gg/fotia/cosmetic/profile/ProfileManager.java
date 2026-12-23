@@ -205,7 +205,7 @@ public final class ProfileManager {
     public CompletableFuture<PersistResult> persist(ProfileHandle handle, ProfileData before) {
         ProfileData after = handle.profile().data();
         persistenceInFlight.add(after.playerId());
-        return repository.save(after).handle((ignored, throwable) -> throwable)
+        return repository.saveChanges(before, after).handle((ignored, throwable) -> throwable)
                 .thenCompose(error -> mainThread.supply(() -> {
                     persistenceInFlight.remove(after.playerId());
                     if (ProfileConflictException.causedBy(error)) return PersistResult.CONFLICT;

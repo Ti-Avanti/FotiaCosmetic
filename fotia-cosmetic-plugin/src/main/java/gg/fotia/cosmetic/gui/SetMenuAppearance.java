@@ -21,7 +21,8 @@ final class SetMenuAppearance {
                            CosmeticSetDefinition set, MenuItemFactory items) {
         var base = c.itemFactory().build(set.icon(), p).orElseGet(() -> new ItemStack(Material.PAPER));
         base.editMeta(meta -> meta.displayName(name(c, p, set)));
-        return items.build(p, c.setMenu().cover(), base, SetMenuData.progress(c, profile, set.id()),
+        var template = set.hasChildren() ? c.setMenu().childrenCover() : c.setMenu().cover();
+        return items.build(p, template, base, SetMenuData.progress(c, profile, set.id()),
                 Map.of("name", name(c, p, set))).orElse(base);
     }
     static Component remaining(ContentSnapshot c, Player p, PlayerCosmeticSnapshot profile, String id) {

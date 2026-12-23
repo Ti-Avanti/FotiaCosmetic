@@ -59,6 +59,51 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>Nhấp để xem các bộ trang phục con"
   category: <!i>Bộ trang phục và hoa văn
   list-title: <!i>Bộ trang phục và hoa văn · <page>/<pages>
   empty: "<!i>Không có vật phẩm bộ nào khớp với bộ lọc"
+legendary:
+  jiefeng: <!i><gold>Minh Phong
+  blood_blade: <!i><gold>Chu Khế
+  soul_lantern: <!i><gold>Hộp Định Ảnh
+  iron_vest: <!i><gold>Giáp Lò Tàn Tro
+  mountain_cannon: <!i><gold>Bàn Sơn
+
+ownership-filter:
+  upgraded: "<!i>Đã nâng cấp"
+
+filter-controls:
+  ownership-upgraded: "<!i>Đổi trạng thái sở hữu (gồm cả đã nâng cấp)"
+
+upgrade:
+  unnamed: "<!i>Trang phục chưa đặt tên"
+  available-lore: "<!i><yellow>Có thể nâng cấp"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [người chơi] [nhóm] • /fc upgrade give|info [người chơi] [trang phục] • /fc upgrade groups"
+  groups: "<!i><aqua>Các nhóm nâng cấp <groups>"
+  list: "<!i><aqua>Vật phẩm <player> có thể nâng cấp trong <id> — <items>"
+  upgraded: "<!i><green>Đã nâng cấp <cosmetic> cho <player>."
+  granted: "<!i><green>Đã mở khóa bản thường của <cosmetic> cho <player> làm phần thưởng thay thế."
+  already: "<!i><aqua><player> đã nâng cấp <cosmetic>."
+  not-owned: "<!i><yellow><player> chưa sở hữu <cosmetic>."
+  unavailable: "<!i><yellow><cosmetic> không khả dụng hoặc không có bản nâng cấp."
+  unknown-group: "<!i><yellow>Không tìm thấy nhóm <id>."
+  none: "<!i><yellow><player> không có vật phẩm nào có thể nâng cấp trong <id>."
+  complete: "<!i><yellow><player> đã nâng cấp hết nhóm <id>."
+  failed: "<!i><yellow>Nâng cấp thất bại. Hãy kiểm tra hồ sơ hoặc thử lại sau."
+  received: "<!i><green>Trang phục của bạn đã được nâng cấp thành <cosmetic>."
+  unlocked: "<!i><green>Bạn đã mở khóa bản thường của <cosmetic>."
+  inactive: "<!i><aqua><player> đã nâng cấp <cosmetic> nhưng hiện không có quyền sử dụng."
+  normal: "<!i><aqua><player> có thể nâng cấp bản thường của <cosmetic>."
+  progress: "<!i><aqua><player> · <id> · Đã nâng cấp <done>/<total> · Có thể nâng cấp <owned> · Có thể mở khóa <grants>"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · Đã nâng cấp <done>/<total> · Có thể nâng cấp <owned> · Có thể mở khóa <grants>"
+  preview-main-upgrade: "<!i><gold>Nâng cấp trang phục trong nhóm chính"
+  preview-main-grant: "<!i><gold>Mở khóa trang phục cơ bản trong nhóm chính"
+  preview-substitute-upgrade: "<!i><gold>Nâng cấp trang phục trong nhóm dự phòng"
+  preview-substitute-grant: "<!i><gold>Mở khóa trang phục cơ bản trong nhóm dự phòng"
+  preview-substitute-mixed: "<!i><gold>Chọn ngẫu nhiên một nhóm dự phòng rồi ưu tiên nâng cấp trong nhóm đó"
+  preview-compensation: "<!i><gold>Đã nâng cấp tất cả. Sẽ chạy lệnh bồi thường."
+  preview-complete: "<!i><yellow>Đã nâng cấp tất cả. Chưa thiết lập bồi thường."
+  preview-none: "<!i><yellow>Hiện không có phần thưởng nào có thể trao."
+  compensation: "<!i><green>Đã chạy lệnh bồi thường của <id> cho <player>."
+  compensation-failed: "<!i><red>Một số lệnh bồi thường của <id> cho <player> chưa chạy. Hãy kiểm tra bảng điều khiển."

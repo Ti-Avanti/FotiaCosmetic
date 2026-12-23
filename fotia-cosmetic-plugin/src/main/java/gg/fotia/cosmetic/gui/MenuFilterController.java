@@ -51,6 +51,8 @@ final class MenuFilterController {
         return Optional.of(state.withFilters(new MenuFilterState(state.filters().rarity(), draft)));
     }
     static OwnershipFilter ownership(ContentSnapshot c, MenuState state, OwnershipFilter requested) {
+        if (requested == OwnershipFilter.UPGRADED)
+            return MenuUpgrade.supportsFilter(c, state) ? requested : OwnershipFilter.OWNED;
         return CosmeticMenuData.showUnowned(c, state) ? requested : OwnershipFilter.OWNED;
     }
     private static String valid(ContentSnapshot c, String rarity) { return rarity.isEmpty() || MenuRarity.catalog(c).contains(rarity) ? rarity : ""; }

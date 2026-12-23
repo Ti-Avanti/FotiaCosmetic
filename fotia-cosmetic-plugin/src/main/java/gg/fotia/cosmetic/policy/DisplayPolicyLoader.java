@@ -97,6 +97,11 @@ public final class DisplayPolicyLoader {
         }
 
         EnumMap<WeaponType, RenderMode> weapons = new EnumMap<>(WeaponType.class);
+        // 旧版 display-rules.yml 没有这两种物品，沿用传奇实体外观策略。
+        if ("global".equals(path)) {
+            weapons.put(WeaponType.CHESTPLATE, RenderMode.ACTUAL);
+            weapons.put(WeaponType.LANTERN, RenderMode.ACTUAL);
+        }
         ConfigurationSection weaponSection = section.getConfigurationSection("weapons");
         if (weaponSection != null) {
             for (String key : weaponSection.getKeys(false)) {

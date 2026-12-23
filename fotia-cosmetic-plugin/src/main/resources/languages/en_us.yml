@@ -117,6 +117,11 @@ navigation:
   reset: <!i><gold>Restore default appearance
   default-selected: <!i><gold>Default appearance selected
 legendary:
+  jiefeng: <!i><gold>Resonant Edge
+  blood_blade: <!i><gold>Crimson Covenant
+  soul_lantern: <!i><gold>Afterimage Box
+  iron_vest: <!i><gold>Emberforge Plate
+  mountain_cannon: <!i><gold>Mountain Mover
   lava_sword: <!i><gold>Lava Sword
   chainsaw: <!i><gold>Chainsaw
   emerald_sword: <!i><gold>Emerald Sword
@@ -161,6 +166,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>Upgraded"
   all: <!i>All
   owned: <!i>Owned
   unowned: <!i>Unowned
@@ -182,6 +188,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>Click to view sets in this collection"
   empty: "<!i>No set items match this filter"
   category: <!i>Sets and Trims
   list-title: <!i>Sets and Trims · <page>/<pages>
@@ -218,6 +225,7 @@ filter-menu:
   locked: <!i><gray>Only owned cosmetics may be shown
 
 filter-controls:
+  ownership-upgraded: "<!i>Cycle ownership (including upgraded)"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>Cycle ownership"
   rarity: "<!i>Cycle rarity"
@@ -228,3 +236,35 @@ filter-controls:
     shift-left: "<!i>Shift + left click"
     shift-right: "<!i>Shift + right click"
     middle: "<!i>Middle click"
+
+upgrade:
+  unnamed: "<!i>Unnamed cosmetic"
+  available-lore: "<!i><yellow>Upgrade available"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [player] [group] • /fc upgrade give|info [player] [cosmetic] • /fc upgrade groups"
+  groups: "<!i><aqua>Upgrade groups <groups>"
+  list: "<!i><aqua>Eligible for <player> in <id> — <items>"
+  upgraded: "<!i><green>Upgraded <cosmetic> for <player>."
+  granted: "<!i><green>Fallback unlocked the regular <cosmetic> for <player>."
+  already: "<!i><aqua><player> already upgraded <cosmetic>."
+  not-owned: "<!i><yellow><player> does not own <cosmetic>."
+  unavailable: "<!i><yellow><cosmetic> is unavailable or has no upgrade."
+  unknown-group: "<!i><yellow>Unknown upgrade group <id>."
+  none: "<!i><yellow><player> has no eligible cosmetics in <id>."
+  complete: "<!i><yellow><player> completed all upgrades in <id>."
+  failed: "<!i><yellow>Upgrade failed. Check the player profile or try again later."
+  received: "<!i><green>Your cosmetic was upgraded to <cosmetic>."
+  unlocked: "<!i><green>You unlocked the regular <cosmetic>."
+  inactive: "<!i><aqua><player> upgraded <cosmetic> but no longer has access."
+  normal: "<!i><aqua><player> owns the regular <cosmetic> and can upgrade it."
+  progress: "<!i><aqua><player> · <id> · <done>/<total> upgraded · <owned> eligible upgrades · <grants> possible unlocks"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · <done>/<total> upgraded · <owned> upgrades · <grants> unlocks"
+  preview-main-upgrade: "<!i><gold>Upgrade an item in the main group"
+  preview-main-grant: "<!i><gold>Unlock a base item in the main group"
+  preview-substitute-upgrade: "<!i><gold>Upgrade an item in a substitute group"
+  preview-substitute-grant: "<!i><gold>Unlock a base item in a substitute group"
+  preview-substitute-mixed: "<!i><gold>Pick a substitute group at random, then prioritize upgrades within it"
+  preview-compensation: "<!i><gold>All upgraded. Compensation commands will run."
+  preview-complete: "<!i><yellow>All upgraded. No compensation configured."
+  preview-none: "<!i><yellow>No reward is available."
+  compensation: "<!i><green>Ran the <id> compensation commands for <player>."
+  compensation-failed: "<!i><red>Some compensation commands for <player> in <id> did not run. Check the console."

@@ -91,7 +91,7 @@ public final class AccessoryEventListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        accessories.backpackMoved(event.getPlayer(), event.getTo());
+        accessories.moved(event.getPlayer(), event.getTo());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -124,7 +124,7 @@ public final class AccessoryEventListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         if (event.getFrom().getWorld().equals(event.getTo().getWorld())) {
-            accessories.wearerBody().teleport(event.getPlayer(), event.getTo());
+            accessories.teleported(event.getPlayer(), event.getTo());
             Bukkit.getScheduler().runTask(plugin, () ->
                     accessories.resynchronizeBack(event.getPlayer().getUniqueId())
             );

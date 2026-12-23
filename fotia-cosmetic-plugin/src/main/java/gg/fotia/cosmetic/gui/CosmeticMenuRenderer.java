@@ -46,7 +46,7 @@ final class CosmeticMenuRenderer {
         var holder = new CosmeticMenuHolder(player.getUniqueId(), state);
         var title = c.locales().component(appearance.locale(player), menu.titleKey(),
                 Map.of("page", Integer.toString(page + 1), "pages", Integer.toString(CosmeticMenuData.pages(count, slots.size()))),
-                Map.of("set", state.setDetail() ? c.sets().find(state.set().id()).map(d -> SetMenuAppearance.name(c, player, d)).orElse(net.kyori.adventure.text.Component.empty()) : net.kyori.adventure.text.Component.empty()));
+                Map.of("set", state.insideSet() ? c.sets().find(state.set().id()).map(d -> SetMenuAppearance.name(c, player, d)).orElse(net.kyori.adventure.text.Component.empty()) : net.kyori.adventure.text.Component.empty()));
         var inventory = Bukkit.createInventory(holder, menu.size(), title);
         holder.inventory(inventory);
         holder.profile(profile);
@@ -110,6 +110,7 @@ final class CosmeticMenuRenderer {
                     ? appearance.legendarySkin(player, definition, owned, equipped)
                     : items.build(player, templates.get(status), appearance.cosmetic(player, definition),
                     Map.of("cosmetic", definition.id()), Map.of("name", appearance.name(player, definition))).orElse(null);
+            MenuUpgrade.append(c, player, profile, definition, item);
             MenuRarity.append(c, player, definition.rarity(), item);
             if (state.setDetail()) SetMenuAppearance.appendTime(c, player, profile, definition.id(), item);
             inventory.setItem(slot, item);

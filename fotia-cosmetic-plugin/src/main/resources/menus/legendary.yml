@@ -139,3 +139,68 @@ weapons:
       source: VANILLA
       id: TRIDENT
       name-key: legendary.poseidon_trident
+  jiefeng:
+    enabled: true
+    target: weapon:sword:jiefeng
+    provider-icon: true
+    selected:
+      glow: true
+    unselected:
+      glow: false
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:tuning_edge
+      name-key: legendary.jiefeng
+  blood_blade:
+    enabled: true
+    target: weapon:sword:blood_blade
+    provider-icon: true
+    selected:
+      glow: true
+    unselected:
+      glow: false
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:covenant
+      name-key: legendary.blood_blade
+  soul_lantern:
+    enabled: true
+    target: weapon:lantern:soul_lantern
+    provider-icon: true
+    selected:
+      glow: true
+    unselected:
+      glow: false
+    icon:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:afterimage
+      name-key: legendary.soul_lantern
+  iron_vest:
+    enabled: true
+    target: weapon:chestplate:iron_vest
+    provider-icon: true
+    selected:
+      glow: true
+    unselected:
+      glow: false
+    icon:
+      source: VANILLA
+      id: DIAMOND_CHESTPLATE
+      item-model: fotia:cinderplate
+      name-key: legendary.iron_vest
+  mountain_cannon:
+    enabled: true
+    target: weapon:crossbow:mountain_cannon
+    provider-icon: true
+    selected:
+      glow: true
+    unselected:
+      glow: false
+    icon:
+      source: VANILLA
+      id: CROSSBOW
+      item-model: fotia:banshan
+      name-key: legendary.mountain_cannon

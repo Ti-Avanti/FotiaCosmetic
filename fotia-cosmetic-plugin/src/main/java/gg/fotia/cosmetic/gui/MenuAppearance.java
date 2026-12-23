@@ -4,6 +4,7 @@ import gg.fotia.cosmetic.api.model.WeaponTarget;
 import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
 import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
+import gg.fotia.cosmetic.locale.CosmeticFeedback;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -86,9 +87,7 @@ final class MenuAppearance {
         return content.get().locales().component(locale(player), "skin-ownership." + status, Map.of(), Map.of());
     }
     Component name(Player player, CosmeticDefinition definition) {
-        var c = content.get();
-        return definition.icon().text().name(locale(player), c.settings().defaultLocale())
-                .map(c.locales()::parse).orElse(Component.text(definition.id()));
+        return CosmeticFeedback.name(content.get(), locale(player), definition);
     }
     String locale(Player player) {
         return gg.fotia.translator.bridge.PaperTranslatorBridge.locale(player, content.get().settings().defaultLocale());

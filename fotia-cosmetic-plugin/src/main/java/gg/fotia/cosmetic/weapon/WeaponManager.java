@@ -72,7 +72,9 @@ public final class WeaponManager implements EquipmentOverrideContributor {
                                         content.settings().serverId(),
                                         player.getWorld().getName(),
                                         (WeaponTarget) resolved.definition().target()
-                                )
+                                ),
+                                profile.playerId().toString(),
+                                profile.upgradedCosmetics().contains(resolved.definition().id())
                         ))
         );
     }
@@ -93,12 +95,13 @@ public final class WeaponManager implements EquipmentOverrideContributor {
 
     ItemStack activateActual(ContentSnapshot content, WeaponSelection selection) {
         ItemStack carrier = projectileAppearance(content, selection);
-        return codec.active(
+        ItemStack active = codec.active(
                 carrier,
                 selection.original(),
                 selection.definition().id(),
                 selection.weaponType()
         );
+        return selection.owner() == null ? active : codec.bind(active, selection.owner(), selection.advanced());
     }
 
     ItemStack normalizePickup(
@@ -199,8 +202,15 @@ public final class WeaponManager implements EquipmentOverrideContributor {
             CosmeticDefinition definition,
             ItemStack original,
             ItemStack appearance,
-            RenderMode mode
+            RenderMode mode,
+            String owner,
+            boolean advanced
     ) {
+        public WeaponSelection(WeaponType type, CosmeticDefinition definition, ItemStack original,
+                               ItemStack appearance, RenderMode mode) {
+            this(type, definition, original, appearance, mode, null, false);
+        }
+
         public WeaponSelection {
             original = original.clone();
             appearance = appearance.clone();

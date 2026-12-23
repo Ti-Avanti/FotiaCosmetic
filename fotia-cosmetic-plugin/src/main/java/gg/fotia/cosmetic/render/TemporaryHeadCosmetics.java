@@ -98,11 +98,13 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
                 : overlay.cosmetic;
         ItemStack appearance = overlay.item;
         if (appearance == null && !selected.isEmpty()) {
-            var definition = current.catalog().find(selected).orElse(null);
+            var definition = current.catalog().find(selected)
+                    .map(d -> gg.fotia.cosmetic.catalog.CosmeticDefinition.appearance(d, profile)).orElse(null);
             if (definition != null) appearance = current.itemFactory().build(
                     definition.actualItem() == null ? definition.visualItem() : definition.actualItem(), player, definition.icon().text()).orElse(null);
         }
-        String id = "temporary/" + overlay.owner.getName() + "/" + overlay.sequence + "/" + selected;
+        String id = "temporary/" + overlay.owner.getName() + "/" + overlay.sequence + "/"
+                + gg.fotia.cosmetic.catalog.CosmeticDefinition.appearanceKey(selected, profile);
         return Map.of(CosmeticSlot.HEAD, new ActualEquipmentOverride(id, HeadEquipmentAppearance.apply(overlay.base, appearance)));
     }
     @Override public void clear(Plugin owner, UUID player) {
@@ -120,7 +122,9 @@ public final class TemporaryHeadCosmetics implements TemporaryCosmeticService, E
         Map<Plugin, Overlay> values = overlays.get(player.getUniqueId()); if (values == null) return;
         values.values().stream().filter(value -> value.owner.isEnabled())
             .sorted(Comparator.comparingInt(Overlay::priority).thenComparingLong(Overlay::sequence).reversed())
-            .map(value -> value.item != null ? java.util.Optional.of(value.item.clone()) : current.catalog().find(value.cosmetic).flatMap(definition -> current.itemFactory().build(definition.visualItem(), player, definition.icon().text())))
+            .map(value -> value.item != null ? java.util.Optional.of(value.item.clone()) : current.catalog().find(value.cosmetic)
+                    .map(d -> gg.fotia.cosmetic.catalog.CosmeticDefinition.appearance(d, profile))
+                    .flatMap(definition -> current.itemFactory().build(definition.visualItem(), player, definition.icon().text())))
             .filter(java.util.Optional::isPresent).findFirst().flatMap(value -> value)
             .ifPresent(item -> equipment.put(EquipmentSlot.HEAD, item));
     }

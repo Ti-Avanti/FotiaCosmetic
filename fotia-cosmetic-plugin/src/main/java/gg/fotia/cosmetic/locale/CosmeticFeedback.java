@@ -1,30 +1,44 @@
 package gg.fotia.cosmetic.locale;
 
+import gg.fotia.cosmetic.api.model.PlayerCosmeticSnapshot;
+import gg.fotia.cosmetic.catalog.CosmeticDefinition;
 import gg.fotia.cosmetic.config.ContentSnapshot;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
-/** 使用菜单同一语言的显示名，保留模型名称中的颜色。 */
+/** 命令和菜单共用本地化名称，保留配置的颜色与字体。 */
 public final class CosmeticFeedback {
     private CosmeticFeedback() {}
 
-    public static void named(ContentSnapshot content, Player player, String key, String id) {
+    public static Component name(ContentSnapshot content, String locale, String id, boolean upgraded) {
+        var base = content.catalog().find(id);
+        var current = upgraded ? base.map(CosmeticDefinition::advanced).or(() -> base) : base;
+        return current.map(item -> name(content, locale, item)).orElseGet(() -> unnamed(content, locale));
+    }
+
+    public static Component name(ContentSnapshot content, String locale, CosmeticDefinition item) {
+        String fallback = content.settings().defaultLocale();
+        return item.icon().text().name(locale, fallback).filter(s -> !s.isBlank())
+                .or(() -> content.catalog().find(item.id()).filter(base -> base != item)
+                        .flatMap(base -> base.icon().text().name(locale, fallback)).filter(s -> !s.isBlank()))
+                .or(() -> item.visualItem().text().name(locale, fallback).filter(s -> !s.isBlank()))
+                .map(content.locales()::parse).orElseGet(() -> unnamed(content, locale));
+    }
+
+    private static Component unnamed(ContentSnapshot content, String locale) {
+        return content.locales().component(locale, "upgrade.unnamed", Map.of(), Map.of());
+    }
+
+    public static void named(ContentSnapshot content, Player player, String key, String id,
+                             PlayerCosmeticSnapshot profile) {
         var locales = content.locales();
-        var locale = locales.localeOf(player);
-        var label = content.catalog().find(id)
-                .flatMap(item -> item.icon().text().name(locale, content.settings().defaultLocale()))
-                .map(locales::parse).orElseGet(() -> Component.text(id));
-        send(locales, player, key, "cosmetic", label);
+        var label = name(content, locales.localeOf(player), id, profile != null && profile.upgradedCosmetics().contains(id));
+        locales.send(player, key, Map.of(), Map.of("cosmetic", label));
     }
 
     public static void clearParachute(ContentSnapshot content, Player player) {
         var locales = content.locales();
-        send(locales, player, "feedback.unequipped", "target", locales.component(player, "category.parachute"));
-    }
-
-    private static void send(LocaleManager locales, Player player, String key, String placeholder, Component value) {
-        var message = locales.component(locales.localeOf(player), key, Map.of(), Map.of(placeholder, value));
-        player.sendMessage(locales.component(player, "prefix").append(message));
+        locales.send(player, "feedback.unequipped", Map.of(), Map.of("target", locales.component(player, "category.parachute")));
     }
 }

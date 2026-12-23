@@ -117,6 +117,11 @@ navigation:
   reset: <!i><gold>Standardaussehen wählen
   default-selected: <!i><gold>Standardaussehen ausgewählt
 legendary:
+  jiefeng: <!i><gold>Klangklinge
+  blood_blade: <!i><gold>Blutpakt
+  soul_lantern: <!i><gold>Schattenkasten
+  iron_vest: <!i><gold>Glutpanzer
+  mountain_cannon: <!i><gold>Bergversetzer
   lava_sword: <!i><gold>Lavaschwert
   chainsaw: <!i><gold>Kettensäge
   emerald_sword: <!i><gold>Smaragdgroßschwert
@@ -161,6 +166,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>Verbessert"
   all: <!i>Alle
   owned: <!i>Im Besitz
   unowned: <!i>Nicht im Besitz
@@ -182,6 +188,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>Klicke, um die Sets dieser Sammlung anzusehen"
   empty: "<!i>Keine Setteile für diesen Filter"
   category: <!i>Sets und Verzierungen
   list-title: <!i>Sets und Verzierungen · <page>/<pages>
@@ -218,6 +225,7 @@ filter-menu:
   locked: <!i><gray>Nur eigene Kosmetik ist sichtbar
 
 filter-controls:
+  ownership-upgraded: "<!i>Besitzstatus wechseln (inkl. verbessert)"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>Besitzfilter wechseln"
   rarity: "<!i>Seltenheit wechseln"
@@ -228,3 +236,35 @@ filter-controls:
     shift-left: "<!i>Umschalt + Linksklick"
     shift-right: "<!i>Umschalt + Rechtsklick"
     middle: "<!i>Mittelklick"
+
+upgrade:
+  unnamed: "<!i>Unbenannter kosmetischer Gegenstand"
+  available-lore: "<!i><yellow>Verbesserung verfügbar"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [Spieler] [Gruppe] • /fc upgrade give|info [Spieler] [Kosmetik] • /fc upgrade groups"
+  groups: "<!i><aqua>Upgrade-Gruppen <groups>"
+  list: "<!i><aqua>Für <player> in <id> verfügbar — <items>"
+  upgraded: "<!i><green><cosmetic> für <player> verbessert."
+  granted: "<!i><green>Als Ersatz wurde <cosmetic> für <player> in der Standardversion freigeschaltet."
+  already: "<!i><aqua><player> hat <cosmetic> bereits verbessert."
+  not-owned: "<!i><yellow><player> besitzt <cosmetic> nicht."
+  unavailable: "<!i><yellow><cosmetic> ist nicht verfügbar oder hat kein Upgrade."
+  unknown-group: "<!i><yellow>Unbekannte Gruppe <id>."
+  none: "<!i><yellow><player> kann in <id> nichts verbessern."
+  complete: "<!i><yellow><player> hat alle Upgrades in <id>."
+  failed: "<!i><yellow>Upgrade fehlgeschlagen. Prüfe das Spielerprofil oder versuche es später erneut."
+  received: "<!i><green>Dein Gegenstand wurde zu <cosmetic> verbessert."
+  unlocked: "<!i><green>Du hast die Standardversion von <cosmetic> freigeschaltet."
+  inactive: "<!i><aqua><player> hat <cosmetic> verbessert, aber derzeit keinen Zugriff."
+  normal: "<!i><aqua><player> kann die Standardversion von <cosmetic> verbessern."
+  progress: "<!i><aqua><player> · <id> · <done>/<total> verbessert · <owned> mögliche Verbesserungen · <grants> freischaltbar"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · <done>/<total> verbessert · <owned> verbesserbar · <grants> freischaltbar"
+  preview-main-upgrade: "<!i><gold>Kosmetik der Hauptgruppe verbessern"
+  preview-main-grant: "<!i><gold>Basisversion der Hauptgruppe freischalten"
+  preview-substitute-upgrade: "<!i><gold>Kosmetik einer Ersatzgruppe verbessern"
+  preview-substitute-grant: "<!i><gold>Basisversion einer Ersatzgruppe freischalten"
+  preview-substitute-mixed: "<!i><gold>Zufällige Ersatzgruppe wählen und darin Verbesserungen bevorzugen"
+  preview-compensation: "<!i><gold>Alles verbessert. Ausgleichsbefehle werden ausgeführt."
+  preview-complete: "<!i><yellow>Alles verbessert. Kein Ausgleich konfiguriert."
+  preview-none: "<!i><yellow>Keine Belohnung verfügbar."
+  compensation: "<!i><green>Ausgleichsbefehle für <player> in <id> ausgeführt."
+  compensation-failed: "<!i><red>Nicht alle Ausgleichsbefehle für <player> in <id> wurden ausgeführt. Prüfe die Konsole."

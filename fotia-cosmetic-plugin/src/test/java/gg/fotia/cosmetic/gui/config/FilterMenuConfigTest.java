@@ -37,6 +37,20 @@ class FilterMenuConfigTest {
         assertEquals(1, config.clickActions().size()); assertEquals(FilterClickAction.OWNERSHIP, config.clickActions().get(ClickType.RIGHT));
     }
 
+    @Test void upgradeOptionsInheritBundledDefaultsAndCanBeDisabledSeparately() throws Exception {
+        var yaml = defaults();
+        yaml.set("upgrades", null);
+        var previous = loader(save(yaml)).load();
+        assertTrue(previous.upgradedFilter());
+        assertTrue(previous.showUpgradeHint());
+        yaml.set("upgrades.filter", false);
+        var hidden = loader(save(yaml)).load();
+        assertFalse(hidden.upgradedFilter());
+        assertTrue(hidden.showUpgradeHint());
+        yaml.set("upgrades.show-hint", false);
+        assertFalse(loader(save(yaml)).load().showUpgradeHint());
+    }
+
     @Test void invalidClickReportsItsConfigurationPath() throws Exception {
         var yaml = defaults(); yaml.set("click-actions.drop", "rarity");
         var error = assertThrows(IllegalArgumentException.class, () -> loader(save(yaml)).load());

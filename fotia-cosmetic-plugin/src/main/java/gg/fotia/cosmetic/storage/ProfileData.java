@@ -21,8 +21,15 @@ public record ProfileData(
         Map<String, String> selectedItemWeaponSkins,
         Map<String, Long> externalOwnership,
         long revision,
-        ArmorTrimProfile armorTrims
+        ArmorTrimProfile armorTrims,
+        Map<String, Long> upgrades
 ) {
+    public ProfileData(UUID playerId, Map<String, Long> owned, Map<CosmeticSlot, String> equipped,
+            Map<WeaponType, String> weapons, Map<String, String> items, Map<String, Long> external,
+            long revision, ArmorTrimProfile armorTrims) {
+        this(playerId, owned, equipped, weapons, items, external, revision, armorTrims, Map.of());
+    }
+
     public ProfileData(UUID playerId, Map<String, Long> owned, Map<CosmeticSlot, String> equipped,
             Map<WeaponType, String> weapons, Map<String, String> items, Map<String, Long> external) {
         this(playerId, owned, equipped, weapons, items, external, 0L);
@@ -34,7 +41,7 @@ public record ProfileData(
     }
 
     public ProfileData withRevision(long value) {
-        return new ProfileData(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, selectedItemWeaponSkins, externalOwnership, value, armorTrims);
+        return new ProfileData(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, selectedItemWeaponSkins, externalOwnership, value, armorTrims, upgrades);
     }
 
     public ProfileData(UUID playerId, Map<String, Long> ownershipExpirations, Map<CosmeticSlot, String> equippedCosmetics,
@@ -46,6 +53,7 @@ public record ProfileData(
         this(playerId, ownershipExpirations, equippedCosmetics, selectedWeaponSkins, Map.of());
     }
     public ProfileData {
+        upgrades = Map.copyOf(upgrades);
         Objects.requireNonNull(playerId, "playerId");
         if (revision < 0) throw new IllegalArgumentException("revision 不能小于 0");
         long now = System.currentTimeMillis();
@@ -119,7 +127,8 @@ public record ProfileData(
                 equippedCosmetics,
                 selectedWeaponSkins,
                 selectedItemWeaponSkins,
-                armorTrims
+                armorTrims,
+                upgrades.keySet()
         );
     }
 }

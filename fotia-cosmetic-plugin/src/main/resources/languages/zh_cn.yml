@@ -116,6 +116,11 @@ navigation:
   reset: <!i><gold>恢复默认外观
   default-selected: <!i><gold>当前为默认外观
 legendary:
+  jiefeng: <!i><gold>鸣锋
+  blood_blade: <!i><gold>朱契
+  soul_lantern: <!i><gold>定影匣
+  iron_vest: <!i><gold>余烬炉铠
+  mountain_cannon: <!i><gold>搬山
   lava_sword: <!i><gold>熔岩剑
   chainsaw: <!i><gold>电锯刀
   emerald_sword: <!i><gold>绿宝石大剑
@@ -160,6 +165,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>已进阶"
   all: <!i>全部
   owned: <!i>已拥有
   unowned: <!i>未拥有
@@ -181,6 +187,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>点击查看子套装"
   empty: "<!i>当前筛选下没有套装物品"
   category: <!i>套装与纹理
   list-title: <!i>套装与纹理 · <page>/<pages>
@@ -217,6 +224,7 @@ filter-menu:
   locked: <!i><gray>当前仅允许查看已拥有的外观
 
 filter-controls:
+  ownership-upgraded: "<!i>切换拥有状态（含已进阶）"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>切换拥有状态"
   rarity: "<!i>切换稀有度"
@@ -227,3 +235,35 @@ filter-controls:
     shift-left: "<!i>Shift＋左键"
     shift-right: "<!i>Shift＋右键"
     middle: "<!i>中键"
+
+upgrade:
+  unnamed: "<!i>未命名时装"
+  available-lore: "<!i><yellow>可进阶"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [玩家] [分组] • /fc upgrade give|info [玩家] [时装] • /fc upgrade groups"
+  groups: "<!i><aqua>可用进阶分组 <groups>"
+  list: "<!i><aqua><player> 在 <id> 组可进阶的时装有 <items>"
+  upgraded: "<!i><green>已为 <player> 进阶 <cosmetic>。"
+  granted: "<!i><green>保底已为 <player> 解锁普通版 <cosmetic>。"
+  already: "<!i><aqua><player> 的 <cosmetic> 已进阶。"
+  not-owned: "<!i><yellow><player> 未拥有 <cosmetic>。"
+  unavailable: "<!i><yellow><cosmetic> 未上架或没有有效进阶外观。"
+  unknown-group: "<!i><yellow>找不到进阶分组 <id>。"
+  none: "<!i><yellow><player> 在 <id> 组没有可进阶的时装。"
+  complete: "<!i><yellow><player> 已完成 <id> 组的全部进阶。"
+  failed: "<!i><yellow>进阶操作未完成，请检查玩家资料或稍后重试。"
+  received: "<!i><green>你的时装已进阶为 <cosmetic>。"
+  unlocked: "<!i><green>你解锁了普通版 <cosmetic>。"
+  inactive: "<!i><aqua><player> 的 <cosmetic> 已进阶，当前没有有效使用权。"
+  normal: "<!i><aqua><player> 的 <cosmetic> 为普通版，可以进阶。"
+  progress: "<!i><aqua><player> · <id> 已进阶 <done>/<total>，可进阶 <owned> 件，可保底解锁 <grants> 件。"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · 已进阶 <done>/<total> · 可进阶 <owned> 件 · 可保底 <grants> 件"
+  preview-main-upgrade: "<!i><gold>本组进阶"
+  preview-main-grant: "<!i><gold>本组保底解锁普通版"
+  preview-substitute-upgrade: "<!i><gold>替补组进阶"
+  preview-substitute-grant: "<!i><gold>替补组保底解锁普通版"
+  preview-substitute-mixed: "<!i><gold>随机选择替补组，在组内优先进阶"
+  preview-compensation: "<!i><gold>全部进阶，将执行补偿命令"
+  preview-complete: "<!i><yellow>全部进阶，未设置补偿"
+  preview-none: "<!i><yellow>当前无可发放的奖励"
+  compensation: "<!i><green>已为 <player> 执行 <id> 的补偿命令。"
+  compensation-failed: "<!i><red><player> 的 <id> 补偿命令未全部执行，请检查控制台记录。"

@@ -27,11 +27,24 @@ final class WearerBodyRotation {
         sampling.add(player.getUniqueId());
     }
 
-    void wearing(Player player) {
+    private LocalBody track(Player player) {
         var id = player.getUniqueId();
         var body = players.computeIfAbsent(id, ignored -> new LocalBody(player, player.getLocation(), player.getBodyYaw()));
-        body.wearing = true;
         sampling.add(id);
+        return body;
+    }
+
+    void wearing(Player player) {
+        track(player).wearing = true;
+    }
+
+    void wearingBalloon(Player player) {
+        track(player).balloon = true;
+    }
+
+    void balloonRemoved(UUID id) {
+        var body = players.get(id);
+        if (body != null) body.balloon = false;
     }
 
     void removed(UUID id) {
@@ -73,7 +86,7 @@ final class WearerBodyRotation {
         sampling.removeIf(id -> {
             var body = players.get(id);
             body.finishTick();
-            return !body.wearing && body.swingTicks == 0;
+            return !body.wearing && !body.balloon && body.swingTicks == 0;
         });
     }
 
@@ -102,7 +115,7 @@ final class WearerBodyRotation {
         private float yaw, lastLook = Float.NaN;
         private int swingTicks;
         private boolean sampled;
-        private boolean wearing;
+        private boolean wearing, balloon;
 
         LocalBody(Player player, Location position, float initialYaw) {
             this.player = player;

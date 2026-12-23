@@ -106,7 +106,8 @@ public record PluginSettings(
                 config.getBoolean("render.respect-player-visibility", true),
                 config.getBoolean("render.actual-equipment.re-equip-after-death", true),
                 config.getBoolean("render.actual-equipment.restore-on-quit", true),
-                BackpackSettings.load(config)
+                BackpackSettings.load(config),
+                config.getInt("render.balloon.wearer-compensation-ticks", 3)
         );
 
         Gui gui = new Gui(nonNegative(
@@ -233,8 +234,20 @@ public record PluginSettings(
             boolean respectPlayerVisibility,
             boolean reEquipAfterDeath,
             boolean restoreOnQuit,
-            BackpackSettings backpack
+            BackpackSettings backpack,
+            int balloonWearerCompensationTicks
     ) {
+        public Render {
+            if (balloonWearerCompensationTicks < 0 || balloonWearerCompensationTicks > 4)
+                throw new IllegalArgumentException("render.balloon.wearer-compensation-ticks 必须为 0 至 4");
+        }
+
+        public Render(double viewDistance, int accessoryUpdateTicks, boolean respectPlayerVisibility,
+                      boolean reEquipAfterDeath, boolean restoreOnQuit, BackpackSettings backpack) {
+            this(viewDistance, accessoryUpdateTicks, respectPlayerVisibility, reEquipAfterDeath, restoreOnQuit,
+                    backpack, 3);
+        }
+
         public Render(double viewDistance, int accessoryUpdateTicks, boolean respectPlayerVisibility,
                       boolean reEquipAfterDeath, boolean restoreOnQuit) {
             this(viewDistance, accessoryUpdateTicks, respectPlayerVisibility, reEquipAfterDeath, restoreOnQuit,

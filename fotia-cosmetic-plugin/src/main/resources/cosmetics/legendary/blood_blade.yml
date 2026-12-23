@@ -1,0 +1,33 @@
+# 泣血之刃专属皮肤。模型由 Fotia 传奇装备资源包提供，实际道具保留材质和属性。
+cosmetics:
+  legendary_blood_cocoon:
+    enabled: true
+    target: 'weapon:sword:blood_blade'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:life_debt_cocoon_unbound
+      name:
+        zh_cn: "<!i><gold>泣血之刃 <gray>· <aqua>绯茧"
+        zh_tw: "<!i><gold>泣血之刃 <gray>· <aqua>緋繭"
+        en_us: "<!i><gold>Bloodbound Blade <gray>· <aqua>Crimson Cocoon"
+        ja_jp: "<!i><gold>血盟の刃 <gray>· <aqua>緋の繭"
+        ko_kr: "<!i><gold>혈맹의 검 <gray>· <aqua>핏빛 고치"
+        de_de: "<!i><gold>Blutklinge <gray>· <aqua>Blutroter Kokon"
+        es_es: "<!i><gold>Hoja de sangre <gray>· <aqua>Capullo carmesí"
+        fr_fr: "<!i><gold>Lame de sang <gray>· <aqua>Cocon écarlate"
+        it_it: "<!i><gold>Lama del sangue <gray>· <aqua>Bozzolo cremisi"
+        pt_pt: "<!i><gold>Lâmina de sangue <gray>· <aqua>Casulo carmesim"
+        pt_br: "<!i><gold>Lâmina de sangue <gray>· <aqua>Casulo carmesim"
+        th_th: "<!i><gold>Blood Blade <gray>· <aqua>รังไหมสีชาด"
+        vi_vn: "<!i><gold>Blood Blade <gray>· <aqua>Kén Đỏ"
+        es_mx: "<!i><gold>Blood Blade <gray>· <aqua>Capullo carmesí"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:life_debt_cocoon_unbound
+    weapon:
+      replace-material: false

@@ -51,6 +51,10 @@ public final class LocaleManager {
             var bundled = bundledLanguage(fileName);
             mergeStrings(bundled, values);
             mergeStrings(YamlConfiguration.loadConfiguration(file), values);
+            String upgradeUsage = bundled.getString("upgrade.usage");
+            if (upgradeUsage != null) {
+                values.replace("upgrade.usage", upgradeUsage.replace("random|list|preview", "random|list"), upgradeUsage);
+            }
             String previousSetName = bundled.getString("trim-menu.sets");
             if (previousSetName != null) {
                 values.replace("set-menu.category", previousSetName, bundled.getString("set-menu.category"));
@@ -171,8 +175,13 @@ public final class LocaleManager {
     }
 
     public void send(CommandSender sender, String key, Map<String, String> placeholders) {
-        Component prefix = component(sender, "prefix");
-        sender.sendMessage(prefix.append(component(sender, key, placeholders)));
+        send(sender, key, placeholders, Map.of());
+    }
+
+    public void send(CommandSender sender, String key, Map<String, String> text, Map<String, Component> components) {
+        String locale = localeOf(sender);
+        Component prefix = component(locale, "prefix", Map.of(), Map.of());
+        sender.sendMessage(prefix.append(component(locale, key, text, components)));
     }
 
     private String validTagName(String input) {

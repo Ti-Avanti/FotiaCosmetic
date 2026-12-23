@@ -152,6 +152,24 @@ public final class WeaponItemCodec {
         return hide(item, DORMANT);
     }
 
+    String skinOwner(ItemStack item) {
+        return item.getPersistentDataContainer().get(keys.weaponSkinOwner(), PersistentDataType.STRING);
+    }
+
+    boolean advanced(ItemStack item) {
+        return item.getPersistentDataContainer().has(keys.weaponAdvanced(), PersistentDataType.BYTE);
+    }
+
+    ItemStack bind(ItemStack item, String owner, boolean upgraded) {
+        if (owner == null && !upgraded) return item;
+        item.editMeta(meta -> {
+            var tags = meta.getPersistentDataContainer();
+            if (owner != null) tags.set(keys.weaponSkinOwner(), PersistentDataType.STRING, owner);
+            if (upgraded) tags.set(keys.weaponAdvanced(), PersistentDataType.BYTE, (byte) 1);
+        });
+        return item;
+    }
+
     ItemStack hideByMaterial(ItemStack item) {
         return hide(item, MATERIAL_HIDDEN);
     }
@@ -159,13 +177,13 @@ public final class WeaponItemCodec {
     private ItemStack hide(ItemStack item, byte state) {
         if (!active(item)) return item;
         ItemStack original = original(item);
-        return tag(
+        return bind(tag(
                 original,
                 original,
                 skinId(item).orElseThrow(),
                 weaponType(item).orElseThrow(),
                 state
-        );
+        ), skinOwner(item), advanced(item));
     }
 
     private ItemStack tag(

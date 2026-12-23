@@ -118,6 +118,11 @@ navigation:
   reset: <!i><gold>Rétablir l’apparence par défaut
   default-selected: <!i><gold>Apparence par défaut sélectionnée
 legendary:
+  jiefeng: <!i><gold>Lame résonnante
+  blood_blade: <!i><gold>Pacte écarlate
+  soul_lantern: <!i><gold>Boîte à ombres
+  iron_vest: <!i><gold>Cuirasse de braise
+  mountain_cannon: <!i><gold>Porte-montagne
   lava_sword: <!i><gold>Épée de lave
   chainsaw: <!i><gold>Tronçonneuse
   emerald_sword: <!i><gold>Grande épée d'émeraude
@@ -162,6 +167,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>Améliorés"
   all: <!i>Tous
   owned: <!i>Possédés
   unowned: <!i>Non possédés
@@ -183,6 +189,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>Cliquez pour voir les ensembles de cette collection"
   empty: "<!i>Aucun élément de tenue pour ce filtre"
   category: <!i>Ensembles et ornements
   list-title: <!i>Ensembles et ornements · <page>/<pages>
@@ -219,6 +226,7 @@ filter-menu:
   locked: <!i><gray>Seules les apparences possédées sont visibles
 
 filter-controls:
+  ownership-upgraded: "<!i>Changer le filtre de possession (améliorés inclus)"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>Changer le filtre de possession"
   rarity: "<!i>Changer la rareté"
@@ -229,3 +237,35 @@ filter-controls:
     shift-left: "<!i>Maj + clic gauche"
     shift-right: "<!i>Maj + clic droit"
     middle: "<!i>Clic du milieu"
+
+upgrade:
+  unnamed: "<!i>Cosmétique sans nom"
+  available-lore: "<!i><yellow>Amélioration disponible"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [joueur] [groupe] • /fc upgrade give|info [joueur] [cosmétique] • /fc upgrade groups"
+  groups: "<!i><aqua>Groupes disponibles <groups>"
+  list: "<!i><aqua>Améliorations de <player> dans <id> — <items>"
+  upgraded: "<!i><green><cosmetic> a été amélioré pour <player>."
+  granted: "<!i><green>La récompense de remplacement a débloqué <cosmetic> en version normale pour <player>."
+  already: "<!i><aqua><player> a déjà amélioré <cosmetic>."
+  not-owned: "<!i><yellow><player> ne possède pas <cosmetic>."
+  unavailable: "<!i><yellow><cosmetic> est indisponible ou sans amélioration."
+  unknown-group: "<!i><yellow>Groupe inconnu <id>."
+  none: "<!i><yellow><player> n’a aucun cosmétique à améliorer dans <id>."
+  complete: "<!i><yellow><player> a terminé toutes les améliorations dans <id>."
+  failed: "<!i><yellow>Échec de l’amélioration. Vérifiez le profil ou réessayez plus tard."
+  received: "<!i><green>Ton cosmétique a été amélioré en <cosmetic>."
+  unlocked: "<!i><green>Tu as débloqué la version normale de <cosmetic>."
+  inactive: "<!i><aqua><player> a amélioré <cosmetic> mais n’y a plus accès."
+  normal: "<!i><aqua><player> peut améliorer la version normale de <cosmetic>."
+  progress: "<!i><aqua><player> · <id> · <done>/<total> améliorés · <owned> améliorations possibles · <grants> déblocages possibles"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · <done>/<total> améliorés · <owned> améliorations · <grants> déblocages"
+  preview-main-upgrade: "<!i><gold>Améliorer un cosmétique du groupe principal"
+  preview-main-grant: "<!i><gold>Débloquer un cosmétique de base du groupe principal"
+  preview-substitute-upgrade: "<!i><gold>Améliorer un cosmétique d’un groupe de remplacement"
+  preview-substitute-grant: "<!i><gold>Débloquer un cosmétique de base d’un groupe de remplacement"
+  preview-substitute-mixed: "<!i><gold>Tirer un groupe de remplacement au sort et privilégier ses améliorations"
+  preview-compensation: "<!i><gold>Tout est amélioré. Les commandes de compensation seront exécutées."
+  preview-complete: "<!i><yellow>Tout est amélioré. Aucune compensation configurée."
+  preview-none: "<!i><yellow>Aucune récompense disponible."
+  compensation: "<!i><green>Commandes de compensation de <id> exécutées pour <player>."
+  compensation-failed: "<!i><red>Certaines commandes de compensation de <id> pour <player> ont échoué. Consultez la console."

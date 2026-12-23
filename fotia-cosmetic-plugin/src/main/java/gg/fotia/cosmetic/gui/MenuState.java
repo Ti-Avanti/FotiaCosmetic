@@ -165,28 +165,38 @@ public record MenuState(
 
     public boolean sets() { return view == MenuView.MAIN && gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID.equals(categoryId); }
     public boolean trimming() { return sets() && set.trim() != null; }
-    public boolean setOverview() { return sets() && !trimming() && set.id().isEmpty(); }
-    public boolean setDetail() { return sets() && !trimming() && !set.id().isEmpty(); }
+    public boolean setOverview() { return sets() && !trimming() && set.children(); }
+    public boolean setDetail() { return sets() && !trimming() && !set.children(); }
+    public boolean insideSet() { return sets() && !trimming() && !set.id().isEmpty(); }
+
     MenuState withTrim(TrimMenuState next, int nextPage) {
-        var parent = trimming() ? set : new SetMenuState("", page, ownership, "", filters.rarity());
+        var parent = trimming() ? set.parent() : closeFilters();
         return new MenuState(view, categoryId, weaponType, nextPage, weaponTypePage, legendaryId, external,
-                ownership, new SetMenuState("", parent.overviewPage(), parent.overviewOwnership(), "", parent.overviewRarity(), next), filters);
+                ownership, new SetMenuState("", false, "", next, parent), filters);
     }
     MenuState discardTrimDraft() {
         var trim = set.trim();
         return trimming() && trim.colors() ? withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage()) : this;
     }
-    public MenuState withSet(String id) {
+    public MenuState withSet(String id) { return withSet(id, false); }
+
+    MenuState withSet(String id, boolean children) {
         return new MenuState(MenuView.MAIN, gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID, weaponType,
-                0, weaponTypePage, legendaryId, external, ownership, new SetMenuState(id, page, ownership, "", filters.rarity()), MenuFilterState.empty());
+                0, weaponTypePage, legendaryId, external, ownership,
+                new SetMenuState(id, children, "", null, closeFilters()), MenuFilterState.empty());
     }
     public MenuState withSetFocus(String id) {
         return new MenuState(view, categoryId, weaponType, page, weaponTypePage, legendaryId, external, ownership,
-                new SetMenuState(set.id(), set.overviewPage(), set.overviewOwnership(), id, set.overviewRarity()), filters);
+                set.focus(id), filters);
+    }
+    MenuState parentSetState() {
+        return set.parent() != null ? set.parent() : withCategory(gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID);
     }
     public MenuState setOverviewState() {
-        return new MenuState(MenuView.MAIN, gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID, weaponType,
-                set.overviewPage(), weaponTypePage, legendaryId, external, set.overviewOwnership(), SetMenuState.empty(), new MenuFilterState(set.overviewRarity(), null));
+        if (!sets()) return withCategory(gg.fotia.cosmetic.gui.config.SetMenuConfig.CATEGORY_ID);
+        var root = this;
+        while (root.set().parent() != null) root = root.set().parent();
+        return root;
     }
     public boolean filtering() { return filters.draft() != null; }
     public MenuState withFilters(MenuFilterState value) {

@@ -25,6 +25,8 @@ global:
     spear: ACTUAL
     trident: ACTUAL
     shield: ACTUAL
+    chestplate: ACTUAL
+    lantern: ACTUAL
 
 # 下方示例不会生效；请把 example_server 改成 config.yml 中的 server-id。
 servers:

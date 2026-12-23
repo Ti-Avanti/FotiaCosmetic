@@ -101,7 +101,8 @@ public final class FotiaCosmeticPlugin extends JavaPlugin {
                                 if (result.successful()) {
                                     org.bukkit.entity.Player player = Bukkit.getPlayer(playerId);
                                     if (player != null) {
-                                        CosmeticFeedback.named(content, player, "feedback.expired", cosmeticId);
+                                        CosmeticFeedback.named(content, player, "feedback.expired", cosmeticId,
+                                                profiles.onlineSnapshot(playerId).orElse(null));
                                     }
                                 }
                             })

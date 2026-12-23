@@ -7,7 +7,7 @@ import gg.fotia.cosmetic.gui.config.MenuUiOptions;
 import gg.fotia.cosmetic.gui.preview.CosmeticPreviewService;
 import gg.fotia.cosmetic.render.CosmeticSelectionResolver;
 import gg.fotia.futureui.config.Node;
-import gg.fotia.translator.bridge.PaperTranslatorBridge;
+import gg.fotia.cosmetic.locale.CosmeticFeedback;
 import java.util.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -62,10 +62,16 @@ final class FutureUiCosmeticData {
             row.put("weapon-entry",false);row.put("selectable",owned);
             row.put("set-entry",false);row.put("set-member",session.state.setDetail());
             row.put("detail-label",session.state.setDetail() && owned ? SetMenuAppearance.remaining(c,player,p,definition.id()) : Component.empty());
-            row.put("state-label",appearance.ownership(player,owned,selected));
+            var status = appearance.ownership(player,owned,selected);
+            if (MenuUpgrade.hint(c, p, definition))
+                status = status.append(Component.text(" · ")).append(c.locales().component(player, "upgrade.available-lore"));
+            row.put("state-label",status);
             row.put("rarity-label",MenuRarity.label(c,player,definition.rarity()));
             row.put("hidden",hidden(c,player,definition.target()));row.put("busy",session.busy);
-            row.put("icon",options.child("icons").text(definition.id(),options.text("icon",session.state.view()==MenuView.MAIN?"golden_helmet":"iron_sword")));
+            boolean advanced = p.upgradedCosmetics().contains(definition.id());
+            row.put("advanced", advanced);
+            String icons = advanced ? "advanced-icons" : "icons";
+            row.put("icon",options.child(icons).text(definition.id(),options.text("icon",session.state.view()==MenuView.MAIN?"golden_helmet":"iron_sword")));
             return Node.of(row);
         }).toList();
     }
@@ -93,7 +99,7 @@ final class FutureUiCosmeticData {
         int size=options(c,session.state).profile(session.compact).presentation().pageSize(session.grid);
         values.put("legendary-overview",session.state.legendaryOverview());
         values.put("sets",session.state.sets());values.put("set-overview",session.state.setOverview());values.put("set-detail",session.state.setDetail());
-        values.put("set-name",session.state.setDetail() ? c.sets().find(session.state.set().id())
+        values.put("set-name",session.state.insideSet() ? c.sets().find(session.state.set().id())
                 .map(d -> SetMenuAppearance.name(c,player,d)).orElse(Component.empty()) : c.locales().component(player,"set-menu.category"));
         CosmeticTarget target=session.state.target(c);
         values.put("compact",session.compact);values.put("grid",session.grid);values.put("presentation",session.grid?"grid":"cards");values.put("next-presentation",session.grid?"cards":"grid");values.put("weapon",session.state.view()!=MenuView.MAIN);
@@ -112,7 +118,8 @@ final class FutureUiCosmeticData {
         String selected=session.state.sets() && !SetMenuData.owned(p,equippedId) ? "" : equippedId;
         values.put("hidden",hidden(c,player,target));values.put("selected",selected);values.put("has-selection",!selected.isEmpty());
         values.put("equipped",!selected.isEmpty());values.put("can-unequip",!session.state.filtering() && !selected.isEmpty() && (!session.state.sets() || selected.equals(session.state.set().focused())));
-        values.put("name",c.catalog().find(selected).map(d->name(c,player,d)).orElse(Component.empty()));
+        values.put("name",c.catalog().find(selected).map(d -> CosmeticDefinition.appearance(d, p))
+                .map(d->name(c,player,d)).orElse(Component.empty()));
         var focused = FutureUiCosmeticSelection.focused(c, p, session);
         values.put("focused", focused.map(CosmeticDefinition::id).orElse(""));
         values.put("has-focus", focused.isPresent());
@@ -146,6 +153,7 @@ final class FutureUiCosmeticData {
                 ids.add(focused.get().id());
             else CosmeticSelectionResolver.resolve(p,slot,c).ifPresent(d->ids.add(d.id()));
         }
+        ids.replaceAll(id -> CosmeticDefinition.appearanceKey(id, p));
         var textures=player.getPlayerProfile().getTextures();
         return new CosmeticPreviewService.Request(textures.getSkin()==null?"":textures.getSkin().toExternalForm(),
                 textures.getSkinModel()==org.bukkit.profile.PlayerTextures.SkinModel.SLIM,ids,weapon,yaw,
@@ -158,6 +166,7 @@ final class FutureUiCosmeticData {
             var item = appearance.category(player, category, false);
             var row = new LinkedHashMap<String, Object>();
             row.put("id", id); row.put("category", category.id());
+            row.put("advanced", p.upgradedCosmetics().contains(id));
             row.put("name", item.getItemMeta().displayName());
             row.put("selected", category.id().equals(session.state.selectedCategory()));
             row.put("empty", id.isEmpty()); row.put("weapon-entry", false);row.put("detail-label",Component.empty());
@@ -166,7 +175,6 @@ final class FutureUiCosmeticData {
         }).toList();
     }
     private static Component name(ContentSnapshot c,Player player,CosmeticDefinition definition) {
-        return definition.icon().text().name(PaperTranslatorBridge.locale(player,c.settings().defaultLocale()),c.settings().defaultLocale())
-                .map(c.locales()::parse).orElse(Component.text(definition.id()));
+        return CosmeticFeedback.name(c, c.locales().localeOf(player), definition);
     }
 }

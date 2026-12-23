@@ -3,6 +3,9 @@
 # 单独填写 visual-item.name / actual-item.name 可覆盖穿戴名称，同样支持旧颜色码与 MiniMessage。
 # 文件级上架默认值；单件 obtainable 优先。未上架条目仍加载校验，但不会出现在菜单中，也不能被新发放。
 # 修改上架状态不会删除已有拥有记录或强制卸下已有穿戴；完整停用继续使用 enabled: false。
+# 进阶沿用原 ID 和期限。启用 advanced 后必须提供 icon 和 visual-item，两者使用普通版相同的物品格式。
+# 进阶实际装备可单独填写 actual-item，未填写时原有实际装备使用进阶 visual-item。
+# 进阶背饰可选 firstperson-item 和 height。分组在 upgrade-groups.yml 设置。
 defaults:
   obtainable: true
 cosmetics:
@@ -53,6 +56,20 @@ cosmetics:
       id: "PAPER"
       item-model: "example:backpack"
     # 背饰由隐形盔甲架头戴。位置和大小在资源包物品模型的 display.head 中调整。
+    advanced:
+      enabled: false
+      rarity: legendary
+      icon:
+        source: VANILLA
+        id: PAPER
+        item-model: "example:backpack_plus"
+        name:
+          zh_cn: "<!i><gold>示例背饰·觉醒"
+          en_us: "<!i><gold>Awakened Backpack"
+      visual-item:
+        source: VANILLA
+        id: PAPER
+        item-model: "example:backpack_plus"
     # 可选：给佩戴者使用 HMC 第一人称专用模型；其他玩家仍看 visual-item。
     # firstperson-item:
     #   source: "VANILLA"
@@ -77,10 +94,12 @@ cosmetics:
       id: "PAPER"
       item-model: "example:balloon"
     transform:
+      # 相对玩家脚下的 [主手侧距离, 高度, 后方距离]，单位为格。随身体转向，抬头和低头不改变位置。
+      # 默认在右后方，左手为主手的玩家会镜像到左后方。横向填负数可换边，第三项建议保持为正。
       offset: [0.8, 2.8, 0.8]
     balloon:
       lead: true
-      # 绳端默认与模型载体同高；不同模型可单独微调。
+      # 从模型载体到绳端的附加偏移，采用上面相同的三个方向。
       lead-offset: [0.0, 0.0, 0.0]
 
   example_sword:

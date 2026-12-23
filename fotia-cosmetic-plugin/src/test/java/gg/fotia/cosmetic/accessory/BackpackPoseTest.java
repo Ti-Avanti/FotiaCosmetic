@@ -9,6 +9,31 @@ import static org.mockito.Mockito.*;
 
 class BackpackPoseTest {
     @Test
+    void removingEitherAccessoryKeepsTheOtherBodyTrackerAlive() {
+        var tracker = new WearerBodyRotation();
+        var player = mock(Player.class);
+        when(player.getLocation()).thenReturn(new Location(null, 0, 64, 0));
+        tracker.wearing(player);
+        tracker.wearingBalloon(player);
+        tracker.removed(player.getUniqueId());
+        tracker.tick();
+        clearInvocations(player);
+        tracker.tick();
+        verify(player).getX();
+        tracker.wearing(player);
+        tracker.balloonRemoved(player.getUniqueId());
+        tracker.tick();
+        clearInvocations(player);
+        tracker.tick();
+        verify(player).getX();
+        tracker.removed(player.getUniqueId());
+        tracker.tick();
+        clearInvocations(player);
+        tracker.tick();
+        verifyNoInteractions(player);
+    }
+
+    @Test
     void idlePlayerWithoutBackpackNeedsNoOngoingTickSampling() {
         var tracker = new WearerBodyRotation();
         var owner = mock(Player.class);

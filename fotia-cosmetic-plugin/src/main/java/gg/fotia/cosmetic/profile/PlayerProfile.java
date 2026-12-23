@@ -25,6 +25,13 @@ public final class PlayerProfile {
     private ProfileData savedData;
     private long revision;
     private final Map<String, Long> externalOwnership = new HashMap<>();
+    private final Map<String, Long> upgrades = new HashMap<>();
+
+    void upgrade(String id, long now) {
+        upgrades.putIfAbsent(id, now);
+    }
+
+    boolean upgraded(String id) { return upgrades.containsKey(id); }
 
     public PlayerProfile(ProfileData data) {
         this.playerId = data.playerId();
@@ -151,7 +158,7 @@ public final class PlayerProfile {
     }
 
     public ProfileData data() {
-        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership, revision, armorTrims);
+        return new ProfileData(playerId, ownershipExpirations, equipped, weaponSkins, itemWeaponSkins, externalOwnership, revision, armorTrims, upgrades);
     }
 
     public long revision() { return revision; }
@@ -173,7 +180,8 @@ public final class PlayerProfile {
                 && equipped.equals(data.equippedCosmetics())
                 && weaponSkins.equals(data.selectedWeaponSkins())
                 && itemWeaponSkins.equals(data.selectedItemWeaponSkins())
-                && externalOwnership.equals(data.externalOwnership()) && armorTrims.equals(data.armorTrims());
+                && externalOwnership.equals(data.externalOwnership()) && armorTrims.equals(data.armorTrims())
+                && upgrades.equals(data.upgrades());
     }
 
     public PlayerCosmeticSnapshot snapshot() {
@@ -186,6 +194,8 @@ public final class PlayerProfile {
         }
         revision = data.revision();
         armorTrims = data.armorTrims();
+        upgrades.clear();
+        upgrades.putAll(data.upgrades());
         externalOwnership.clear();
         externalOwnership.putAll(data.externalOwnership());
         ownershipExpirations.clear();

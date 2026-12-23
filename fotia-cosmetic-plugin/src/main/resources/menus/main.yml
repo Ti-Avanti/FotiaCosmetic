@@ -283,7 +283,9 @@ external-menu:
   # 特效页独立使用的二级分类格；必须属于 layout 中的 category，顺序即排列顺序。
   # 空列表沿用所有分类格；间隔一格示例：[10, 12, 14, 16]。其他一级分类不受影响。
   category-slots: []
-  # 条目点击动作：EQUIP 装备、PREVIEW 预览、UNEQUIP 卸下当前类别。
+  # 没有自定义 Shift + 右键操作时，用它预览已拥有特效的进阶版。
+  advanced-preview: true
+  # 条目点击动作：EQUIP 装备、PREVIEW 预览、PREVIEW_ADVANCED 进阶预览、UNEQUIP 卸下当前类别。
   click-actions:
     left: EQUIP
     right: PREVIEW

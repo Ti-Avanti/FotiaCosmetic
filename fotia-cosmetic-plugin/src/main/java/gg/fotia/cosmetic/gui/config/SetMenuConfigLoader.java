@@ -22,12 +22,25 @@ public final class SetMenuConfigLoader {
         var templates = new MenuTemplateParser(sources);
         int position = yaml.getInt("category.position", 0);
         if (position < 0) throw new IllegalArgumentException("menus/sets.yml#category.position 不能小于 0");
+        var cover = section(yaml, "cover");
+        var childrenCover = new YamlConfiguration();
+        merge(childrenCover, cover);
+        if (cover.contains("lore-keys")) {
+            childrenCover.set("lore-keys", cover.getStringList("lore-keys").stream()
+                    .map(key -> key.equals("set-menu.open") ? "set-menu.open-children" : key).toList());
+        }
+        if (yaml.contains("children-cover")) merge(childrenCover, section(yaml, "children-cover"));
+        var list = yaml.getConfigurationSection("inventory.list");
+        var detail = page(base, yaml.getConfigurationSection("inventory.detail"));
+        var children = new YamlConfiguration();
+        if (list != null) merge(children, list);
+        children.set("title-key", detail.titleKey());
+        if (yaml.contains("inventory.children")) merge(children, section(yaml, "inventory.children"));
         return new SetMenuConfig(true, position,
                 templates.parse(section(yaml, "category.selected"), true),
                 templates.parse(section(yaml, "category.unselected"), true),
-                templates.parse(section(yaml, "cover"), false),
-                page(base, yaml.getConfigurationSection("inventory.list")),
-                page(base, yaml.getConfigurationSection("inventory.detail")), TrimMenuConfig.load(yaml, templates));
+                templates.parse(cover, false), page(base, list), detail, TrimMenuConfig.load(yaml, templates),
+                page(base, children), templates.parse(childrenCover, false));
     }
     private MenuConfig page(YamlConfiguration base, ConfigurationSection override) {
         var merged = new YamlConfiguration();

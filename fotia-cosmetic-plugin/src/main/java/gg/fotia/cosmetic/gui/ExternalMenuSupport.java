@@ -19,7 +19,7 @@ import org.bukkit.plugin.Plugin;
 /** 管理外部提供器、子分类历史和业务操作；界面只读取已经过滤的内存快照。 */
 public final class ExternalMenuSupport implements Listener, AutoCloseable {
     record Model(MenuState state, List<CosmeticMenuData.Category> categories, List<ExternalMenuEntry> entries,
-                 Map<String, Component> qualities, String selected, boolean ready, boolean ownershipLocked) {}
+                 Map<String, Component> qualities, String selected, boolean ready, boolean ownershipLocked, boolean upgrades) {}
     private record Registration(Plugin owner, ExternalMenuProvider provider, AutoCloseable subscription) {}
     private final Plugin plugin;
     private final Supplier<ContentSnapshot> content;
@@ -79,6 +79,7 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
         var registration = registration();
         List<CosmeticMenuData.Category> categories = List.of();
         ExternalMenuSnapshot snapshot = ExternalMenuSnapshot.unavailable();
+        Optional<Set<String>> upgraded = Optional.empty();
         MenuState state = requested;
         if (registration != null) try {
             var supported = registration.provider().categories();
@@ -89,6 +90,9 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
                 state = state.withExternal(new ExternalMenuState(categories.getFirst().id(), config.defaultOwnedOnly(), "")).withPage(0);
             }
             if (!categories.isEmpty()) snapshot = Objects.requireNonNull(registration.provider().menuSnapshot(player, state.external().category()));
+            var filters = content.get().filterMenu();
+            if (snapshot.ready() && filters != null && filters.upgradedFilter())
+                upgraded = registration.provider().upgradedEntries(player, state.external().category());
             failed.remove(config.provider());
         } catch (RuntimeException | LinkageError error) {
             if (failed.add(config.provider())) plugin.getLogger().log(java.util.logging.Level.WARNING, "外部菜单读取失败: " + config.provider(), error);
@@ -103,12 +107,16 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
         });
         String quality = qualities.containsKey(state.external().quality()) ? state.external().quality() : "";
         boolean locked = !config.showUnowned() || snapshot.ownedOnly();
-        OwnershipFilter filter = locked ? OwnershipFilter.OWNED : state.external().filter();
+        var marked = upgraded.orElse(Set.of());
+        var selected = state.external().filter();
+        OwnershipFilter filter = selected == OwnershipFilter.UPGRADED && upgraded.isPresent() ? selected
+                : locked || selected == OwnershipFilter.UPGRADED ? OwnershipFilter.OWNED : selected;
         state = state.withExternal(new ExternalMenuState(state.external().category(), filter, quality));
-        var entries = snapshot.entries().stream().filter(entry -> filter.matches(entry.owned())
+        var entries = snapshot.entries().stream().filter(entry ->
+                (filter == OwnershipFilter.UPGRADED ? entry.owned() && marked.contains(entry.id()) : filter.matches(entry.owned()))
                 && (quality.isEmpty() || quality.equals(entry.quality()))).toList();
         String equipped = snapshot.entries().stream().filter(ExternalMenuEntry::equipped).map(ExternalMenuEntry::id).findFirst().orElse("");
-        return new Model(state, categories, entries, Collections.unmodifiableMap(qualities), equipped, snapshot.ready(), locked);
+        return new Model(state, categories, entries, Collections.unmodifiableMap(qualities), equipped, snapshot.ready(), locked, upgraded.isPresent());
     }
 
     void remember(Player player, MenuState state) {
@@ -125,7 +133,7 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
     MenuState filter(Player player, MenuState state, boolean quality) {
         Model model = model(player, state);
         if (!quality) return model.state().withExternal(new ExternalMenuState(model.state().selectedCategory(),
-                model.ownershipLocked() ? OwnershipFilter.OWNED : model.state().external().filter().next(), model.state().external().quality())).withPage(0);
+                model.state().external().filter().next(!model.ownershipLocked(), model.upgrades()), model.state().external().quality())).withPage(0);
         var ids = new ArrayList<String>(); ids.add("");
         model.qualities().keySet().stream().filter(id -> !id.isEmpty()).forEach(ids::add);
         String next = ids.get((ids.indexOf(model.state().external().quality()) + 1) % ids.size());
@@ -141,6 +149,10 @@ public final class ExternalMenuSupport implements Listener, AutoCloseable {
         Model model = model(player, state);
         if (!model.ready() || !model.state().selectedCategory().equals(state.selectedCategory())
                 || (action != ExternalMenuAction.UNEQUIP && model.entries().stream().noneMatch(entry -> entry.id().equals(id))))
+            return CompletableFuture.completedFuture(ExternalMenuResult.rejected());
+        boolean previewModel = action == ExternalMenuAction.PREVIEW_ADVANCED
+                || action == ExternalMenuAction.PREVIEW && gg.fotia.cosmetic.gui.config.ExternalMenuConfig.spawnCategory(state.selectedCategory());
+        if (previewModel && registration.provider().upgradedEntries(player, state.selectedCategory()).isEmpty())
             return CompletableFuture.completedFuture(ExternalMenuResult.rejected());
         Object token = new Object(); UUID uuid = player.getUniqueId(); busy.put(uuid, token);
         var result = new CompletableFuture<ExternalMenuResult>();

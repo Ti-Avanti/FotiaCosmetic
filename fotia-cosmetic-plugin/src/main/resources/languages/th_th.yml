@@ -59,6 +59,51 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>คลิกเพื่อดูชุดย่อยในคอลเลกชันนี้"
   category: <!i>ชุดและลวดลาย
   list-title: <!i>ชุดและลวดลาย · <page>/<pages>
   empty: "<!i>ไม่มีไอเทมเซ็ตที่ตรงกับตัวกรองนี้"
+legendary:
+  jiefeng: <!i><gold>คมดาบกังวาน
+  blood_blade: <!i><gold>พันธสัญญาสีชาด
+  soul_lantern: <!i><gold>กล่องตรึงเงา
+  iron_vest: <!i><gold>เกราะเตาถ่าน
+  mountain_cannon: <!i><gold>ย้ายขุนเขา
+
+ownership-filter:
+  upgraded: "<!i>อัปเกรดแล้ว"
+
+filter-controls:
+  ownership-upgraded: "<!i>สลับสถานะการครอบครอง (รวมที่อัปเกรดแล้ว)"
+
+upgrade:
+  unnamed: "<!i>เครื่องแต่งกายไม่มีชื่อ"
+  available-lore: "<!i><yellow>อัปเกรดได้"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [ผู้เล่น] [กลุ่ม] • /fc upgrade give|info [ผู้เล่น] [เครื่องแต่งกาย] • /fc upgrade groups"
+  groups: "<!i><aqua>กลุ่มอัปเกรด <groups>"
+  list: "<!i><aqua>รายการที่ <player> อัปเกรดได้ใน <id> — <items>"
+  upgraded: "<!i><green>อัปเกรด <cosmetic> ให้ <player> แล้ว"
+  granted: "<!i><green>ปลดล็อก <cosmetic> รุ่นปกติให้ <player> เป็นรางวัลทดแทนแล้ว"
+  already: "<!i><aqua><player> อัปเกรด <cosmetic> แล้ว"
+  not-owned: "<!i><yellow><player> ไม่มี <cosmetic>"
+  unavailable: "<!i><yellow><cosmetic> ไม่พร้อมให้รับหรือไม่มีรุ่นอัปเกรด"
+  unknown-group: "<!i><yellow>ไม่พบกลุ่ม <id>"
+  none: "<!i><yellow><player> ไม่มีรายการที่อัปเกรดได้ใน <id>"
+  complete: "<!i><yellow><player> อัปเกรดครบทุกชิ้นใน <id> แล้ว"
+  failed: "<!i><yellow>อัปเกรดไม่สำเร็จ ตรวจสอบโปรไฟล์หรือลองใหม่ภายหลัง"
+  received: "<!i><green>เครื่องแต่งกายของคุณอัปเกรดเป็น <cosmetic> แล้ว"
+  unlocked: "<!i><green>คุณปลดล็อก <cosmetic> รุ่นปกติแล้ว"
+  inactive: "<!i><aqua><player> อัปเกรด <cosmetic> แล้วแต่ยังไม่มีสิทธิ์ใช้งานในขณะนี้"
+  normal: "<!i><aqua><player> อัปเกรด <cosmetic> รุ่นปกติได้"
+  progress: "<!i><aqua><player> · <id> · อัปเกรดแล้ว <done>/<total> · อัปเกรดได้ <owned> ชิ้น · ปลดล็อกได้ <grants> ชิ้น"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · อัปเกรดแล้ว <done>/<total> · อัปเกรดได้ <owned> ชิ้น · ปลดล็อกได้ <grants> ชิ้น"
+  preview-main-upgrade: "<!i><gold>อัปเกรดไอเทมในกลุ่มหลัก"
+  preview-main-grant: "<!i><gold>ปลดล็อกไอเทมพื้นฐานในกลุ่มหลัก"
+  preview-substitute-upgrade: "<!i><gold>อัปเกรดไอเทมในกลุ่มสำรอง"
+  preview-substitute-grant: "<!i><gold>ปลดล็อกไอเทมพื้นฐานในกลุ่มสำรอง"
+  preview-substitute-mixed: "<!i><gold>สุ่มกลุ่มสำรองแล้วเลือกอัปเกรดก่อนในกลุ่มนั้น"
+  preview-compensation: "<!i><gold>อัปเกรดครบแล้ว จะเรียกใช้คำสั่งชดเชย"
+  preview-complete: "<!i><yellow>อัปเกรดครบแล้ว ไม่มีการตั้งค่าชดเชย"
+  preview-none: "<!i><yellow>ไม่มีรางวัลที่แจกได้ในขณะนี้"
+  compensation: "<!i><green>เรียกใช้คำสั่งชดเชยของ <id> ให้ <player> แล้ว"
+  compensation-failed: "<!i><red>เรียกใช้คำสั่งชดเชยของ <id> ให้ <player> ไม่ครบ โปรดตรวจสอบคอนโซล"

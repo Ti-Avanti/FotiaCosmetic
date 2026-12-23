@@ -28,6 +28,7 @@ import java.util.Set;
 
 public final class CatalogLoader {
     private static final Map<WeaponType, Set<String>> DEFAULT_WEAPON_MATERIALS = defaults();
+    static final VisualTransform DEFAULT_BALLOON_TRANSFORM = new VisualTransform(new Vector3d(0.8D, 2.8D, 0.8D));
     static final Vector3d DEFAULT_BALLOON_LEAD_OFFSET = new Vector3d(0.0D, 0.0D, 0.0D);
 
     private final Plugin plugin;
@@ -98,7 +99,16 @@ public final class CatalogLoader {
                 continue;
             }
             try {
-                definitions.add(parseDefinition(id, section, path, yaml.getBoolean("defaults.obtainable", true)));
+                var base = parseDefinition(id, section, path, yaml.getBoolean("defaults.obtainable", true));
+                if (section.contains("advanced") && section.getBoolean("advanced.enabled", true)) {
+                    try {
+                        var advanced = requiredSection(section, "advanced");
+                        base = base.withAdvanced(parseAdvanced(base, advanced, path + ".advanced"));
+                    } catch (IllegalArgumentException invalid) {
+                        errors.add(path + ".advanced：" + invalid.getMessage());
+                    }
+                }
+                definitions.add(base);
             } catch (IllegalArgumentException exception) {
                 errors.add(path + "：" + exception.getMessage());
             }
@@ -120,8 +130,10 @@ public final class CatalogLoader {
         if (backpack && section.contains("transform.offset")) {
             plugin.getLogger().warning(path + " 的背饰使用原版盔甲架挂载，请将旧 transform.offset 调整到资源包模型的 display.head 中。");
         }
+        boolean balloon = target instanceof SlotTarget slot && slot.slot() == CosmeticSlot.BALLOON;
         VisualTransform transform = backpack ? VisualTransform.IDENTITY
-                : parseTransform(section.getConfigurationSection("transform"), VisualTransform.IDENTITY);
+                : parseTransform(section.getConfigurationSection("transform"),
+                        balloon ? DEFAULT_BALLOON_TRANSFORM : VisualTransform.IDENTITY);
         FirstPersonBackpack firstPerson = null;
         if (section.contains("firstperson-item")) {
             if (!backpack) {
@@ -160,6 +172,35 @@ public final class CatalogLoader {
                 rarities.require(section.getString("rarity", "none"), path + ".rarity"),
                 firstPerson
         );
+    }
+
+    private CosmeticDefinition parseAdvanced(CosmeticDefinition base, ConfigurationSection section, String path) {
+        for (String key : section.getKeys(false)) {
+            if (!Set.of("enabled", "icon", "visual-item", "actual-item", "rarity", "transform",
+                    "firstperson-item", "height").contains(key)) {
+                throw new IllegalArgumentException("进阶外观不支持字段 " + key);
+            }
+        }
+        boolean previewOnly = base.target() instanceof WeaponTarget w && w.itemScoped();
+        boolean back = base.target() instanceof SlotTarget s && s.slot() == CosmeticSlot.BACK;
+        var icon = parseItem(requiredSection(section, "icon"), path + ".icon", previewOnly);
+        var visual = parseItem(requiredSection(section, "visual-item"), path + ".visual-item", previewOnly);
+        var actual = section.contains("actual-item")
+                ? parseItem(requiredSection(section, "actual-item"), path + ".actual-item", previewOnly)
+                : base.actualItem() == null ? null : visual;
+        FirstPersonBackpack firstPerson = null;
+        if (section.contains("firstperson-item") || section.contains("height")) {
+            if (!back || section.contains("height") && !section.isInt("height")) {
+                throw new IllegalArgumentException("仅背饰可设置 firstperson-item，height 必须为整数");
+            }
+            var first = parseItem(requiredSection(section, "firstperson-item"), path + ".firstperson-item", false);
+            firstPerson = new FirstPersonBackpack(first, section.getInt("height", 5));
+        }
+        if (back && section.contains("transform")) throw new IllegalArgumentException("背饰位置请使用模型 display.head");
+        return new CosmeticDefinition(base.id(), base.target(), base.category(), base.sortOrder(), icon, visual,
+                actual, parseTransform(section.getConfigurationSection("transform"), base.transform()),
+                base.compatibleMaterials(), base.replaceWeaponMaterial(), base.balloonLead(), base.balloonLeadOffset(),
+                base.obtainable(), rarities.require(section.getString("rarity", base.rarity()), path + ".rarity"), firstPerson);
     }
 
     private ItemSpec parseItem(ConfigurationSection section, String path, boolean previewOnlyAllowed) {

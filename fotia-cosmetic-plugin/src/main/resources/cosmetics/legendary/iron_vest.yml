@@ -1,0 +1,33 @@
+# 不灭之心专属皮肤。模型由 Fotia 传奇装备资源包提供，实际道具保留材质和属性。
+cosmetics:
+  legendary_seraph_heart:
+    enabled: true
+    target: 'weapon:chestplate:iron_vest'
+    category: 'legendary_weapons'
+    sort-order: 10
+    compatible-materials: ['DIAMOND_CHESTPLATE']
+    icon:
+      source: VANILLA
+      id: DIAMOND_CHESTPLATE
+      item-model: fotia:seraph_heart
+      name:
+        zh_cn: "<!i><gold>不灭之心 <gray>· <aqua>炽天圣裁"
+        zh_tw: "<!i><gold>不滅之心 <gray>· <aqua>熾天聖裁"
+        en_us: "<!i><gold>Undying Heart <gray>· <aqua>Seraphic Verdict"
+        ja_jp: "<!i><gold>不滅の心 <gray>· <aqua>熾天の裁き"
+        ko_kr: "<!i><gold>불멸의 심장 <gray>· <aqua>치천사의 심판"
+        de_de: "<!i><gold>Unsterbliches Herz <gray>· <aqua>Seraphisches Urteil"
+        es_es: "<!i><gold>Corazón inmortal <gray>· <aqua>Juicio seráfico"
+        fr_fr: "<!i><gold>Cœur immortel <gray>· <aqua>Jugement séraphique"
+        it_it: "<!i><gold>Cuore immortale <gray>· <aqua>Giudizio serafico"
+        pt_pt: "<!i><gold>Coração imortal <gray>· <aqua>Juízo seráfico"
+        pt_br: "<!i><gold>Coração imortal <gray>· <aqua>Julgamento seráfico"
+        th_th: "<!i><gold>หัวใจอมตะ <gray>· <aqua>คำพิพากษาแห่งสวรรค์"
+        vi_vn: "<!i><gold>Trái Tim Bất Diệt <gray>· <aqua>Phán Quyết Thiên Thần"
+        es_mx: "<!i><gold>Corazón inmortal <gray>· <aqua>Juicio seráfico"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_CHESTPLATE
+      item-model: fotia:seraph_heart
+    weapon:
+      replace-material: false

@@ -255,10 +255,10 @@ public final class CosmeticMenuService implements AutoCloseable {
         }
         if (state.trimming()) {
             var trim = state.set().trim();
-            open(player, trim.colors() ? state.withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage()) : state.setOverviewState());
+            open(player, trim.colors() ? state.withTrim(TrimMenuState.patterns(trim.slot()), trim.patternPage()) : state.parentSetState());
             return;
         }
-        if (state.setDetail()) { open(player, state.setOverviewState()); return; }
+        if (state.insideSet()) { open(player, state.parentSetState()); return; }
         if (state.setOverview()) {
             openFocused(player, state.withCategory(content.get().menu().categories().keySet().iterator().next()));
             return;
@@ -297,7 +297,6 @@ public final class CosmeticMenuService implements AutoCloseable {
                 openFocused(player, external.select(player, state, category.id()));
         } else if (action instanceof MenuAction.SelectExternal selected) {
             var operation = content.get().menu().external().clickActions().get(click);
-            if(ExternalMenuConfig.spawnCategory(state.external().category()) && operation==gg.fotia.cosmetic.api.menu.ExternalMenuAction.PREVIEW)return;
             if (operation != null) externalAction(player, holder, selected.id(), operation);
         } else if (action instanceof MenuAction.OwnedFilter || action instanceof MenuAction.QualityFilter) {
             if (state.view() == MenuView.EFFECTS) open(player, external.filter(player, state, action instanceof MenuAction.QualityFilter));
@@ -305,15 +304,16 @@ public final class CosmeticMenuService implements AutoCloseable {
                 // 先取消库存点击，再于下一 tick 更新同一窗口，避免 Shift 点击触发原版搬运。
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (player.getOpenInventory().getTopInventory().getHolder() == holder && holder.state().equals(state))
-                        InventoryMenuFilters.click(content.get(), state, click).ifPresent(next -> open(player, next));
+                        InventoryMenuFilters.click(content.get(), state, click, profiles.onlineSnapshot(player.getUniqueId()).orElse(null))
+                                .ifPresent(next -> open(player, next));
                 });
             }
         } else if (action instanceof MenuAction.SelectSection section) {
             openSection(player, state, section.view());
         } else if (action instanceof MenuAction.SelectSet selectedSet) {
-            var profile = profiles.onlineSnapshot(player.getUniqueId());
-            if (state.setOverview() && profile.isPresent() && SetMenuData.covers(content.get(), profile.get(), state).stream()
-                    .anyMatch(d -> d.id().equals(selectedSet.id()))) open(player, state.withSet(selectedSet.id()));
+            profiles.onlineSnapshot(player.getUniqueId())
+                    .flatMap(profile -> SetMenuData.open(content.get(), profile, state, selectedSet.id()))
+                    .ifPresent(next -> open(player, next));
         } else if (action instanceof MenuAction.SelectLegendary category) {
             openFocused(player, state.withLegendary(category.itemId()));
         } else if (action instanceof MenuAction.SelectCategory selectCategory) {
@@ -350,7 +350,8 @@ public final class CosmeticMenuService implements AutoCloseable {
         if (!state.sets() || !c.armorTrims().enabled()) return;
         var trim = state.set().trim();
         if (action.kind() == MenuAction.Trim.Kind.SETS) {
-            if (state.trimming() || state.setDetail()) open(player, state.setOverviewState());
+            if (state.trimming()) open(player, state.parentSetState());
+            else if (state.insideSet()) open(player, state.setOverviewState());
             return;
         }
         if (action.kind() == MenuAction.Trim.Kind.TRIMS) {
@@ -397,7 +398,8 @@ public final class CosmeticMenuService implements AutoCloseable {
     private void select(Player player, MenuState state, String cosmeticId) {
         ContentSnapshot snapshot = content.get();
         Optional<PlayerCosmeticSnapshot> profile = profiles.onlineSnapshot(player.getUniqueId());
-        Optional<CosmeticDefinition> definition = snapshot.catalog().find(cosmeticId);
+        Optional<CosmeticDefinition> definition = snapshot.catalog().find(cosmeticId)
+                .map(d -> CosmeticDefinition.appearance(d, profile.orElse(null)));
         if (profile.isEmpty() || definition.isEmpty()) {
             snapshot.locales().send(player, "general.not-ready");
             return;
@@ -461,8 +463,15 @@ public final class CosmeticMenuService implements AutoCloseable {
         CosmeticTarget target = state.target(content.get());
         if (target instanceof SlotTarget slot && slot.slot() == CosmeticSlot.PARACHUTE
                 && (result.successful() || result.status() == OperationStatus.ALREADY_SELECTED)) {
-            if (equipping) CosmeticFeedback.named(content.get(), player, "feedback.equipped", result.cosmeticId());
+            if (equipping) CosmeticFeedback.named(content.get(), player, "feedback.equipped", result.cosmeticId(),
+                    profiles.onlineSnapshot(player.getUniqueId()).orElse(null));
             else CosmeticFeedback.clearParachute(content.get(), player);
+            return;
+        }
+        if (state.view() == MenuView.LEGENDARY && equipping
+                && (result.successful() || result.status() == OperationStatus.ALREADY_SELECTED)) {
+            CosmeticFeedback.named(content.get(), player, "gui.legendary-selected", result.cosmeticId(),
+                    profiles.onlineSnapshot(player.getUniqueId()).orElse(null));
             return;
         }
         String targetKey = state.trimming() ? state.set().trim().slot().name().toLowerCase(java.util.Locale.ROOT)
@@ -470,7 +479,7 @@ public final class CosmeticMenuService implements AutoCloseable {
         switch (result.status()) {
             case SUCCESS, ALREADY_SELECTED -> content.get().locales().send(
                     player,
-                    state.view() == MenuView.LEGENDARY ? (equipping ? "gui.legendary-selected" : "gui.legendary-reset")
+                    state.view() == MenuView.LEGENDARY ? "gui.legendary-reset"
                             : equipping ? "feedback.equipped" : "feedback.unequipped",
                     Map.of(
                             equipping ? "cosmetic" : "target",

@@ -37,14 +37,16 @@ final class WardrobeGrid {
         if (rebound) {
             window = nextWindow;
             for (int i = 0; i < SIZE; i++) {
-                appearances[i] = i >= window.size() ? null :
-                        c.itemFactory().build(window.get(i).definition().visualItem(), p).orElse(null);
+                var entry = at(i);
+                appearances[i] = entry == null ? null : c.itemFactory().build(entry.definition().visualItem(), p).orElse(null);
+                if (entry != null) MenuUpgrade.append(c, p, profile, entry.definition(), appearances[i]);
             }
         }
         matches = results;
         String filterText = switch(filter) {
             case ALL -> label(c, p, "all-styles", "All styles");
             case OWNED -> local(c, p, "skin-ownership.owned");
+            case UPGRADED -> local(c, p, OwnershipFilter.UPGRADED.languageKey());
             case EQUIPPED -> label(c, p, "wearing", "Equipped");
         };
         String categoryText = navigation.title(p);

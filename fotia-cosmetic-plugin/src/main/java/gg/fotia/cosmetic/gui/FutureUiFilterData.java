@@ -26,7 +26,9 @@ final class FutureUiFilterData {
     }
     static List<Node> ownership(ContentSnapshot c, Player p, MenuState state) {
         if (!state.filtering()) return List.of();
-        return Arrays.stream(OwnershipFilter.values()).map(filter -> Node.of(Map.of(
+        return Arrays.stream(OwnershipFilter.values())
+                .filter(filter -> filter != OwnershipFilter.UPGRADED || MenuUpgrade.supportsFilter(c, state))
+                .map(filter -> Node.of(Map.of(
                 "id", filter.name(), "name", MenuFilterText.ownership(c, p, filter),
                 "selected", filter == state.filters().draft().ownership(),
                 "enabled", filter == MenuFilterController.ownership(c, state, filter),

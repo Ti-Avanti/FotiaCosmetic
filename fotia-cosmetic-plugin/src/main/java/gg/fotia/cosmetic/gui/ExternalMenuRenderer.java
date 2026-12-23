@@ -46,6 +46,8 @@ final class ExternalMenuRenderer {
         }
         var allQuality = content.locales().component(appearance.locale(player), "external-menu.all-qualities", Map.of(), Map.of());
         var variables = new java.util.HashMap<>(OwnershipFilterText.variables(content, player, state.external().filter(), model.ownershipLocked()));
+        if (model.upgrades()) variables.put("filter_hint", content.locales().component(appearance.locale(player),
+                "filter-controls.ownership-upgraded", Map.of(), Map.of()));
         variables.put("quality", model.qualities().getOrDefault(state.external().quality(), allQuality));
         if (count == 0) {
             var template = model.ready() ? menu.external().empty() : menu.external().unavailable();
@@ -56,7 +58,7 @@ final class ExternalMenuRenderer {
                 MenuView.EFFECTS, page > 0, (page + 1) * size < count, categoryPage > 0,
                 (categoryPage + 1) * categorySize < model.categories().size(), !model.selected().isEmpty(),
                 external.available(), state.external().filter() != OwnershipFilter.ALL, !state.external().quality().isEmpty(),
-                true, model.ownershipLocked(), menu.external().usesSpawnTab(state.selectedCategory())), variables);
+                true, model.ownershipLocked() && !model.upgrades(), menu.external().usesSpawnTab(state.selectedCategory())), variables);
         external.remember(player, state);
         return inventory;
     }

@@ -179,7 +179,13 @@ class MenuConfigResourceTest {
     @Test
     void legendaryCategoriesLoadWithoutAnExternalItemProvider() throws Exception {
         var menu = new LegendaryMenuConfigLoader(resource("menus/legendary.yml"), sources()).load();
-        assertEquals(11, menu.weapons().size());
+        assertEquals(16, menu.weapons().size());
+        assertEquals("weapon:crossbow:mountain_cannon", menu.weapons().get("mountain_cannon").target().key());
+        assertEquals("fotia:banshan", menu.weapons().get("mountain_cannon").icon().itemModel());
+        assertEquals("weapon:chestplate:iron_vest", menu.weapons().get("iron_vest").target().key());
+        assertEquals("weapon:lantern:soul_lantern", menu.weapons().get("soul_lantern").target().key());
+        assertEquals("fotia:tuning_edge", menu.weapons().get("jiefeng").icon().itemModel());
+        assertEquals("fotia:covenant", menu.weapons().get("blood_blade").icon().itemModel());
         assertEquals("weapon:sword:lava_sword", menu.weapons().get("lava_sword").target().key());
         for (var entry : menu.weapons().values())
             assertEquals(gg.fotia.cosmetic.catalog.ItemSourceType.VANILLA, entry.icon().source());

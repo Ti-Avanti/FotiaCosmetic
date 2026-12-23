@@ -118,6 +118,11 @@ navigation:
   reset: <!i><gold>기본 외형으로 복원
   default-selected: <!i><gold>기본 외형 선택됨
 legendary:
+  jiefeng: <!i><gold>울림의 칼날
+  blood_blade: <!i><gold>붉은 서약
+  soul_lantern: <!i><gold>잔영의 함
+  iron_vest: <!i><gold>잿불 용광로 갑옷
+  mountain_cannon: <!i><gold>산을 옮기는 자
   lava_sword: <!i><gold>용암검
   chainsaw: <!i><gold>전기톱
   emerald_sword: <!i><gold>에메랄드 대검
@@ -162,6 +167,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>강화 완료"
   all: <!i>전체
   owned: <!i>보유
   unowned: <!i>미보유
@@ -183,6 +189,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>클릭하여 하위 세트 보기"
   empty: "<!i>조건에 맞는 세트 아이템이 없습니다"
   category: <!i>세트 및 장식
   list-title: <!i>세트 및 장식 · <page>/<pages>
@@ -219,6 +226,7 @@ filter-menu:
   locked: <!i><gray>소유한 외형만 표시할 수 있습니다
 
 filter-controls:
+  ownership-upgraded: "<!i>보유 상태 전환 (강화 완료 포함)"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>보유 상태 전환"
   rarity: "<!i>희귀도 전환"
@@ -229,3 +237,35 @@ filter-controls:
     shift-left: "<!i>Shift + 왼쪽 클릭"
     shift-right: "<!i>Shift + 오른쪽 클릭"
     middle: "<!i>가운데 클릭"
+
+upgrade:
+  unnamed: "<!i>이름 없는 치장 아이템"
+  available-lore: "<!i><yellow>강화 가능"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [플레이어] [그룹] • /fc upgrade give|info [플레이어] [치장품] • /fc upgrade groups"
+  groups: "<!i><aqua>강화 그룹 <groups>"
+  list: "<!i><aqua><player> 님이 <id>에서 강화할 수 있는 치장품 <items>"
+  upgraded: "<!i><green><player> 님의 <cosmetic>을(를) 강화했습니다."
+  granted: "<!i><green>대체 보상으로 <player> 님에게 일반 <cosmetic>을(를) 지급했습니다."
+  already: "<!i><aqua><player> 님의 <cosmetic>은(는) 이미 강화되었습니다."
+  not-owned: "<!i><yellow><player> 님은 <cosmetic>을(를) 보유하지 않았습니다."
+  unavailable: "<!i><yellow><cosmetic>은(는) 획득할 수 없거나 강화 버전이 없습니다."
+  unknown-group: "<!i><yellow><id> 그룹을 찾을 수 없습니다."
+  none: "<!i><yellow><player> 님이 <id>에서 강화할 수 있는 치장품이 없습니다."
+  complete: "<!i><yellow><player> 님이 <id>의 강화를 모두 완료했습니다."
+  failed: "<!i><yellow>강화에 실패했습니다. 프로필을 확인하거나 나중에 다시 시도하세요."
+  received: "<!i><green>치장품이 <cosmetic>(으)로 강화되었습니다."
+  unlocked: "<!i><green>일반 <cosmetic>을(를) 획득했습니다."
+  inactive: "<!i><aqua><player> 님의 <cosmetic>은(는) 강화되었지만 현재 사용할 수 없습니다."
+  normal: "<!i><aqua><player> 님의 일반 <cosmetic>은(는) 강화할 수 있습니다."
+  progress: "<!i><aqua><player> · <id> · 강화 완료 <done>/<total> · 강화 가능 <owned>개 · 잠금 해제 가능 <grants>개"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · 강화 완료 <done>/<total> · 강화 가능 <owned>개 · 잠금 해제 가능 <grants>개"
+  preview-main-upgrade: "<!i><gold>기본 그룹의 치장품 강화"
+  preview-main-grant: "<!i><gold>기본 그룹의 일반 치장품 잠금 해제"
+  preview-substitute-upgrade: "<!i><gold>대체 그룹의 치장품 강화"
+  preview-substitute-grant: "<!i><gold>대체 그룹의 일반 치장품 잠금 해제"
+  preview-substitute-mixed: "<!i><gold>대체 그룹을 무작위로 선택한 후 해당 그룹의 강화 우선"
+  preview-compensation: "<!i><gold>모두 강화했습니다. 보상 명령어를 실행합니다."
+  preview-complete: "<!i><yellow>모두 강화했습니다. 설정된 보상이 없습니다."
+  preview-none: "<!i><yellow>지금 지급할 수 있는 보상이 없습니다."
+  compensation: "<!i><green><player> 님의 <id> 보상 명령어를 실행했습니다."
+  compensation-failed: "<!i><red><player> 님의 <id> 보상 명령어 일부가 실행되지 않았습니다. 콘솔을 확인하세요."

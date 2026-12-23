@@ -46,28 +46,42 @@ final class BoundWeaponSkins {
         }
 
         RenderMode mode = content.displayPolicy().weaponMode(content.settings().serverId(), player.getWorld().getName(), target);
+        // 已交付的皮肤随物品保留。只允许原持有者的进阶更新外观，不能套用拾取者的进阶状态。
+        boolean wasAdvanced = codec.advanced(item);
+        String owner = codec.skinOwner(item);
+        boolean upgrade = !wasAdvanced && definition.advanced() != null && profile.isPresent()
+                && profile.get().upgradedCosmetics().contains(skin) && profile.get().ownedCosmetics().contains(skin)
+                && (owner == null ? !pickup && !CustomWeaponData.appearanceLocked(item) && skin.equals(profile.get().weaponSkin(target))
+                        : owner.equals(profile.get().playerId().toString()));
+        if (wasAdvanced || upgrade) {
+            if (definition.advanced() == null) return item;
+            definition = definition.advanced();
+            if (upgrade && mode == RenderMode.ACTUAL)
+                return activate(player, content, item, definition, type, true, profile.get().playerId().toString());
+        }
         if (mode == RenderMode.ACTUAL && codec.currentCarrier(item)) return item;
         if (target.itemScoped() && CustomWeaponData.appearanceLocked(item)) {
-            return activate(player, content, item, definition, type);
+            return activate(player, content, item, definition, type, wasAdvanced, owner);
         }
         if (codec.hiddenByMaterial(item)) {
-            return mode == RenderMode.ACTUAL ? activate(player, content, item, definition, type) : item;
+            return mode == RenderMode.ACTUAL ? activate(player, content, item, definition, type, wasAdvanced, owner) : item;
         }
         if (profile.isEmpty() || !skin.equals(profile.get().weaponSkin(target))) return codec.original(item);
         if (pickup) {
             return mode == RenderMode.ACTUAL && profile.get().ownedCosmetics().contains(skin) ? item : codec.original(item);
         }
         if (mode != RenderMode.ACTUAL) return codec.dormant(item);
-        return activate(player, content, item, definition, type);
+        return activate(player, content, item, definition, type, wasAdvanced, owner);
     }
 
     private ItemStack activate(Player player, ContentSnapshot content, ItemStack item,
-                               CosmeticDefinition definition, WeaponType type) {
+                               CosmeticDefinition definition, WeaponType type, boolean advanced, String owner) {
         var template = content.itemFactory().build(definition.visualItem(), player);
         if (template.isEmpty()) return item;
         ItemStack original = codec.original(item);
         ItemStack appearance = appearances.apply(original, template.get(), definition);
         ItemStack carrier = content.itemFactory().prepareServerCarrier(definition.visualItem(), appearance);
-        return codec.active(carrier, original, definition.id(), type);
+        ItemStack activated = codec.active(carrier, original, definition.id(), type);
+        return owner == null && !advanced ? activated : codec.bind(activated, owner, advanced);
     }
 }

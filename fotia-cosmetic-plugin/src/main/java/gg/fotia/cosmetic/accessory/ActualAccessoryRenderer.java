@@ -72,21 +72,31 @@ public final class ActualAccessoryRenderer {
             remove(player.getUniqueId());
             return true;
         }
-        Location location = AccessoryPosition.resolve(player, instance.definition());
-        teleport(carrier, location);
+        var pose = AccessoryPosition.observed(player, instance.definition(), instance.observer());
+        teleport(carrier, pose.carrier());
         if (instance.anchorId() != null) {
             Entity anchorEntity = Bukkit.getEntity(instance.anchorId());
-            if (anchorEntity instanceof PufferFish anchor && anchor.isValid()) {
-                teleport(anchor, AccessoryPosition.resolveBalloonLead(player, instance.definition()));
-                if (anchor.getLeashHolder() != player) {
-                    anchor.setLeashHolder(player);
-                }
+            if (!(anchorEntity instanceof PufferFish anchor) || !anchor.isValid()
+                    || !anchor.getWorld().equals(player.getWorld())) {
+                remove(player.getUniqueId());
+                return true;
+            }
+            teleport(anchor, pose.anchor());
+            if (!anchor.isLeashed() || anchor.getLeashHolder() != player) {
+                anchor.setLeashHolder(player);
             }
         }
         if (shouldRefreshVisibility(carrier.getUniqueId(), content)) {
             updateVisibility(player, carrier, instance.anchorId(), content);
         }
         return false;
+    }
+
+    void turn(Player owner, float look) {
+        var instance = instances.get(owner.getUniqueId());
+        if (instance != null && instance.observer() != null) {
+            instance.observer().turn(Bukkit.getCurrentTick(), look);
+        }
     }
 
     public void remove(UUID playerId) {
@@ -111,8 +121,10 @@ public final class ActualAccessoryRenderer {
             CosmeticDefinition definition,
             ContentSnapshot content
     ) {
+        boolean personalView = content.settings().render().balloonWearerCompensationTicks() > 0;
         ActualInstance current = instances.get(player.getUniqueId());
         if (current != null
+                && (current.observer() != null) == personalView
                 && current.definition().equals(definition)
                 && player.getWorld().getUID().equals(current.worldId())
                 && Bukkit.getEntity(current.carrierId()) != null) {
@@ -124,17 +136,19 @@ public final class ActualAccessoryRenderer {
 
         ItemStack item = content.itemFactory().build(definition.visualItem(), player)
                 .orElseThrow(() -> new IllegalStateException("无法构建配饰物品：" + definition.id()));
-        Location location = AccessoryPosition.resolve(player, definition);
-        ArmorStand carrier = player.getWorld().spawn(location, ArmorStand.class, stand -> {
+        var pose = AccessoryPosition.balloon(player, definition);
+        ArmorStand carrier = player.getWorld().spawn(pose.carrier(), ArmorStand.class, stand -> {
             configureCarrier(stand, player.getUniqueId(), CosmeticSlot.BALLOON);
             stand.getEquipment().setHelmet(item);
         });
+        // 实体依旧由服务器追踪；佩戴者看到单独补偿过插值的一份，避免双气球。
+        if (personalView) player.hideEntity(plugin, carrier);
         UUID anchorId = null;
-        if (definition.balloonLead()) {
-            Location anchorLocation = AccessoryPosition.resolveBalloonLead(player, definition);
-            PufferFish anchor = player.getWorld().spawn(anchorLocation, PufferFish.class, fish ->
+        if (pose.anchor() != null) {
+            PufferFish anchor = player.getWorld().spawn(pose.anchor(), PufferFish.class, fish ->
                     configureAnchor(fish, player.getUniqueId(), CosmeticSlot.BALLOON)
             );
+            if (personalView) player.hideEntity(plugin, anchor);
             anchor.setLeashHolder(player);
             anchorId = anchor.getUniqueId();
         }
@@ -142,7 +156,8 @@ public final class ActualAccessoryRenderer {
                 definition,
                 player.getWorld().getUID(),
                 carrier.getUniqueId(),
-                anchorId
+                anchorId,
+                personalView ? new BalloonObserverRotation() : null
         ));
     }
 
@@ -268,7 +283,8 @@ public final class ActualAccessoryRenderer {
             CosmeticDefinition definition,
             UUID worldId,
             UUID carrierId,
-            UUID anchorId
+            UUID anchorId,
+            BalloonObserverRotation observer
     ) {
     }
 }

@@ -1,0 +1,157 @@
+# 新版传奇皮肤，旧版皮肤保留独立授权。
+cosmetics:
+  legendary_snow_falcon:
+    enabled: true
+    target: 'weapon:sword:jiefeng'
+    category: 'legendary_weapons'
+    sort-order: 5
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:snow_falcon
+      name:
+        zh_cn: "<!i><gold>鸣锋 <gray>· <aqua>霜翎雪隼"
+        zh_tw: "<!i><gold>鳴鋒 <gray>· <aqua>霜翎雪隼"
+        en_us: "<!i><gold>Resonant Edge <gray>· <aqua>Frostwing Falcon"
+        ja_jp: "<!i><gold>鳴鋒 <gray>· <aqua>霜羽の雪隼"
+        ko_kr: "<!i><gold>울림의 칼날 <gray>· <aqua>서리깃 눈매"
+        de_de: "<!i><gold>Klangklinge <gray>· <aqua>Frostfalke"
+        fr_fr: "<!i><gold>Lame résonnante <gray>· <aqua>Faucon de givre"
+        es_es: "<!i><gold>Filo resonante <gray>· <aqua>Halcón de escarcha"
+        it_it: "<!i><gold>Lama risonante <gray>· <aqua>Falco di brina"
+        pt_pt: "<!i><gold>Lâmina ressonante <gray>· <aqua>Falcão de gelo"
+        th_th: "<!i><gold>คมดาบกังวาน <gray>· <aqua>เหยี่ยวหิมะ"
+        vi_vn: "<!i><gold>Minh Phong <gray>· <aqua>Tuyết Ưng"
+        es_mx: "<!i><gold>Filo resonante <gray>· <aqua>Halcón de escarcha"
+        pt_br: "<!i><gold>Lâmina ressonante <gray>· <aqua>Falcão de gelo"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:snow_falcon
+    weapon:
+      replace-material: false
+  legendary_moonbloom:
+    enabled: true
+    target: 'weapon:sword:blood_blade'
+    category: 'legendary_weapons'
+    sort-order: 5
+    compatible-materials: ['DIAMOND_SWORD']
+    icon:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:moonbloom
+      name:
+        zh_cn: "<!i><gold>朱契 <gray>· <aqua>月下昙华"
+        zh_tw: "<!i><gold>朱契 <gray>· <aqua>月下曇華"
+        en_us: "<!i><gold>Crimson Covenant <gray>· <aqua>Moonlit Bloom"
+        ja_jp: "<!i><gold>朱契 <gray>· <aqua>月下の曇華"
+        ko_kr: "<!i><gold>붉은 서약 <gray>· <aqua>달빛 아래 핀 꽃"
+        de_de: "<!i><gold>Blutpakt <gray>· <aqua>Mondblüte"
+        fr_fr: "<!i><gold>Pacte écarlate <gray>· <aqua>Floraison au clair de lune"
+        es_es: "<!i><gold>Pacto carmesí <gray>· <aqua>Flor de luna"
+        it_it: "<!i><gold>Patto cremisi <gray>· <aqua>Fiore di luna"
+        pt_pt: "<!i><gold>Pacto carmesim <gray>· <aqua>Flor da lua"
+        th_th: "<!i><gold>พันธสัญญาสีชาด <gray>· <aqua>บุปผาใต้แสงจันทร์"
+        vi_vn: "<!i><gold>Chu Khế <gray>· <aqua>Quỳnh Hoa Dưới Trăng"
+        es_mx: "<!i><gold>Pacto carmesí <gray>· <aqua>Flor de luna"
+        pt_br: "<!i><gold>Pacto carmesim <gray>· <aqua>Flor da lua"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_SWORD
+      item-model: fotia:moonbloom
+    weapon:
+      replace-material: false
+  legendary_shadow_play:
+    enabled: true
+    target: 'weapon:lantern:soul_lantern'
+    category: 'legendary_weapons'
+    sort-order: 5
+    compatible-materials: ['SOUL_LANTERN']
+    icon:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:shadow_play
+      name:
+        zh_cn: "<!i><gold>定影匣 <gray>· <aqua>三更影戏"
+        zh_tw: "<!i><gold>定影匣 <gray>· <aqua>三更影戲"
+        en_us: "<!i><gold>Afterimage Box <gray>· <aqua>Midnight Shadow Play"
+        ja_jp: "<!i><gold>定影の匣 <gray>· <aqua>真夜中の影芝居"
+        ko_kr: "<!i><gold>잔영의 함 <gray>· <aqua>한밤의 그림자극"
+        de_de: "<!i><gold>Schattenkasten <gray>· <aqua>Mitternachtstheater"
+        fr_fr: "<!i><gold>Boîte à ombres <gray>· <aqua>Théâtre de minuit"
+        es_es: "<!i><gold>Caja de sombras <gray>· <aqua>Teatro de medianoche"
+        it_it: "<!i><gold>Scrigno delle ombre <gray>· <aqua>Teatro di mezzanotte"
+        pt_pt: "<!i><gold>Caixa de sombras <gray>· <aqua>Teatro da meia-noite"
+        th_th: "<!i><gold>กล่องตรึงเงา <gray>· <aqua>ละครเงาเที่ยงคืน"
+        vi_vn: "<!i><gold>Hộp Định Ảnh <gray>· <aqua>Rối Bóng Canh Ba"
+        es_mx: "<!i><gold>Caja de sombras <gray>· <aqua>Teatro de medianoche"
+        pt_br: "<!i><gold>Caixa de sombras <gray>· <aqua>Teatro da meia-noite"
+    visual-item:
+      source: VANILLA
+      id: SOUL_LANTERN
+      item-model: fotia:shadow_play
+    weapon:
+      replace-material: false
+  legendary_kintsugi:
+    enabled: true
+    target: 'weapon:chestplate:iron_vest'
+    category: 'legendary_weapons'
+    sort-order: 5
+    compatible-materials: ['DIAMOND_CHESTPLATE']
+    icon:
+      source: VANILLA
+      id: DIAMOND_CHESTPLATE
+      item-model: fotia:kintsugi
+      name:
+        zh_cn: "<!i><gold>余烬炉铠 <gray>· <aqua>金缮天青"
+        zh_tw: "<!i><gold>餘燼爐鎧 <gray>· <aqua>金繕天青"
+        en_us: "<!i><gold>Emberforge Plate <gray>· <aqua>Celadon Kintsugi"
+        ja_jp: "<!i><gold>残り火の炉鎧 <gray>· <aqua>天青の金継ぎ"
+        ko_kr: "<!i><gold>잿불 용광로 갑옷 <gray>· <aqua>금이음 청자"
+        de_de: "<!i><gold>Glutpanzer <gray>· <aqua>Goldnaht aus Seladon"
+        fr_fr: "<!i><gold>Cuirasse de braise <gray>· <aqua>Céladon doré"
+        es_es: "<!i><gold>Coraza de brasas <gray>· <aqua>Celadón dorado"
+        it_it: "<!i><gold>Corazza di brace <gray>· <aqua>Celadon dorato"
+        pt_pt: "<!i><gold>Couraça de brasas <gray>· <aqua>Celadon dourado"
+        th_th: "<!i><gold>เกราะเตาถ่าน <gray>· <aqua>ศิลาดลประสานทอง"
+        vi_vn: "<!i><gold>Giáp Lò Tàn Tro <gray>· <aqua>Thiên Thanh Khảm Vàng"
+        es_mx: "<!i><gold>Coraza de brasas <gray>· <aqua>Celadón dorado"
+        pt_br: "<!i><gold>Couraça de brasas <gray>· <aqua>Celadon dourado"
+    visual-item:
+      source: VANILLA
+      id: DIAMOND_CHESTPLATE
+      item-model: fotia:kintsugi
+    weapon:
+      replace-material: false
+  legendary_banshan_scroll:
+    enabled: true
+    target: 'weapon:crossbow:mountain_cannon'
+    category: 'legendary_weapons'
+    sort-order: 5
+    compatible-materials: ['CROSSBOW']
+    icon:
+      source: VANILLA
+      id: CROSSBOW
+      item-model: fotia:banshan_scroll
+      name:
+        zh_cn: "<!i><gold>搬山 <gray>· <aqua>龙衔山河"
+        zh_tw: "<!i><gold>搬山 <gray>· <aqua>龍銜山河"
+        en_us: "<!i><gold>Mountain Mover <gray>· <aqua>Dragon of the Rivers"
+        ja_jp: "<!i><gold>搬山 <gray>· <aqua>山河をくわえる龍"
+        ko_kr: "<!i><gold>산을 옮기는 자 <gray>· <aqua>산하를 문 용"
+        de_de: "<!i><gold>Bergversetzer <gray>· <aqua>Drache der Flüsse"
+        fr_fr: "<!i><gold>Porte-montagne <gray>· <aqua>Dragon des fleuves"
+        es_es: "<!i><gold>Muevemontañas <gray>· <aqua>Dragón de los ríos"
+        it_it: "<!i><gold>Spostamontagne <gray>· <aqua>Drago dei fiumi"
+        pt_pt: "<!i><gold>Move-montanhas <gray>· <aqua>Dragão dos rios"
+        th_th: "<!i><gold>ย้ายขุนเขา <gray>· <aqua>มังกรคาบขุนเขา"
+        vi_vn: "<!i><gold>Bàn Sơn <gray>· <aqua>Long Hàm Sơn Hà"
+        es_mx: "<!i><gold>Muevemontañas <gray>· <aqua>Dragón de los ríos"
+        pt_br: "<!i><gold>Move-montanhas <gray>· <aqua>Dragão dos rios"
+    visual-item:
+      source: VANILLA
+      id: CROSSBOW
+      item-model: fotia:banshan_scroll
+    weapon:
+      replace-material: false

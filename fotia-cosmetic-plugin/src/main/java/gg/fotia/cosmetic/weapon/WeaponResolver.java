@@ -42,7 +42,7 @@ public final class WeaponResolver {
         if (catalog.hasWeaponItem(itemId)) {
             for (WeaponType type : WeaponType.values()) {
                 WeaponTarget target = new WeaponTarget(type, itemId);
-                var definition = catalog.find(profile.weaponSkin(target));
+                var definition = catalog.find(profile.weaponSkin(target)).map(d -> CosmeticDefinition.appearance(d, profile));
                 if (definition.isPresent() && definition.get().target().equals(target) && matches(definition.get(), originalItem.getType()))
                     return Optional.of(new ResolvedWeapon(type, definition.get()));
             }
@@ -54,7 +54,7 @@ public final class WeaponResolver {
         }
         for (WeaponType weaponType : WeaponType.values()) {
             String cosmeticId = profile.selectedWeaponSkins().get(weaponType);
-            Optional<CosmeticDefinition> definition = catalog.find(cosmeticId);
+            Optional<CosmeticDefinition> definition = catalog.find(cosmeticId).map(d -> CosmeticDefinition.appearance(d, profile));
             if (definition.isEmpty()
                     || !(definition.get().target() instanceof WeaponTarget target)
                     || target.itemScoped()

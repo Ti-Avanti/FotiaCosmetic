@@ -15,8 +15,16 @@ public record PlayerCosmeticSnapshot(
         Map<CosmeticSlot, String> equippedCosmetics,
         Map<WeaponType, String> selectedWeaponSkins,
         Map<String, String> selectedItemWeaponSkins,
-        ArmorTrimProfile armorTrims
+        ArmorTrimProfile armorTrims,
+        Set<String> upgradedCosmetics
 ) {
+    public PlayerCosmeticSnapshot(UUID playerId, Set<String> ownedCosmetics, Map<String, Instant> cosmeticExpirations,
+            Map<CosmeticSlot, String> equippedCosmetics, Map<WeaponType, String> selectedWeaponSkins,
+            Map<String, String> selectedItemWeaponSkins, ArmorTrimProfile armorTrims) {
+        this(playerId, ownedCosmetics, cosmeticExpirations, equippedCosmetics, selectedWeaponSkins,
+                selectedItemWeaponSkins, armorTrims, Set.of());
+    }
+
     public PlayerCosmeticSnapshot(UUID playerId, Set<String> ownedCosmetics, Map<String, Instant> cosmeticExpirations,
             Map<CosmeticSlot, String> equippedCosmetics, Map<WeaponType, String> selectedWeaponSkins) {
         this(playerId, ownedCosmetics, cosmeticExpirations, equippedCosmetics, selectedWeaponSkins, Map.of());
@@ -29,6 +37,7 @@ public record PlayerCosmeticSnapshot(
     }
 
     public PlayerCosmeticSnapshot {
+        upgradedCosmetics = Set.copyOf(upgradedCosmetics);
         Objects.requireNonNull(armorTrims, "armorTrims");
         Objects.requireNonNull(playerId, "playerId");
         ownedCosmetics = Set.copyOf(ownedCosmetics);

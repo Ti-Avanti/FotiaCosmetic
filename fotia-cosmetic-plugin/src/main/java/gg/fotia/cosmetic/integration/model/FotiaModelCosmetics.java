@@ -90,7 +90,8 @@ public final class FotiaModelCosmetics implements ModelCosmetics {
             var key=new Key(player.getUniqueId(),slot);
             var selected=CosmeticSelectionResolver.resolve(profile.get(),slot,current);
             if(current.displayPolicy().mode(current.settings().serverId(),player.getWorld().getName(),slot)!=RenderMode.FOTIAMODEL||selected.isEmpty()){remove(key);continue;}
-            String id=selected.get().id();var parts=settings.cosmetics().get(id);
+            String id = gg.fotia.cosmetic.catalog.CosmeticDefinition.appearanceKey(selected.get().id(), profile.get());
+            var parts=settings.cosmetics().get(id);
             if(parts==null){remove(key);warn("mapping/"+id,"Missing fotiamodel.yml mapping: "+id);continue;}
             if(parts.values().stream().anyMatch(part->!api.hasModel(part.model()))){remove(key);warn("model/"+id,"Model resources unavailable: "+id);continue;}
             if (audience == null) audience = viewers.resolve(player, current).players();

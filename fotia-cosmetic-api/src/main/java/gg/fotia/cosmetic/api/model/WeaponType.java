@@ -9,5 +9,7 @@ public enum WeaponType {
     MACE,
     SPEAR,
     TRIDENT,
-    SHIELD
+    SHIELD,
+    CHESTPLATE,
+    LANTERN
 }

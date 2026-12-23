@@ -117,6 +117,11 @@ navigation:
   reset: <!i><gold>Restaurar aparência padrão
   default-selected: <!i><gold>Aparência padrão selecionada
 legendary:
+  jiefeng: <!i><gold>Lâmina ressonante
+  blood_blade: <!i><gold>Pacto carmesim
+  soul_lantern: <!i><gold>Caixa de sombras
+  iron_vest: <!i><gold>Couraça de brasas
+  mountain_cannon: <!i><gold>Move-montanhas
   lava_sword: <!i><gold>Espada de lava
   chainsaw: <!i><gold>Motosserra
   emerald_sword: <!i><gold>Espada grande de esmeralda
@@ -161,6 +166,7 @@ fotiamodel:
 
 # 拥有状态筛选；管理员隐藏限制优先。
 ownership-filter:
+  upgraded: "<!i>Aprimorados"
   all: <!i>Todos
   owned: <!i>Obtidos
   unowned: <!i>Não obtidos
@@ -182,6 +188,7 @@ trim-menu:
   usage: "<!i><yellow>/fc grant|revoke {player} trim {pattern} [7d]  ·  /fc equip {player} trim head|chest|legs|feet {pattern} {material}  ·  /fc unequip {player} trim {slot}"
 
 set-menu:
+  open-children: "<!i>Clique para ver os conjuntos desta coleção"
   empty: "<!i>Nenhum item de conjunto para este filtro"
   category: <!i>Conjuntos e adornos
   list-title: <!i>Conjuntos e adornos · <page>/<pages>
@@ -218,6 +225,7 @@ filter-menu:
   locked: <!i><gray>Apenas aparências possuídas podem ser exibidas
 
 filter-controls:
+  ownership-upgraded: "<!i>Alternar posse (inclui aprimorados)"
   hint: "<!i><yellow><click><gray>: <action>"
   ownership: "<!i>Alternar filtro de posse"
   rarity: "<!i>Alternar raridade"
@@ -228,3 +236,35 @@ filter-controls:
     shift-left: "<!i>Shift + clique esquerdo"
     shift-right: "<!i>Shift + clique direito"
     middle: "<!i>Clique do meio"
+
+upgrade:
+  unnamed: "<!i>Cosmético sem nome"
+  available-lore: "<!i><yellow>Aprimoramento disponível"
+  usage: "<!i><aqua>/fc upgrade random|list|preview [jogador] [grupo] • /fc upgrade give|info [jogador] [cosmético] • /fc upgrade groups"
+  groups: "<!i><aqua>Grupos de melhoria <groups>"
+  list: "<!i><aqua>Melhorias para <player> em <id> — <items>"
+  upgraded: "<!i><green><cosmetic> foi melhorado para <player>."
+  granted: "<!i><green>A recompensa alternativa liberou a versão normal de <cosmetic> para <player>."
+  already: "<!i><aqua><player> já melhorou <cosmetic>."
+  not-owned: "<!i><yellow><player> não possui <cosmetic>."
+  unavailable: "<!i><yellow><cosmetic> está indisponível ou não tem melhoria."
+  unknown-group: "<!i><yellow>Grupo desconhecido <id>."
+  none: "<!i><yellow><player> não tem melhorias disponíveis em <id>."
+  complete: "<!i><yellow><player> concluiu todas as melhorias em <id>."
+  failed: "<!i><yellow>Falha na melhoria. Confira o perfil ou tente novamente mais tarde."
+  received: "<!i><green>Seu cosmético foi melhorado para <cosmetic>."
+  unlocked: "<!i><green>Você liberou a versão normal de <cosmetic>."
+  inactive: "<!i><aqua><player> melhorou <cosmetic>, mas não tem acesso no momento."
+  normal: "<!i><aqua><player> pode melhorar a versão normal de <cosmetic>."
+  progress: "<!i><aqua><player> · <id> · <done>/<total> aprimorados · <owned> melhorias possíveis · <grants> desbloqueios possíveis"
+  preview-target: "<!i><gray><name> (<id>) · <chance>% · <done>/<total> aprimorados · <owned> melhorias · <grants> desbloqueios"
+  preview-main-upgrade: "<!i><gold>Aprimorar um cosmético do grupo principal"
+  preview-main-grant: "<!i><gold>Desbloquear um cosmético básico do grupo principal"
+  preview-substitute-upgrade: "<!i><gold>Aprimorar um cosmético de um grupo substituto"
+  preview-substitute-grant: "<!i><gold>Desbloquear um cosmético básico de um grupo substituto"
+  preview-substitute-mixed: "<!i><gold>Sortear um grupo substituto e priorizar as melhorias desse grupo"
+  preview-compensation: "<!i><gold>Tudo aprimorado. Os comandos de compensação serão executados."
+  preview-complete: "<!i><yellow>Tudo aprimorado. Nenhuma compensação configurada."
+  preview-none: "<!i><yellow>Nenhuma recompensa disponível."
+  compensation: "<!i><green>Comandos de compensação de <id> executados para <player>."
+  compensation-failed: "<!i><red>Alguns comandos de compensação de <id> para <player> não foram executados. Confira o console."
